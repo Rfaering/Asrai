@@ -91,14 +91,12 @@ test('reports malformed shapes and incomplete edges as syntax errors', async () 
   }
 });
 
-test('dispatches validation and parsing only for protocol version 1', async () => {
+test('dispatches supported operations only for protocol version 1', async () => {
   const source = 'flowchart TB\nA';
-  for (const operation of ['layout', 'render']) {
-    assert.deepEqual(await execute({ protocolVersion: 1, operation, source }), {
-      status: 'unimplemented', code: 'ASRAI_NOT_IMPLEMENTED',
-    });
-  }
-  for (const operation of ['validate', 'parse']) {
+  assert.deepEqual(await execute({ protocolVersion: 1, operation: 'render', source }), {
+    status: 'unimplemented', code: 'ASRAI_NOT_IMPLEMENTED',
+  });
+  for (const operation of ['validate', 'parse', 'layout']) {
     assert.deepEqual(await execute({ protocolVersion: 2, operation, source }), {
       status: 'unimplemented', code: 'ASRAI_NOT_IMPLEMENTED',
     });
