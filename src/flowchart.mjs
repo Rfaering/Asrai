@@ -18,13 +18,48 @@ function reject(line, column, message, code = 'ASRAI_SYNTAX') {
   };
 }
 
-function findLabelEnd(text, closing) {
-  const label = text.slice(1).trimStart();
+function findLabelEnd(text, closing, opener = 0) {
+  const label = text.slice(opener + 1).trimStart();
   if (label.startsWith('"')) {
     const closingQuote = text.indexOf('"', text.length - label.length + 1);
     return closingQuote === -1 ? -1 : text.indexOf(closing, closingQuote + 1);
   }
-  return text.indexOf(closing, 1);
+  return text.indexOf(closing, opener + 1);
+}
+
+function* statementEnds(line) {
+  for (let index = 0; index < line.length; index++) {
+    const character = line[index];
+    if (character === ';') {
+      yield index;
+      continue;
+    }
+
+    const closing = character === '|' ? '|' : nodeShapes[character]?.closing;
+    if (!closing) continue;
+    const labelEnd = findLabelEnd(line, closing, index);
+    // Let the parser diagnose an unclosed label using the rest of the physical line.
+    if (labelEnd === -1) break;
+    index = labelEnd;
+  }
+  yield line.length;
+}
+
+function* flowchartStatements(lines) {
+  for (const [index, line] of lines.entries()) {
+    const trimmedLine = line.trimStart();
+    if (trimmedLine.startsWith('%%') && !trimmedLine.startsWith('%%{')) continue;
+
+    let start = 0;
+    for (const end of statementEnds(line)) {
+      const trimmedStart = line.slice(start, end).trimStart();
+      const statement = trimmedStart.trimEnd();
+      if (statement || end < line.length) {
+        yield { statement, lineNumber: index + 1, column: end - trimmedStart.length + 1 };
+      }
+      start = end + 1;
+    }
+  }
 }
 
 function parseLabel(text, closing, kind, line, column) {
@@ -130,13 +165,10 @@ export function parseFlowchart(source) {
   const nodes = new Map();
   const edges = [];
 
-  for (const [index, line] of lines.entries()) {
-    const trimmedStart = line.trimStart();
-    const statement = trimmedStart.trimEnd();
-    if (statement === '') continue;
-
-    const lineNumber = index + 1;
-    const column = line.length - trimmedStart.length + 1;
+  for (const { statement, lineNumber, column } of flowchartStatements(lines)) {
+    if (statement.startsWith('%%{')) {
+      return reject(lineNumber, column, 'Directives are unsupported.', 'ASRAI_UNSUPPORTED');
+    }
     if (!direction) {
       const match = header.exec(statement);
       if (!match) {
@@ -145,6 +177,7 @@ export function parseFlowchart(source) {
       direction = match[1] === 'TD' ? 'TB' : match[1];
       continue;
     }
+    if (!statement) continue;
 
     const result = parseStatement(statement, lineNumber, column);
     if (!result.endpoints) return result;

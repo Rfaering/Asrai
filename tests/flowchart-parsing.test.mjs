@@ -105,6 +105,39 @@ test('gives an implicit edge endpoint its first declaration in place', async () 
   ]);
 });
 
+test('parses mixed statement separators and full-line comments while preserving labels', async () => {
+  const source = [
+    '  %% comment before header; ignored[',
+    '  graph TD;; A[Start; here]; B("Finish ); now");',
+    ' ; ',
+    '\t%% comment with ;; and |',
+    '  A -->|"go|; now"| B; B -->|keep; going| C{50%% full}',
+    '  D',
+    '%% comment after the last node',
+  ].join('\r\n');
+
+  assert.deepEqual(await execute({ protocolVersion: 1, operation: 'parse', source }), {
+    status: 'ok',
+    model: {
+      type: 'flowchart',
+      direction: 'TB',
+      nodes: [
+        { id: 'A', label: 'Start; here', shape: 'rect' },
+        { id: 'B', label: 'Finish ); now', shape: 'rounded' },
+        { id: 'C', label: '50%% full', shape: 'diamond' },
+        { id: 'D', label: 'D', shape: 'rect' },
+      ],
+      edges: [
+        { source: 'A', target: 'B', label: 'go|; now', directed: true },
+        { source: 'B', target: 'C', label: 'keep; going', directed: true },
+      ],
+    },
+  });
+  assert.deepEqual(await execute({ protocolVersion: 1, operation: 'validate', source }), {
+    status: 'ok', accepted: true, diagramType: 'flowchart', diagnostics: [],
+  });
+});
+
 test('parse returns validation diagnostics for malformed or unsupported input', async () => {
   const cases = [
     ['graph TB\n  A[broken', 'ASRAI_SYNTAX', 2, 4],
@@ -116,6 +149,11 @@ test('parse returns validation diagnostics for malformed or unsupported input', 
     ['flowchart TB\nB[First]\nA --> B[Again]', 'ASRAI_UNSUPPORTED', 3, 7],
     ['graph TD\n  A[(Archive)]', 'ASRAI_UNSUPPORTED', 2, 4],
     ['graph TD\n  A["Sø" tail]', 'ASRAI_UNSUPPORTED', 2, 4],
+    ['\t; graph LR; A', 'ASRAI_SYNTAX', 1, 2],
+    ['graph LR; A;  B[broken; C', 'ASRAI_SYNTAX', 1, 16],
+    ['graph LR;\r\n  %% ignored; A[\r\n  A;  B -->; C', 'ASRAI_SYNTAX', 3, 9],
+    ['graph LR;\nA; %% inline\nB', 'ASRAI_SYNTAX', 2, 4],
+    ['graph LR;\n  %%{ init: {} }%%\nA', 'ASRAI_UNSUPPORTED', 2, 3],
   ];
   for (const [source, code, line, column] of cases) {
     const parse = await execute({ protocolVersion: 1, operation: 'parse', source });
