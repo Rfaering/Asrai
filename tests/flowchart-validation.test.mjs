@@ -40,7 +40,7 @@ test('rejects missing or invalid headers and bare node identifiers', async () =>
   }
 });
 
-test('rejects unsupported shapes, link syntax and redeclarations', async () => {
+test('rejects unsupported shapes and link syntax', async () => {
   const cases = [
     ['graph TD\nA[(Archive)]', 2, 2],
     ['graph TD\nA[/Slant/]', 2, 2],
@@ -49,8 +49,6 @@ test('rejects unsupported shapes, link syntax and redeclarations', async () => {
     ['graph LR\nA ---|yes| B', 2, 6],
     ['graph LR\nA ---xray', 2, 3],
     ['graph LR\nA ----> B', 2, 3],
-    ['graph LR\nA --> B --- C', 2, 9],
-    ['graph TB\nA\n  A', 3, 3],
   ];
   for (const [source, line, column] of cases) {
     const response = await validate(source);

@@ -105,6 +105,59 @@ test('gives an implicit edge endpoint its first declaration in place', async () 
   ]);
 });
 
+test('applies the last explicit label and shape in first-appearance order', async () => {
+  const source = [
+    'flowchart TB',
+    'A',
+    'A[Old] --> B',
+    'B --> A(Updated)',
+    'A',
+    'B{Check} --- A',
+    'A{Final}',
+    'A --> B',
+  ].join('\n');
+  const result = await execute({ protocolVersion: 1, operation: 'parse', source });
+
+  assert.equal(result.status, 'ok');
+  assert.deepEqual(result.model.nodes, [
+    { id: 'A', label: 'Final', shape: 'diamond' },
+    { id: 'B', label: 'Check', shape: 'diamond' },
+  ]);
+  assert.deepEqual(result.model.edges, [
+    { source: 'A', target: 'B', label: '', directed: true },
+    { source: 'B', target: 'A', label: '', directed: true },
+    { source: 'B', target: 'A', label: '', directed: false },
+    { source: 'A', target: 'B', label: '', directed: true },
+  ]);
+});
+
+test('parses each chain segment with its own label and direction', async () => {
+  const source = 'graph RL; A[Start] -->|ready| B(Wait) --- C -->|done| A[Finish] --> A; A --> A';
+
+  assert.deepEqual(await execute({ protocolVersion: 1, operation: 'parse', source }), {
+    status: 'ok',
+    model: {
+      type: 'flowchart',
+      direction: 'RL',
+      nodes: [
+        { id: 'A', label: 'Finish', shape: 'rect' },
+        { id: 'B', label: 'Wait', shape: 'rounded' },
+        { id: 'C', label: 'C', shape: 'rect' },
+      ],
+      edges: [
+        { source: 'A', target: 'B', label: 'ready', directed: true },
+        { source: 'B', target: 'C', label: '', directed: false },
+        { source: 'C', target: 'A', label: 'done', directed: true },
+        { source: 'A', target: 'A', label: '', directed: true },
+        { source: 'A', target: 'A', label: '', directed: true },
+      ],
+    },
+  });
+  assert.deepEqual(await execute({ protocolVersion: 1, operation: 'validate', source }), {
+    status: 'ok', accepted: true, diagramType: 'flowchart', diagnostics: [],
+  });
+});
+
 test('parses mixed statement separators and full-line comments while preserving labels', async () => {
   const source = [
     '  %% comment before header; ignored[',
@@ -144,9 +197,8 @@ test('parse returns validation diagnostics for malformed or unsupported input', 
     ['flowchart LR\nA -->', 'ASRAI_SYNTAX', 2, 3],
     ['flowchart LR\nA --> B[broken', 'ASRAI_SYNTAX', 2, 8],
     ['flowchart LR\nA -->|| B', 'ASRAI_SYNTAX', 2, 6],
-    ['flowchart LR\nA --> B --> C', 'ASRAI_UNSUPPORTED', 2, 9],
-    ['flowchart TB\nA\n  A[Duplicate]', 'ASRAI_UNSUPPORTED', 3, 3],
-    ['flowchart TB\nB[First]\nA --> B[Again]', 'ASRAI_UNSUPPORTED', 3, 7],
+    ['flowchart LR\nA --> B --> C[broken', 'ASRAI_SYNTAX', 2, 14],
+    ['flowchart LR\nA --> B --- C -.-> D', 'ASRAI_UNSUPPORTED', 2, 15],
     ['graph TD\n  A[(Archive)]', 'ASRAI_UNSUPPORTED', 2, 4],
     ['graph TD\n  A["Sø" tail]', 'ASRAI_UNSUPPORTED', 2, 4],
     ['\t; graph LR; A', 'ASRAI_SYNTAX', 1, 2],
