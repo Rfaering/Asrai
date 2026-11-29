@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { json, root, writeJson } from '../evaluation/lib/io.mjs';
+import { acceptedPath } from './backlog.mjs';
 const manifestPath='specs/acceptance-manifest.json';
 export async function acceptanceFiles() {
   const policy=await json('specs/policy.json');
@@ -12,7 +13,7 @@ export async function acceptanceFiles() {
       if(entry.name==='node_modules' || entry.name==='acceptance-manifest.json')continue;
       const path=relative+entry.name;
       if(entry.isSymbolicLink())throw new Error(`Protected symlink: ${path}`);
-      if(entry.isDirectory())await walk(path+'/');else files.push(path);
+      if(entry.isDirectory())await walk(path+'/');else if(path!==acceptedPath)files.push(path);
     }
   }
   for(const path of policy.protectedPaths) path.endsWith('/')?await walk(path):files.push(path);

@@ -1,24 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, cp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, cp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { root } from '../lib/io.mjs';
-test('trusted-base acceptance accepts source-only candidate and rejects resealed contract tampering',async()=>{
+import { acceptedPath } from '../../factory/backlog.mjs';
+test('trusted review and feature merge enforce source, exact acceptance, and baseline integrity',async(t)=>{
   const directory=await mkdtemp(resolve(tmpdir(),'asrai-trust-'));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
   const trusted=resolve(directory,'trusted'),candidate=resolve(directory,'candidate');
   const filter=source=>!relative(root,source).split(/[\\/]/).some(part=>['.git','node_modules','artifacts','.factory'].includes(part));
-  await cp(root,trusted,{recursive:true,filter});
   await cp(root,candidate,{recursive:true,filter});
   const git=(...args)=>{const r=spawnSync('git',['-C',candidate,...args],{encoding:'utf8',windowsHide:true});assert.equal(r.status,0,r.stderr);return r.stdout.trim();};
+  const accepted=resolve(candidate,acceptedPath);
+  const previous=['FC001','FC002','FC003','FC004'];
+  const record=ids=>writeFile(accepted,JSON.stringify(ids)+'\n');
+  await record(previous);
   git('init','--quiet');git('config','core.autocrlf','false');git('add','--all');
   const commit=()=>git('-c','user.name=Asrai Harness Test','-c','user.email=asrai-test@example.invalid','commit','--quiet','-m','Test-only fixture');
   commit();const base=git('rev-parse','HEAD');
+  git('clone','--quiet',candidate,trusted);
   const productEntry = resolve(candidate, 'src/index.mjs');
   await writeFile(productEntry, `${await readFile(productEntry, 'utf8')}\n// Test-only source change for the trusted-base gate.\n`);
   git('add','src/index.mjs');commit();
-  const acceptance=()=>spawnSync(process.execPath,[resolve(trusted,'factory/ci-accept.mjs'),'--candidate',candidate,'--base',base,'--capability','FC001'],{cwd:trusted,encoding:'utf8',windowsHide:true});
+  const acceptance=(...args)=>spawnSync(process.execPath,[resolve(trusted,'factory/ci-accept.mjs'),'--candidate',candidate,'--base',base,'--capability','FC005',...args],{cwd:trusted,encoding:'utf8',windowsHide:true});
+  const review=acceptance('--mode','review');assert.equal(review.status,0,review.stderr);assert.match(review.stdout,/"failed":0/);
+  const missing=acceptance();assert.notEqual(missing.status,0);assert.match(missing.stderr,/append only FC005/);
+  await record([...previous.slice(1),'FC005','FC006']);
+  git('add',acceptedPath);commit();
+  const extra=acceptance();assert.notEqual(extra.status,0);assert.match(extra.stderr,/append only FC005/);
+  await record([...previous,'FC005']);
+  git('add',acceptedPath);commit();
   const good=acceptance();assert.equal(good.status,0,good.stderr);assert.match(good.stdout,/"failed":0/);
   // Candidate can rewrite its own seal; the base-owned gate must still reject it.
   const path=resolve(candidate,'specs/policy.json');

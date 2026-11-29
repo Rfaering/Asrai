@@ -8,6 +8,7 @@
 /evaluation/ @Rfaering
 /reference/ @Rfaering
 /factory/ @Rfaering
+/docs/reviews/interactive/ @Rfaering
 /package.json @Rfaering
 /package-lock.json @Rfaering
 /.node-version @Rfaering

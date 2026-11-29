@@ -15,6 +15,7 @@
     "evaluation/",
     "reference/",
     "factory/",
+    "docs/reviews/interactive/",
     ".github/",
     "AGENTS.md",
     "package.json",

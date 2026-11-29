@@ -44,18 +44,18 @@ On Linux, Chromium system libraries may be needed: `npm exec --prefix reference 
 | --- | --- |
 | `src/` | Independent product boundary, flowchart validation and canonical parsing |
 | `reference/` | Isolated pinned Mermaid/Chromium environment and observed reference results |
-| `specs/` | Scope, protocol, policy, capability DAG, schema and acceptance seal |
+| `specs/` | Scope, protocol, capability DAG, protected acceptance inputs and merge state |
 | `fixtures/flowchart/` | Authored, independently oracle-verified examples and expectations |
 | `evaluation/` | Trusted comparison, property generation, geometry, limits and evaluator self-tests |
-| `factory/` | Work selection, stage contracts, integrity and trusted-base acceptance |
+| `factory/` | Work selection, agent handoffs, integrity and trusted-base evaluation |
 | `tests/` | Implementation-owned developer tests, run by `npm test` |
 | `docs/decisions/` | Small architecture decisions |
 | `docs/discoveries/`, `docs/failures/` | Minimal findings and corrective-loop records |
-| `evidence/` | Independently accepted, durable product reports |
+| `docs/reviews/` | Live test explorer and screenshots referenced by feature PRs |
 | `.github/workflows/` | Foundation/oracle CI and base-owned product acceptance |
 | `artifacts/`, `.factory/` | Ignored local output and task packets |
 
-The workflow is executable stage metadata in `factory/workflow.json`. `npm run factory:status` shows all capabilities; `factory:next` generates a bounded packet using accepted dependencies. No scheduler or agent service is required: an agent reads the packet, changes the product, runs evaluation, reads the structured report and corrects failures. Keep a small record of attempts, elapsed time and interventions for software-factory experiments.
+The workflow describes the agent handoffs in `factory/workflow.json`. `npm run factory:status` shows all capabilities. `factory:next` generates a bounded packet using accepted dependencies. The orchestrator uses the packet to delegate the build, review, corrections if needed, and PR creation in order.
 
 ## Specification and evaluator changes
 
@@ -64,10 +64,10 @@ These require their own diff/review, separated from implementation. Discover the
 Keep reports outside candidate source. Source digests cover every file in the adapter's directory; symlinks are rejected, and source changes during evaluation fail. Source-only proposals can be evaluated from a trusted worktree:
 
 ```sh
-node factory/ci-accept.mjs --candidate C:/path/to/candidate --base <full-trusted-base-sha>
+node factory/ci-accept.mjs --candidate C:/path/to/candidate --base FULL_BASE_SHA --capability FC006 --mode review
 ```
 
-Run that command from the trusted checkout. It rejects protected-path changes in the candidate and defaults to the first ready task. The baseline is now committed and published at `Rfaering/Asrai`; its initial Windows/Linux/oracle CI run passed. PRs supply the named capability through the review contract and use the base checkout for product evaluation. See the GitHub workflow guide for the separately reviewed factory/contract path.
+Run from a clean trusted checkout against a committed candidate. The mode above checks builder output before the PR author adds the acceptance entry. CI checks the final candidate, requires the exact feature acceptance entry and checks the explorer evidence. [Feature PR workflow](github-workflow.md)
 
 ## Common failure actions
 

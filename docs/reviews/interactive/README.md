@@ -18,11 +18,9 @@ By default the explorer uses its own checkout. To follow another worktree, pass 
 node docs/reviews/interactive/preview.mjs 4175 --workspace "/path/to/Asrai"
 ```
 
-The runner binds to loopback, calls Asrai’s regular adapter using the configured process limits, and reads expectations from the chosen worktree. Explorer verdicts are live development feedback. The independent evaluator remains the source of acceptance evidence. SVG comparisons use the repository’s browser tooling. Install it with the commands below when you want to check SVG output.
+The runner binds to loopback, calls Asrai’s regular adapter using the configured process limits, and reads expectations from the chosen worktree. SVG comparisons use the repository’s browser tooling.
 
-![Screenshot of the Asrai test explorer](screenshot.png)
-
-The screenshot shows `invalid-direction`, where the actual validation rejection matches the test expectation. The interactive catalog opens on the first fixture by default.
+Feature PRs use the same explorer to capture the related cases after trusted evaluation passes. The capture command checks the candidate and contract digests before opening the site, waits for the visible checks to match, and prints the table and screenshot links for the PR. [Feature PR workflow](../../github-workflow.md#generate-pull-request-evidence)
 
 ## Browser verification
 

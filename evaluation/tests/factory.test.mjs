@@ -4,23 +4,27 @@ import { json } from '../lib/io.mjs';
 import { validateBacklog } from '../../factory/validate.mjs';
 import { generatedChecks } from '../lib/properties.mjs';
 import { selectedIds } from '../run.mjs';
+import { acceptedPath, nextCapability, readBacklog } from '../../factory/backlog.mjs';
 test('backlog validates; cycles, unknown fixtures, empty criteria and unearned acceptance fail',async()=>{
   const original=await json('specs/capabilities.json'),fixtures=await json('fixtures/flowchart/cases.json');
-  assert.deepEqual(validateBacklog(original,fixtures),[]);
+  const accepted = await json(acceptedPath);
+  assert.deepEqual(validateBacklog(original,fixtures,accepted),[]);
   const changes = [
     b => b.capabilities[0].dependencies.push('FC013'),
     b => b.capabilities[0].referenceBehaviour.fixtures.push('missing'),
     b => b.capabilities[0].acceptanceCriteria = [],
-    b => {
-      b.capabilities[0].status = 'accepted';
-      b.capabilities[0].evidence = [];
-    },
+    b => b.capabilities[0].status = 'accepted',
   ];
   for (const change of changes) {
     const backlog = structuredClone(original);
     change(backlog);
-    assert.ok(validateBacklog(backlog, fixtures).length);
+    assert.ok(validateBacklog(backlog, fixtures, accepted).length);
   }
+  const testAccepted = ['FC001', 'FC002', 'FC003', 'FC004', 'FC005'];
+  assert.ok(validateBacklog(original, fixtures, [...testAccepted, 'FC015']).length);
+  assert.ok(validateBacklog(original, fixtures, [...testAccepted, testAccepted[0]]).length);
+  assert.ok(validateBacklog(original, fixtures, [...testAccepted, 'FC007']).length);
+  assert.equal(nextCapability(await readBacklog(async (path) => path === acceptedPath ? testAccepted : original)).id, 'FC006');
 });
 test('capability selection includes dependencies and all accepted regressions',()=>{
   const caps=[

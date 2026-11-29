@@ -72,7 +72,12 @@ jobs:
       - id: context
         env:
           REVIEW_EVENT: ${{ github.event_path }}
-        run: node candidate/factory/review.mjs --event "$REVIEW_EVENT" --trusted trusted --candidate candidate --output artifacts/review/context.json
+        run: |
+          validator=trusted/factory/review.mjs
+          if [ ! -f trusted/specs/accepted.json ]; then
+            validator=candidate/factory/review.mjs
+          fi
+          node "$validator" --event "$REVIEW_EVENT" --trusted trusted --candidate candidate --output artifacts/review/context.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -107,10 +112,13 @@ jobs:
         if: needs.review-context.outputs.kind == 'implementation'
       - working-directory: trusted
         if: needs.review-context.outputs.kind == 'implementation'
-        run: node factory/ci-accept.mjs --candidate ../candidate --base ${{ github.event.pull_request.base.sha }} --capability ${{ needs.review-context.outputs.capability }}
-      - working-directory: candidate
+        env:
+          TRUSTED_SHA: ${{ github.event.pull_request.base.sha }}
+          CAPABILITY: ${{ needs.review-context.outputs.capability }}
+        run: node factory/ci-accept.mjs --candidate ../candidate --base "$TRUSTED_SHA" --capability "$CAPABILITY" --event "$GITHUB_EVENT_PATH"
+      - working-directory: trusted
         if: always() && needs.review-context.outputs.kind == 'implementation'
-        run: node factory/summarize.mjs --report ../trusted/artifacts/trusted-acceptance/report.json
+        run: node factory/summarize.mjs --report artifacts/trusted-acceptance/report.json
       - if: needs.review-context.outputs.kind != 'implementation'
         run: node -e "require('node:fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Acceptance boundary\n\nNo product source changes. This factory/documentation proposal requires owner review; no product capability is accepted by these checks.\n')"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

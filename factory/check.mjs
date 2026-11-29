@@ -5,9 +5,10 @@ import { json, root } from '../evaluation/lib/io.mjs';
 import { normalizeModel } from '../evaluation/lib/compare.mjs';
 import { validateBacklog } from './validate.mjs';
 import { verifyAcceptance } from './integrity.mjs';
+import { acceptedPath } from './backlog.mjs';
 const fixtures=await json('fixtures/flowchart/cases.json');
 const backlog=await json('specs/capabilities.json');
-const errors=validateBacklog(backlog,fixtures);
+const errors=validateBacklog(backlog,fixtures,await json(acceptedPath));
 try {
   const links=await json('factory/github-issues.json');
   const numbers=Object.values(links.issues??{});
@@ -33,7 +34,7 @@ async function checkDirectory(directory) {
     }
   }
 }
-for(const directory of ['src','factory','evaluation','reference'])await checkDirectory(directory);
+for(const directory of ['src','factory','evaluation','reference','docs/reviews/interactive'])await checkDirectory(directory);
 const pkg=await json('package.json');
 if(Object.keys(pkg.dependencies??{}).length)errors.push('Product runtime dependencies need an architecture decision and boundary-check update');
 const pin=await json('reference/package.json'),lock=await json('reference/package-lock.json');

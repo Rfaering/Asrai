@@ -10,6 +10,7 @@ import { compareResponse, normalizeModel } from './lib/compare.mjs';
 import { geometryFailures, qualityMetrics } from './lib/geometry.mjs';
 import { generatedChecks } from './lib/properties.mjs';
 import { verifyAcceptance } from '../factory/integrity.mjs';
+import { readBacklog } from '../factory/backlog.mjs';
 export async function digestTree(directory) {
   const hash=createHash('sha256');
   async function walk(path,prefix='') {
@@ -32,7 +33,7 @@ export function selectedIds(backlog, requested) {
 }
 export async function evaluate(opts={}) {
   await verifyAcceptance();
-  const backlog=(await json('specs/capabilities.json')).capabilities;
+  const backlog=await readBacklog();
   const policy=await json('specs/policy.json');
   const ids=selectedIds(backlog,opts.capability);
   const cases=[...await json('fixtures/flowchart/cases.json'),...generatedChecks(ids,policy.seed)];

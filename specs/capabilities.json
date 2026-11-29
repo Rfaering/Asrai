@@ -30,15 +30,8 @@
       "evaluationStrategy": [
         "syntax"
       ],
-      "status": "accepted",
-      "evidence": [
-        {
-          "report": "evidence/FC001.json",
-          "candidateSha256": "60b9cd8ab974eaeeb27389c44c9919ed952023e7a20c2ef4e03af9458cb3864d",
-          "acceptanceSha256": "8a6c9536cd26216de1797d8e5c7a8acbc1ec72285950eef4b14379c977412eb8"
-        }
-      ],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "status": "pending",
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC002",
@@ -70,15 +63,8 @@
         "syntax",
         "diagnostics"
       ],
-      "status": "accepted",
-      "evidence": [
-        {
-          "report": "evidence/FC002.json",
-          "candidateSha256": "5cba6fd819a528a9f62497e4ddaf6bd60aac7cc6d02717f396d409a907b746c4",
-          "acceptanceSha256": "51b7d0a61822b85906495ed903d735617ecbb2f3fdef0c6be28b217a3e93086d"
-        }
-      ],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "status": "pending",
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC003",
@@ -111,15 +97,8 @@
       "evaluationStrategy": [
         "semantics"
       ],
-      "status": "accepted",
-      "evidence": [
-        {
-          "report": "evidence/FC003.json",
-          "candidateSha256": "5cba6fd819a528a9f62497e4ddaf6bd60aac7cc6d02717f396d409a907b746c4",
-          "acceptanceSha256": "51b7d0a61822b85906495ed903d735617ecbb2f3fdef0c6be28b217a3e93086d"
-        }
-      ],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "status": "pending",
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC004",
@@ -146,15 +125,8 @@
       "evaluationStrategy": [
         "semantics"
       ],
-      "status": "accepted",
-      "evidence": [
-        {
-          "report": "evidence/FC004.json",
-          "candidateSha256": "7a8601879fa0d3dce83f7559c7d7dc48ce38adbbc5b0cd21edb9283d49d87221",
-          "acceptanceSha256": "dd12f30e8c2b9ebbf26ece8dd1a14213469313acde763ae68251d52797baab43"
-        }
-      ],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "status": "pending",
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC005",
@@ -180,15 +152,8 @@
       "evaluationStrategy": [
         "semantics"
       ],
-      "status": "accepted",
-      "evidence": [
-        {
-          "report": "evidence/FC005.json",
-          "candidateSha256": "c6a64365b04281f324a332741a22f9615707d23d4f18095d3355c0fca6dfeff1",
-          "acceptanceSha256": "677175a626d9cee03e365cf87d6792d435e81fb3f07078af8826ac7194c7db36"
-        }
-      ],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "status": "pending",
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC006",
@@ -214,8 +179,7 @@
         "semantics"
       ],
       "status": "pending",
-      "evidence": [],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC007",
@@ -241,8 +205,7 @@
         "property"
       ],
       "status": "pending",
-      "evidence": [],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC008",
@@ -274,8 +237,7 @@
         "geometry"
       ],
       "status": "pending",
-      "evidence": [],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC009",
@@ -302,8 +264,7 @@
         "geometry"
       ],
       "status": "pending",
-      "evidence": [],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC010",
@@ -328,8 +289,7 @@
         "visual"
       ],
       "status": "pending",
-      "evidence": [],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC011",
@@ -353,8 +313,7 @@
         "security"
       ],
       "status": "pending",
-      "evidence": [],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC012",
@@ -382,8 +341,7 @@
         "property"
       ],
       "status": "pending",
-      "evidence": [],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC013",
@@ -407,8 +365,7 @@
         "performance"
       ],
       "status": "pending",
-      "evidence": [],
-      "completion": "Every selected and dependency check passes; full accepted-capability regression passes; attach a report tied to candidate and acceptance digests."
+      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
     },
     {
       "id": "FC014",
@@ -428,7 +385,6 @@
         "discovery"
       ],
       "status": "deferred",
-      "evidence": [],
       "completion": "Requires a separately reviewed specification and executable acceptance cases before implementation."
     },
     {
@@ -449,7 +405,6 @@
         "discovery"
       ],
       "status": "deferred",
-      "evidence": [],
       "completion": "Requires a separately reviewed specification and executable acceptance cases before implementation."
     }
   ]

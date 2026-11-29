@@ -11,7 +11,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "priority", "milestone", "description", "referenceBehaviour", "dependencies", "acceptanceCriteria", "evaluationStrategy", "status", "evidence", "completion"],
+        "required": ["id", "priority", "milestone", "description", "referenceBehaviour", "dependencies", "acceptanceCriteria", "evaluationStrategy", "status", "completion"],
         "properties": {
           "id": { "type": "string", "pattern": "^FC[0-9]{3}$" },
           "priority": { "type": "integer", "minimum": 1 },
@@ -30,11 +30,7 @@
           "dependencies": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
           "acceptanceCriteria": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
           "evaluationStrategy": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-          "status": { "enum": ["pending", "ready", "implementing", "implemented", "accepted", "deferred"] },
-          "evidence": {
-            "type": "array",
-            "items": { "type": "object", "required": ["report", "candidateSha256", "acceptanceSha256"], "properties": { "report": { "type": "string" }, "candidateSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "acceptanceSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" } } }
-          },
+          "status": { "enum": ["pending", "deferred"] },
           "completion": { "type": "string", "minLength": 1 }
         }
       }

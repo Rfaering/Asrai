@@ -1,41 +1,21 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '../../../reference/node_modules/playwright/index.mjs';
+import { serve } from './serve.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const runner = fileURLToPath(new URL('./preview.mjs', import.meta.url));
 const artifacts = resolve(root, 'artifacts');
 await mkdir(artifacts, { recursive: true });
 const scratch = await mkdtemp(resolve(artifacts, 'live-explorer-'));
-const children = [];
-
-async function serve(workspace) {
-  const child = spawn(process.execPath, [runner, '0', '--workspace', workspace], {
-    cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
-  });
-  children.push(child);
-  return new Promise((resolveUrl, reject) => {
-    let output = '';
-    let errors = '';
-    const timeout = setTimeout(() => reject(new Error(`Preview startup timed out. ${errors}`)), 10_000);
-    child.stderr.on('data', (chunk) => { errors += chunk; });
-    child.once('error', (error) => { clearTimeout(timeout); reject(error); });
-    child.once('exit', (code) => { clearTimeout(timeout); reject(new Error(`Preview exited ${code}. ${errors}`)); });
-    child.stdout.on('data', (chunk) => {
-      output += chunk;
-      const url = output.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
-      if (url) { clearTimeout(timeout); resolveUrl(url); }
-    });
-  });
-}
+const servers = [];
 
 const browser = await chromium.launch();
 try {
-  const baseURL = await serve(root);
+  const main = await serve(root);
+  servers.push(main);
+  const baseURL = main.url;
   const page = await browser.newPage({ baseURL, viewport: { width: 1366, height: 900 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -101,8 +81,9 @@ console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg }
   const moduleFile = resolve(scratch, 'src', 'label.mjs');
   await writeFile(moduleFile, "export const label = 'First scene';\n");
 
-  const liveURL = await serve(scratch);
-  const live = await browser.newPage({ baseURL: liveURL });
+  const example = await serve(scratch);
+  servers.push(example);
+  const live = await browser.newPage({ baseURL: example.url });
   await live.goto('/#case=labels-shapes&phase=layout');
   await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('First scene').waitFor();
   await writeFile(moduleFile, "export const label = 'Updated scene';\n");
@@ -139,11 +120,7 @@ console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg }
   console.log('Asrai explorer passed desktop, mobile, and live workspace checks.');
 } finally {
   await browser.close();
-  await Promise.all(children.filter((child) => child.exitCode === null && child.signalCode === null).map(async (child) => {
-    const exited = once(child, 'exit');
-    child.kill();
-    await exited;
-  }));
+  await Promise.all(servers.map(({ stop }) => stop()));
   assert.equal(dirname(scratch), artifacts);
   await rm(scratch, { recursive: true, force: true });
 }
