@@ -1,5 +1,6 @@
-import { mkdir, mkdtemp, copyFile, realpath, rm } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { mkdir, mkdtemp, copyFile, lstat, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
 import { options, json, root } from '../../../evaluation/lib/io.mjs';
 import { candidateDigest } from '../../../evaluation/lib/process.mjs';
 import { readBacklog } from '../../../evaluation/lib/contract.mjs';
@@ -29,9 +30,7 @@ async function verifyInputs() {
 }
 await verifyInputs();
 const labels = new Map();
-const artifacts = resolve(candidate, 'artifacts');
-await mkdir(artifacts, { recursive: true });
-const scratch = await mkdtemp(resolve(artifacts, 'explorer-capture-'));
+const scratch = await mkdtemp(resolve(tmpdir(), 'asrai-explorer-capture-'));
 let server, browser;
 try {
   const { chromium } = await import('../../../reference/node_modules/playwright/index.mjs');
@@ -61,9 +60,19 @@ try {
     await page.screenshot({ path: resolve(scratch, path), fullPage: true, animations: 'disabled' });
   }
   await verifyInputs();
+  let targetDir = candidate;
+  for (const part of ['docs', 'reviews', capability]) {
+    targetDir = resolve(targetDir, part);
+    await mkdir(targetDir).catch((error) => { if (error.code !== 'EEXIST') throw error; });
+    if (!(await lstat(targetDir)).isDirectory()) throw new Error(`Expected a regular screenshot directory: ${targetDir}`);
+  }
   for (const { path } of cases) {
     const target = resolve(candidate, path);
-    await mkdir(dirname(target), { recursive: true });
+    const current = await lstat(target).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    if (current && !current.isFile()) throw new Error(`Expected a regular screenshot file: ${target}`);
     await copyFile(resolve(scratch, path), target);
   }
 } finally {

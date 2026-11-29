@@ -10,7 +10,7 @@ if(process.argv[2]==='status') {
   const capability=nextCapability(backlog);
   if(!capability){console.log('No ready capability. Review blocked dependencies or specify the next milestone.');process.exitCode=1;}
   else {
-    const packet={schemaVersion:1,capability,issue:issueFor(capability),read:['AGENTS.md','specs/flowchart-core.md','specs/protocol.md','docs/development.md','docs/github-workflow.md'],workflow:'factory/workflow.json',implementationPaths:['src/','tests/'],evaluateCommand:`npm run evaluate -- --capability ${capability.id}`,acceptancePath:acceptedPath,completion:'Merge the reviewed feature PR with its acceptance entry and explorer evidence.'};
+    const packet={schemaVersion:1,capability,issue:issueFor(capability),read:['AGENTS.md','specs/flowchart-core.md','specs/protocol.md','docs/development.md','docs/github-workflow.md'],workflow:'factory/workflow.json',implementationPaths:['src/','tests/'],evaluateCommand:`npm run evaluate -- --capability ${capability.id}`,acceptancePath:acceptedPath};
     await writeJson('.factory/task.json',packet);console.log(JSON.stringify(packet,null,2));
   }
 } else throw new Error('Usage: node factory/cli.mjs next|status');

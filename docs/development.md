@@ -61,7 +61,7 @@ The workflow describes the agent handoffs in `factory/workflow.json`. `npm run f
 
 These require their own review. Discover the behaviour, edit authored cases and criteria, verify the oracle, test the evaluator, then run `npm run acceptance:seal` and `npm run check`. Follow the independent role rules in `AGENTS.md`.
 
-Use a separate trusted checkout for feature review and keep reports there. Source digests cover the product source tree. The evaluator rejects symlinks and fails if the source or trusted contract changes during a run.
+Use a separate trusted checkout for feature review and keep reports there. Source digests cover the product source tree. The evaluator rejects symlinks and compares source and contract digests before and after the run.
 
 ```sh
 node factory/ci-accept.mjs --candidate C:/path/to/candidate --base FULL_BASE_SHA --capability FC006 --mode review
