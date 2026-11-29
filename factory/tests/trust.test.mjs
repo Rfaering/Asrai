@@ -4,8 +4,8 @@ import { mkdtemp, cp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { root } from '../lib/io.mjs';
-import { acceptedPath } from '../../factory/backlog.mjs';
+import { root } from '../../evaluation/lib/io.mjs';
+import { acceptedPath } from '../../evaluation/lib/contract.mjs';
 test('trusted review and feature merge enforce source, exact acceptance, and baseline integrity',async(t)=>{
   const directory=await mkdtemp(resolve(tmpdir(),'asrai-trust-'));
   t.after(()=>rm(directory,{recursive:true,force:true}));
@@ -25,21 +25,26 @@ test('trusted review and feature merge enforce source, exact acceptance, and bas
   await writeFile(productEntry, `${await readFile(productEntry, 'utf8')}\n// Test-only source change for the trusted-base gate.\n`);
   git('add','src/index.mjs');commit();
   const acceptance=(...args)=>spawnSync(process.execPath,[resolve(trusted,'factory/ci-accept.mjs'),'--candidate',candidate,'--base',base,'--capability','FC005',...args],{cwd:trusted,encoding:'utf8',windowsHide:true});
+  const eventPath=resolve(directory,'event.json');
+  const event=async (body='')=>{
+    await writeFile(eventPath,JSON.stringify({pull_request:{head:{sha:git('rev-parse','HEAD')},body}}));
+    return acceptance('--event',eventPath);
+  };
   const review=acceptance('--mode','review');assert.equal(review.status,0,review.stderr);assert.match(review.stdout,/"failed":0/);
-  const missing=acceptance();assert.notEqual(missing.status,0);assert.match(missing.stderr,/append only FC005/);
+  const missing=await event();assert.notEqual(missing.status,0);assert.match(missing.stderr,/append only FC005/);
   await record([...previous.slice(1),'FC005','FC006']);
   git('add',acceptedPath);commit();
-  const extra=acceptance();assert.notEqual(extra.status,0);assert.match(extra.stderr,/append only FC005/);
+  const extra=await event();assert.notEqual(extra.status,0);assert.match(extra.stderr,/append only FC005/);
   await record([...previous,'FC005']);
   git('add',acceptedPath);commit();
-  const good=acceptance();assert.equal(good.status,0,good.stderr);assert.match(good.stdout,/"failed":0/);
+  const missingEvidence=await event();assert.notEqual(missingEvidence.status,0);assert.match(missingEvidence.stderr,/Embed a committed explorer screenshot/);
   // Candidate can rewrite its own seal; the base-owned gate must still reject it.
   const path=resolve(candidate,'specs/policy.json');
   const policy=JSON.parse(await readFile(path,'utf8'));policy.candidateTimeoutMs=9000;await writeFile(path,JSON.stringify(policy,null,2)+'\n');
-  const reseal=spawnSync(process.execPath,[resolve(candidate,'factory/integrity.mjs'),'seal'],{cwd:candidate,encoding:'utf8',windowsHide:true});assert.equal(reseal.status,0,reseal.stderr);
-  git('add','--all');commit();const rejected=acceptance();
+  const reseal=spawnSync(process.execPath,[resolve(candidate,'evaluation/lib/integrity.mjs'),'seal'],{cwd:candidate,encoding:'utf8',windowsHide:true});assert.equal(reseal.status,0,reseal.stderr);
+  git('add','--all');commit();const rejected=await event();
   assert.notEqual(rejected.status,0);assert.match(rejected.stderr,/Protected contract change/);
   const trustedCases=resolve(trusted,'fixtures/flowchart/cases.json');await writeFile(trustedCases,(await readFile(trustedCases,'utf8'))+'\n');
-  const corrupt=spawnSync(process.execPath,[resolve(trusted,'factory/integrity.mjs'),'verify'],{cwd:trusted,encoding:'utf8',windowsHide:true});
+  const corrupt=spawnSync(process.execPath,[resolve(trusted,'evaluation/lib/integrity.mjs'),'verify'],{cwd:trusted,encoding:'utf8',windowsHide:true});
   assert.notEqual(corrupt.status,0);assert.match(corrupt.stderr,/Acceptance files changed/);
 });

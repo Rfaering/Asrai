@@ -8,8 +8,8 @@
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
   "fixturesSha256": "ee24004f3930a43af26270976dabde78da15af005fab56bb9ba6c0d1873d6e8f",
-  "adapterSha256": "099fabde1eeb4f56da593ef3d644bb8f95b91bb05afb5db94afca8fc71fc07fa",
-  "cliSha256": "02eb6c5af2d84b2d45bf7b8d617fbf892eda9e602000fd38f8289404ebe09da5",
+  "adapterSha256": "811d242a0861b5148ce56c7235e559ed8212783d401cf63033548dd41a890ee6",
+  "cliSha256": "8a7c9183d6f0f38bd3486558d290d54b0de78a3b5cea73c1a7d03f1d8fe3e971",
   "failures": 0,
   "observations": [
     {
@@ -583,6 +583,12 @@
         ],
         "edges": []
       },
+      "visual": {
+        "viewBox": "0 0 174.953125 63",
+        "nodeCount": 1,
+        "edgeCount": 0
+      },
+      "svgSha256": "dfb6dca5eaaf806ac9197268b33c24e569188462a830291368c5ce53d7073298",
       "failures": []
     }
   ]

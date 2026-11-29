@@ -28,6 +28,6 @@ Mermaid is installed solely under `reference/node_modules`. Its ESM assets are s
 
 ## Reproduction and unresolved questions
 
-Run `npm run reference:install`, `npm run reference:browser`, then `npm run reference:verify`. `reference:capture` additionally writes PNG/SVG artifacts and replaces the tracked observation summary; it is an evaluator change requiring review and resealing. Verification compares canonical authored expectations to the live pinned oracle, including rendering/node counts for geometry/render cases. It does not enforce cross-platform SVG hash equality.
+Run `npm run reference:install`, `npm run reference:browser`, then `npm run reference:verify`. `reference:capture` refreshes the tracked observation summary as a reviewed contract change. Verification compares canonical authored expectations to the live pinned oracle, including rendering and node counts for geometry and render cases. SVG hashes record host-dependent observations.
 
 Open questions: broader lexical ambiguities; source-span conventions; Unicode/entity edge cases; safe text measurement and fonts; edge routing around nodes; nested subgraph semantics and layout; sustainable visual-quality thresholds; a hidden challenge corpus and true hostile-code isolation. These should become small discovery tasks when dependencies are ready, not speculative product modules now.

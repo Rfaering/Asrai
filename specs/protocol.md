@@ -6,7 +6,7 @@ The candidate is a Node ESM entry point, default `src/adapter.mjs`. It reads one
 {"protocolVersion":1,"operation":"validate","source":"flowchart LR\nA"}
 ```
 
-`operation` is `validate`, `parse`, `layout` or `render`. The product's only initial implementation is `{ "status": "unimplemented", "code": "ASRAI_NOT_IMPLEMENTED" }` for every request. Unimplemented always fails acceptance. The factory can function before any diagram code exists.
+`operation` is `validate`, `parse`, `layout` or `render`. A capability that has yet to be implemented can return `{ "status": "unimplemented", "code": "ASRAI_NOT_IMPLEMENTED" }`. This response fails any selected expectation.
 
 Validation success:
 

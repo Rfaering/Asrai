@@ -39,13 +39,14 @@ jobs:
       - run: npm exec --prefix reference -- playwright install --with-deps chromium
       - run: npm run reference:verify
       - run: node --test reference/tests/*.test.mjs
+      - run: node docs/reviews/interactive/verify.mjs
       - run: node factory/summarize.mjs --report artifacts/reference/report.json
         if: always()
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: oracle-evidence
-          path: artifacts/
+          path: artifacts/reference/report.json
   review-context:
     name: PR review contract
     if: github.event_name == 'pull_request'
@@ -75,17 +76,7 @@ jobs:
       - id: context
         env:
           REVIEW_EVENT: ${{ github.event_path }}
-        run: |
-          validator=trusted/factory/review.mjs
-          if [ ! -f trusted/specs/accepted.json ]; then
-            validator=candidate/factory/review.mjs
-          fi
-          node "$validator" --event "$REVIEW_EVENT" --trusted trusted --candidate candidate --output artifacts/review/context.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: review-context
-          path: artifacts/review/
+        run: node trusted/factory/review.mjs --event "$REVIEW_EVENT" --trusted trusted --candidate candidate
   independent-acceptance:
     name: Independent acceptance
     needs: review-context
@@ -110,7 +101,8 @@ jobs:
         with:
           node-version: 24.13.1
       - working-directory: trusted
-        run: node factory/integrity.mjs verify
+        if: needs.review-context.outputs.kind != 'implementation'
+        run: npm run acceptance:verify
       - run: npm ci --prefix trusted/reference --ignore-scripts
         if: needs.review-context.outputs.kind == 'implementation'
       - run: npm exec --prefix trusted/reference -- playwright install --with-deps chromium
@@ -129,4 +121,4 @@ jobs:
         if: always() && needs.review-context.outputs.kind == 'implementation'
         with:
           name: trusted-acceptance
-          path: trusted/artifacts/
+          path: trusted/artifacts/trusted-acceptance/report.json

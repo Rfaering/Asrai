@@ -15,7 +15,7 @@ npm run factory:next
 
 Node 24.13.1 is pinned. The independent Mermaid 11.17.2 reference is installed separately: `npm run reference:install`, `npm run reference:browser`, `npm run reference:verify`.
 
-The [capability backlog](specs/capabilities.json) defines the executable work and the [accepted list](specs/accepted.json) records merged features. Each feature PR includes the technical change, related tests, and screenshots from the live explorer. [Flowchart scope](specs/flowchart-core.md) · [Evaluation and trust](docs/evaluation.md)
+The [capability backlog](specs/capabilities.json) defines specification readiness and executable checks. The [accepted list](specs/accepted.json) records merged features. Evaluation and the explorer use the same engine. Each feature PR includes the technical change, related tests, and live explorer screenshots. [Flowchart scope](specs/flowchart-core.md) · [Evaluation and trust](docs/evaluation.md)
 
 The following sections describe the product vision and long-term direction.
 

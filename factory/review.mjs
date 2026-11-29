@@ -1,10 +1,10 @@
-import { readFile, appendFile } from 'node:fs/promises';
+import { readFile, appendFile, realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { isDeepStrictEqual } from 'node:util';
-import { options, writeJson } from '../evaluation/lib/io.mjs';
-import { acceptedPath, isProtectedPath, nextCapability, readBacklog } from './backlog.mjs';
+import { json, options, root } from '../evaluation/lib/io.mjs';
+import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
+import { isProtectedPath, nextCapability } from './backlog.mjs';
 
 export const sections=['Outcome','Why this change','Interfaces and responsibilities','Worked example','Evidence','How to verify','Limitations and follow-up'];
 export function reviewMetadata(body='') {
@@ -34,9 +34,6 @@ export function validateReview(body,files,policy,backlog) {
     if(nextCapability(backlog)?.id!==meta.capability)failures.push('Implementation must name the next ready capability from the trusted base.');
     if(!files.includes(acceptedPath))failures.push(`Include the feature acceptance entry in ${acceptedPath}.`);
     if(!new RegExp(`^Closes #${meta.issue}\\s*$`,'mi').test(meta.clean))failures.push('Use Closes #N for the managing issue.');
-    if(!/!\[[^\]\n]+\]\(https:\/\/raw\.githubusercontent\.com\/[^/\s]+\/[^/\s]+\/[a-f0-9]{40}\/docs\/reviews\/FC\d{3}\/[^/)\s]+\.png\)/.test(meta.clean)) {
-      failures.push('Embed explorer screenshots using immutable commit URLs.');
-    }
   } else if(meta.capability!=='none')failures.push('Factory and documentation PRs must declare Capability: none.');
   for(const section of required) {
     const escaped=section.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -52,30 +49,14 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(!opts.event||!opts.trusted||!opts.candidate)throw new Error('Required: --event <event.json> --trusted <base checkout> --candidate <head checkout>');
   const event=JSON.parse(await readFile(resolve(opts.event),'utf8')),pr=event.pull_request;
   if(!pr||!/^\d+$/.test(String(pr.number))||!/^[a-f0-9]{40}$/.test(pr.head?.sha))throw new Error('Expected a pull_request event with a full head SHA.');
-  const readTrusted=async path=>JSON.parse(await readFile(resolve(opts.trusted,path),'utf8'));
-  const trusted=spawnSync('git',['-C',resolve(opts.trusted),'rev-parse','HEAD'],{encoding:'utf8',windowsHide:true});
+  if(await realpath(opts.trusted)!==await realpath(root))throw new Error('Run the validator from the trusted checkout.');
+  const trusted=spawnSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8',windowsHide:true});
   if(trusted.status!==0)throw new Error(trusted.stderr);
   const baseSha=trusted.stdout.trim();
   const diff=spawnSync('git',['-C',resolve(opts.candidate),'diff','--name-only','-z','--no-renames',baseSha,pr.head.sha],{encoding:'utf8',windowsHide:true});
   if(diff.status!==0)throw new Error(diff.stderr);
   const files=diff.stdout.split('\0').filter(Boolean);
-  const policy=await readTrusted('specs/policy.json');
-  // The transition PR introduces the acceptance list. Use the base-owned validator for all subsequent PRs.
-  let backlog;
-  let reviewFiles=files;
-  try { backlog=await readBacklog(readTrusted); }
-  catch(error) {
-    if(error.code!=='ENOENT' || !files.includes(acceptedPath) || files.some(path=>path.startsWith('src/')))throw error;
-    const legacy=(await readTrusted('specs/capabilities.json')).capabilities;
-    const migrated=JSON.parse(await readFile(resolve(opts.candidate,acceptedPath),'utf8'));
-    if(!isDeepStrictEqual(migrated,legacy.filter(({status})=>status==='accepted').map(({id})=>id))) {
-      throw new Error('The migration must preserve the previously accepted capabilities.');
-    }
-    reviewFiles=files.filter(path=>path!==acceptedPath);
-    backlog=[];
-  }
-  const review=validateReview(pr.body??'',reviewFiles,policy,backlog);
-  await writeJson(resolve(opts.output??'artifacts/review/context.json'),{...review,files,baseSha,headSha:pr.head.sha});
+  const review=validateReview(pr.body??'',files,await json('specs/policy.json'),await readBacklog());
   if(process.env.GITHUB_OUTPUT&&review.kind)await appendFile(process.env.GITHUB_OUTPUT,`kind=${review.kind}\ncapability=${review.capability??'none'}\n`);
   const summary=`## PR review context\n\nChange type: **${review.kind??'invalid'}** · Issue: **#${review.issue||'?'}** · Capability: **${review.capability??'invalid'}**\n\n${review.kind==='implementation'?'The base-owned harness checks this feature before merge.':'Owner review covers this '+review.kind+' proposal.'}\n\n${review.failures.length?review.failures.map(f=>'- '+f).join('\n'):'The required review information is present.'}\n`;
   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,summary);

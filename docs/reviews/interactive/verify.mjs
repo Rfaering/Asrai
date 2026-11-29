@@ -1,22 +1,20 @@
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { chromium } from '../../../reference/node_modules/playwright/index.mjs';
+import { json, root } from '../../../evaluation/lib/io.mjs';
+import { createEngine } from '../../../evaluation/engine.mjs';
 import { serve } from './serve.mjs';
 
-const root = fileURLToPath(new URL('../../../', import.meta.url));
 const artifacts = resolve(root, 'artifacts');
 await mkdir(artifacts, { recursive: true });
 const scratch = await mkdtemp(resolve(artifacts, 'live-explorer-'));
 const servers = [];
-
 const browser = await chromium.launch();
 try {
   const main = await serve(root);
   servers.push(main);
-  const baseURL = main.url;
-  const page = await browser.newPage({ baseURL, viewport: { width: 1366, height: 900 } });
+  const page = await browser.newPage({ baseURL: main.url, viewport: { width: 1366, height: 900 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
@@ -40,87 +38,69 @@ try {
   await page.locator('#response p').filter({ hasText: 'ASRAI_SYNTAX' }).waitFor();
   await page.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
   await page.locator('[data-operation="parse"] [data-verdict="none"]').waitFor();
-  if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
   await page.getByRole('button', { name: 'Model', exact: true }).click();
   await page.getByText('No expectation for this phase.').waitFor();
-  await page.getByRole('button', { name: 'Validation' }).click();
-  await page.getByRole('button', { name: 'Refresh now' }).click();
-  await page.getByText('Rejected', { exact: true }).waitFor();
-  await page.getByRole('button', { name: /redeclaration-chain/ }).click();
-  await page.getByRole('button', { name: 'Model', exact: true }).click();
-  await page.locator('#expected').getByText('Does not match expectation', { exact: true }).waitFor();
-  await page.locator('[data-case-id="redeclaration-chain"] [data-verdict="fail"]').waitFor();
   assert.deepEqual(errors, []);
 
-  const mobile = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true });
+  const mobile = await browser.newPage({ baseURL: main.url, viewport: { width: 390, height: 844 }, hasTouch: true });
   await mobile.goto('/#case=labels-shapes&phase=parse');
   await mobile.getByRole('cell', { name: 'Choose' }).waitFor();
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390);
 
-  for (const file of ['fixtures/flowchart/cases.json', 'specs/policy.json', 'specs/capabilities.json', 'evaluation/lib/properties.mjs']) {
-    const destination = resolve(scratch, file);
-    await mkdir(dirname(destination), { recursive: true });
-    await copyFile(resolve(root, file), destination);
-  }
-  await mkdir(resolve(scratch, 'src'));
-  await writeFile(resolve(scratch, 'src', 'adapter.mjs'), `
-import { label } from './label.mjs';
-const chunks = [];
-for await (const chunk of process.stdin) chunks.push(chunk);
-const { operation } = JSON.parse(Buffer.concat(chunks).toString());
+  for (const path of ['src', 'specs', 'fixtures/flowchart', 'evaluation/lib']) await mkdir(resolve(scratch, path), { recursive: true });
+  await writeFile(resolve(scratch, 'specs/policy.json'), '{}');
+  await writeFile(resolve(scratch, 'fixtures/flowchart/cases.json'), '[{"id":"candidate-only","source":"fake","checks":[]}]');
+  await writeFile(resolve(scratch, 'evaluation/lib/properties.mjs'), "throw new Error('unexpected candidate import');");
+  await writeFile(resolve(scratch, 'src/adapter.mjs'), `
+import { id } from './node.mjs';
+let input = '';
+for await (const chunk of process.stdin) input += chunk;
+const { operation } = JSON.parse(input);
 const scene = {
-  width: 240, height: 90,
-  nodes: [{ id: label, x: 20, y: 20, width: 200, height: 50 }],
-  edges: [],
+  width: 240, height: 100,
+  nodes: [{ id, x: 10, y: 10, width: 70, height: 40 }, { id: 'B', x: 160, y: 10, width: 70, height: 40 }],
+  edges: [{ source: id, target: 'B', points: [{ x: 80, y: 30 }, { x: 160, y: 30 }] }],
 };
-const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="90" viewBox="0 0 240 90" role="img"><title>Diagram</title>'
-  + '<g data-node-id="' + label + '"><rect data-node-shape="true" x="20" y="20" width="200" height="50"/>'
-  + '<text x="30" y="45" fill="white">' + label + '</text></g></svg>';
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" role="img" width="240" height="100" viewBox="0 0 240 100"><title>Test-only explorer scene</title>'
+  + '<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>'
+  + '<g data-node-id="' + id + '"><rect data-node-shape="true" x="10" y="10" width="70" height="40"/><text x="20" y="35" fill="white">Start</text></g>'
+  + '<g data-node-id="B"><rect data-node-shape="true" x="160" y="10" width="70" height="40"/><text x="170" y="35" fill="white">Finish</text></g>'
+  + '<path data-edge-source="' + id + '" data-edge-target="B" d="M80 30 L160 30" stroke="black" marker-end="url(#arrow)"/>'
+  + '<text data-edge-source="' + id + '" data-edge-target="B" x="110" y="25">yes</text></svg>';
 console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg } : { status: 'ok', scene }));
 `);
-  const moduleFile = resolve(scratch, 'src', 'label.mjs');
-  await writeFile(moduleFile, "export const label = 'First scene';\n");
+  const moduleFile = resolve(scratch, 'src/node.mjs');
+  await writeFile(moduleFile, "export const id = 'A';\n");
 
   const example = await serve(scratch);
   servers.push(example);
+  const catalog = await fetch(new URL('/api/catalog', example.url)).then((response) => response.json());
+  assert.ok(catalog.cases.some(({ id }) => id === 'generated-permutation-0'));
+  assert.ok(!catalog.cases.some(({ id }) => id === 'candidate-only'));
   const live = await browser.newPage({ baseURL: example.url });
-  await live.goto('/#case=labels-shapes&phase=layout');
-  await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('First scene').waitFor();
-  await writeFile(moduleFile, "export const label = 'Updated scene';\n");
-  await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('Updated scene').waitFor();
-
-  const fixtureFile = resolve(scratch, 'fixtures/flowchart/cases.json');
-  const cases = JSON.parse(await readFile(fixtureFile, 'utf8'));
-  const sceneModel = { type: 'flowchart', direction: 'LR', nodes: [{ id: 'Updated scene', label: 'Updated scene', shape: 'rect' }], edges: [] };
-  cases.push(
-    { id: 'fresh-test', source: 'flowchart LR\nFresh', checks: [
-      { capability: 'FC009', operation: 'layout', expected: { model: sceneModel } },
-      { capability: 'FC010', operation: 'render', expected: { model: sceneModel } },
-    ] },
-    { id: 'no-expected-phases', source: 'flowchart TB\nSample', checks: [] },
-  );
-  await writeFile(fixtureFile, JSON.stringify(cases));
-  await live.getByRole('button', { name: /fresh-test/ }).click();
-  await live.locator('#source').getByText('Fresh', { exact: false }).waitFor();
+  await live.goto('/#case=edge-label&phase=layout');
+  await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('A', { exact: true }).waitFor();
   await live.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
   await live.getByRole('button', { name: 'SVG', exact: true }).click();
-  const image = live.getByRole('img', { name: 'SVG rendered by Asrai' });
-  await image.waitFor();
+  await live.getByRole('img', { name: 'SVG rendered by Asrai' }).waitFor();
   await live.waitForFunction(() => document.querySelector('#response img')?.naturalWidth === 240);
-  await live.getByText('SVG markup', { exact: true }).click();
-  await live.locator('#response pre').getByText('Updated scene', { exact: false }).first().waitFor();
-  await live.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
-  await live.locator('[data-case-id="fresh-test"] [data-verdict="pass"]').waitFor();
-  await live.locator('[data-case-id="no-expected-phases"] [data-verdict="none"]').waitFor();
-  await writeFile(moduleFile, "export const label = 'Wrong node';\n");
+  await live.locator('#expected [data-verdict="pass"]').first().waitFor();
+  await live.getByRole('button', { name: 'Layout', exact: true }).click();
+
+  await writeFile(moduleFile, "export const id = 'Wrong';\n");
+  await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('Wrong', { exact: true }).waitFor();
   await live.locator('#expected').getByText('Does not match expectation', { exact: true }).waitFor();
-  await live.locator('#expected').getByText('scene node coverage differs', { exact: true }).waitFor();
   await live.locator('[data-operation="layout"] [data-verdict="fail"]').waitFor();
-  await live.locator('[data-case-id="fresh-test"] [data-verdict="fail"]').waitFor();
-  console.log('Asrai explorer passed desktop, mobile, and live workspace checks.');
+  const fixture = catalog.cases.find(({ id }) => id === 'edge-label');
+  const engine = createEngine(scratch);
+  const direct = await engine.runPhase(fixture, 'layout', await json('specs/policy.json'));
+  const api = await fetch(new URL('/api/run?case=edge-label&operation=layout', example.url)).then((response) => response.json());
+  const verdicts = ({ checks }) => checks.map(({ operation, outcome, failures }) => ({ operation, outcome, failures }));
+  assert.deepEqual(verdicts(api), verdicts(direct));
+  await engine.close();
+  console.log('Asrai explorer passed desktop, mobile, live updates, contract isolation and shared verdict checks.');
 } finally {
   await browser.close();
   await Promise.all(servers.map(({ stop }) => stop()));
-  assert.equal(dirname(scratch), artifacts);
   await rm(scratch, { recursive: true, force: true });
 }

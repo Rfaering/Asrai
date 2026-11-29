@@ -1,19 +1,18 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { json, root } from '../evaluation/lib/io.mjs';
 import { normalizeModel } from '../evaluation/lib/compare.mjs';
 import { validateBacklog } from './validate.mjs';
-import { verifyAcceptance } from './integrity.mjs';
-import { acceptedPath } from './backlog.mjs';
+import { verifyAcceptance } from '../evaluation/lib/integrity.mjs';
+import { acceptedPath } from '../evaluation/lib/contract.mjs';
+import { dependencyErrors } from './dependencies.mjs';
 const fixtures=await json('fixtures/flowchart/cases.json');
 const backlog=await json('specs/capabilities.json');
 const errors=validateBacklog(backlog,fixtures,await json(acceptedPath));
-try {
-  const links=await json('factory/github-issues.json');
-  const numbers=Object.values(links.issues??{});
-  if(links.schemaVersion!==1||!/^[-\w.]+\/[-\w.]+$/.test(links.repository)||numbers.some(n=>!Number.isInteger(n)||n<1)||new Set(numbers).size!==numbers.length||backlog.capabilities.some(c=>!links.issues?.[c.id])||Object.keys(links.issues??{}).some(id=>!backlog.capabilities.some(c=>c.id===id)))errors.push('Invalid or incomplete GitHub capability issue map');
-}catch(error){if(error.code!=='ENOENT')throw error;}
+const links=await json('factory/github-issues.json');
+const numbers=Object.values(links.issues??{});
+if(links.schemaVersion!==1||!/^[-\w.]+\/[-\w.]+$/.test(links.repository)||numbers.some(n=>!Number.isInteger(n)||n<1)||new Set(numbers).size!==numbers.length||backlog.capabilities.some(c=>!links.issues?.[c.id])||Object.keys(links.issues??{}).some(id=>!backlog.capabilities.some(c=>c.id===id)))errors.push('Invalid or incomplete GitHub capability issue map');
 for(const f of fixtures)if(f.oracle.model)normalizeModel(f.oracle.model);
 async function checkDirectory(directory) {
   for(const entry of await readdir(resolve(root,directory),{withFileTypes:true})) {
@@ -23,14 +22,7 @@ async function checkDirectory(directory) {
     else if(entry.name.endsWith('.mjs')) {
       const result=spawnSync(process.execPath,['--check',resolve(root,path)],{encoding:'utf8',windowsHide:true});
       if(result.status!==0)errors.push(result.stderr);
-      if(directory==='src'||directory.startsWith('src/')) {
-        const text=await readFile(resolve(root,path),'utf8');
-        for(const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?|\brequire\s*\()\s*['"]([^'"]+)['"]/g)) {
-          const specifier=match[1];
-          if(specifier.startsWith('node:'))continue;
-          if(!specifier.startsWith('.')||!resolve(root,directory,specifier).startsWith(resolve(root,'src')+sep))errors.push(`Product boundary violation: ${path} imports ${specifier}`);
-        }
-      }
+      if(!path.includes('/tests/'))errors.push(...dependencyErrors(path,await readFile(resolve(root,path),'utf8')));
     }
   }
 }

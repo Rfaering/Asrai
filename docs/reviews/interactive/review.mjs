@@ -1,4 +1,4 @@
-import { expectationsFor } from './phases.mjs';
+import { checksFor } from './operations.mjs';
 
 const byId = (id) => document.getElementById(id);
 const phases = [...byId('phases').querySelectorAll('button')];
@@ -56,7 +56,7 @@ function drawVerdict(target, verdict) {
 }
 
 function verdictFor(entry, phase) {
-  const expected = expectationsFor(entry, phase);
+  const expected = checksFor(entry?.checks ?? [], phase);
   if (!expected.length) return 'none';
   const result = verdicts.get(entry.id);
   const checked = phase ? result?.[phase] ?? [] : Object.values(result ?? {}).flat();
@@ -76,7 +76,7 @@ function showExpectations(selected) {
   panel.replaceChildren();
   if (!selected) return;
   const results = verdicts.get(selected.id)?.[operation] ?? [];
-  const checks = expectationsFor(selected, operation);
+  const checks = checksFor(selected.checks, operation);
   if (!checks.length) {
     const note = element('p', undefined, 'expectation-note');
     const icon = element('span', undefined, 'verdict-icon');
@@ -118,7 +118,7 @@ function checkCatalog() {
   pendingCatalogChecks?.abort();
   const controller = new AbortController();
   pendingCatalogChecks = controller;
-  const queue = cases.filter((entry) => expectationsFor(entry).length);
+  const queue = cases.filter((entry) => entry.checks.length);
   queue.sort((left, right) => Number(right.id === selectedId) - Number(left.id === selectedId));
   const signal = controller.signal;
   async function work() {
@@ -133,7 +133,7 @@ function checkCatalog() {
         const results = {};
         for (const button of phases) {
           const phase = button.dataset.operation;
-          results[phase] = expectationsFor(entry, phase).map(() => ({ outcome: 'unavailable', failures: [error.message] }));
+          results[phase] = checksFor(entry.checks, phase).map(() => ({ outcome: 'unavailable', failures: [error.message] }));
         }
         storeVerdicts(entry, results);
       }

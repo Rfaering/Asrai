@@ -27,11 +27,7 @@
         "header-rl:validate",
         "graph-alias:validate"
       ],
-      "evaluationStrategy": [
-        "syntax"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC002",
@@ -59,12 +55,7 @@
         "reserved-end:validate",
         "empty-source:validate"
       ],
-      "evaluationStrategy": [
-        "syntax",
-        "diagnostics"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC003",
@@ -94,11 +85,7 @@
         "header-rl:parse",
         "graph-alias:parse"
       ],
-      "evaluationStrategy": [
-        "semantics"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC004",
@@ -122,11 +109,7 @@
         "labels-shapes:parse",
         "unicode-label:parse"
       ],
-      "evaluationStrategy": [
-        "semantics"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC005",
@@ -149,11 +132,7 @@
         "edge-label:parse",
         "open-edge:parse"
       ],
-      "evaluationStrategy": [
-        "semantics"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC006",
@@ -174,12 +153,7 @@
         "formatting:validate",
         "formatting:parse"
       ],
-      "evaluationStrategy": [
-        "syntax",
-        "semantics"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC007",
@@ -200,12 +174,7 @@
         "redeclaration-chain:parse",
         "generated:statement-permutations"
       ],
-      "evaluationStrategy": [
-        "semantics",
-        "property"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC008",
@@ -233,11 +202,7 @@
         "layout-lr:layout",
         "layout-rl:layout"
       ],
-      "evaluationStrategy": [
-        "geometry"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC009",
@@ -260,11 +225,7 @@
         "cycle-disconnected:layout",
         "self-parallel:layout"
       ],
-      "evaluationStrategy": [
-        "geometry"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC010",
@@ -284,12 +245,7 @@
       "acceptanceCriteria": [
         "edge-label:render"
       ],
-      "evaluationStrategy": [
-        "svg",
-        "visual"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC011",
@@ -309,11 +265,7 @@
       "acceptanceCriteria": [
         "hostile-label:security"
       ],
-      "evaluationStrategy": [
-        "security"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC012",
@@ -336,12 +288,7 @@
         "generated:alpha-renaming",
         "generated:whitespace-invariance"
       ],
-      "evaluationStrategy": [
-        "determinism",
-        "property"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC013",
@@ -361,11 +308,7 @@
       "acceptanceCriteria": [
         "edge-label:benchmark"
       ],
-      "evaluationStrategy": [
-        "performance"
-      ],
-      "status": "pending",
-      "completion": "The owner merges one reviewed feature PR with passing trusted evaluation and explorer evidence."
+      "specification": "specified"
     },
     {
       "id": "FC014",
@@ -381,11 +324,7 @@
         "FC013"
       ],
       "acceptanceCriteria": [],
-      "evaluationStrategy": [
-        "discovery"
-      ],
-      "status": "deferred",
-      "completion": "Requires a separately reviewed specification and executable acceptance cases before implementation."
+      "specification": "deferred"
     },
     {
       "id": "FC015",
@@ -401,11 +340,7 @@
         "FC013"
       ],
       "acceptanceCriteria": [],
-      "evaluationStrategy": [
-        "discovery"
-      ],
-      "status": "deferred",
-      "completion": "Requires a separately reviewed specification and executable acceptance cases before implementation."
+      "specification": "deferred"
     }
   ]
 }

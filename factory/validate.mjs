@@ -1,3 +1,5 @@
+import { operationFor } from '../evaluation/lib/operations.mjs';
+
 export function validateBacklog(document,fixtures,accepted) {
   const errors=[];
   if(document.schemaVersion!==1 || !Array.isArray(document.capabilities))return ['invalid capability document'];
@@ -5,16 +7,17 @@ export function validateBacklog(document,fixtures,accepted) {
   if(byId.size!==caps.length)errors.push('duplicate capability id');
   if(!Array.isArray(accepted))return ['invalid accepted-capability list'];
   const acceptedIds=new Set(accepted);
-  if(acceptedIds.size!==accepted.length || accepted.some(id=>byId.get(id)?.status!=='pending'))errors.push('invalid accepted capability');
+  if(acceptedIds.size!==accepted.length || accepted.some(id=>byId.get(id)?.specification!=='specified'))errors.push('invalid accepted capability');
   for(const c of caps) {
-    const allowed=['id','priority','milestone','description','referenceBehaviour','dependencies','acceptanceCriteria','evaluationStrategy','status','completion'];
+    const allowed=['id','priority','milestone','description','referenceBehaviour','dependencies','acceptanceCriteria','specification'];
     if(Object.keys(c).some(key=>!allowed.includes(key)))errors.push(`${c.id} unknown field`);
-    if(!/^FC\d{3}$/.test(c.id) || typeof c.description!=='string' || !c.description || !Number.isInteger(c.priority) || c.priority<1 || typeof c.milestone!=='string' || !['pending','deferred'].includes(c.status))errors.push(`invalid capability ${c.id}`);
-    for(const key of ['dependencies','acceptanceCriteria','evaluationStrategy'])if(!Array.isArray(c[key]))errors.push(`${c.id} missing ${key}`);
-    for(const key of ['dependencies','acceptanceCriteria','evaluationStrategy'])if(Array.isArray(c[key])&&(c[key].some(v=>typeof v!=='string')||new Set(c[key]).size!==c[key].length))errors.push(`${c.id} invalid ${key}`);
-    if(!c.evaluationStrategy?.length)errors.push(`${c.id} has no evaluation strategy`);
-    if(!c.referenceBehaviour?.version || !c.referenceBehaviour?.source || !Array.isArray(c.referenceBehaviour?.fixtures) || typeof c.completion!=='string')errors.push(`${c.id} missing reference/completion contract`);
-    if(c.status!=='deferred' && !c.acceptanceCriteria?.length)errors.push(`${c.id} has no executable acceptance`);
+    if(!/^FC\d{3}$/.test(c.id) || typeof c.description!=='string' || !c.description || !Number.isInteger(c.priority) || c.priority<1 || typeof c.milestone!=='string' || !['specified','deferred'].includes(c.specification))errors.push(`invalid capability ${c.id}`);
+    for(const key of ['dependencies','acceptanceCriteria']) {
+      if(!Array.isArray(c[key]) || c[key].some(v=>typeof v!=='string') || new Set(c[key]).size!==c[key].length)errors.push(`${c.id} invalid ${key}`);
+    }
+    if(!c.referenceBehaviour?.version || !c.referenceBehaviour?.source || !Array.isArray(c.referenceBehaviour?.fixtures))errors.push(`${c.id} missing reference provenance`);
+    if(c.specification==='specified' && !c.acceptanceCriteria?.length)errors.push(`${c.id} has no executable acceptance`);
+    if(c.specification==='deferred' && c.acceptanceCriteria?.length)errors.push(`${c.id} is deferred with acceptance criteria`);
     for(const dep of c.dependencies??[])if(!byId.has(dep)||dep===c.id)errors.push(`${c.id} invalid dependency ${dep}`);
     for(const id of c.referenceBehaviour?.fixtures??[])if(!fixtures.some(f=>f.id===id))errors.push(`${c.id} unknown fixture ${id}`);
     const expected=fixtures.flatMap(f=>f.checks.filter(k=>k.capability===c.id).map(k=>`${f.id}:${k.operation}`));
@@ -28,8 +31,8 @@ export function validateBacklog(document,fixtures,accepted) {
   const ids=new Set();
   for(const f of fixtures) {
     if(ids.has(f.id))errors.push('duplicate fixture id');ids.add(f.id);
-    if(typeof f.source!=='string'||typeof f.oracle?.accepted!=='boolean'||!f.checks?.length)errors.push(`invalid fixture ${f.id}`);
-    for(const check of f.checks??[])if(!byId.has(check.capability)||!['validate','parse','layout','render','security','determinism','benchmark'].includes(check.operation)||!check.expected)errors.push(`invalid fixture check ${f.id}`);
+    if(typeof f.source!=='string'||typeof f.oracle?.accepted!=='boolean'||!Array.isArray(f.checks))errors.push(`invalid fixture ${f.id}`);
+    for(const check of f.checks??[])if(byId.get(check.capability)?.specification!=='specified'||!operationFor(check.operation)||!check.expected)errors.push(`invalid fixture check ${f.id}`);
   }
   return errors;
 }

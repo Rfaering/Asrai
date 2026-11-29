@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 const runner = fileURLToPath(new URL('./preview.mjs', import.meta.url));
 
-export async function serve(workspace) {
-  const child = spawn(process.execPath, [runner, '0', '--workspace', workspace], {
+export async function serve(candidate) {
+  const child = spawn(process.execPath, [runner, '0', '--candidate', candidate], {
     stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
   });
   const stop = async () => {

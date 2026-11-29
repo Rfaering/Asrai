@@ -1,0 +1,145 @@
+import { performance } from 'node:perf_hooks';
+import { isDeepStrictEqual } from 'node:util';
+import { adapterPath, candidateRequest } from './lib/process.mjs';
+import { compareResponse } from './lib/compare.mjs';
+import { geometryFailures, qualityMetrics } from './lib/geometry.mjs';
+import { checksFor, operationFor, productOperations } from './lib/operations.mjs';
+
+function edgeValues(edges, property) {
+  return edges.map((edge) => JSON.stringify([edge.source, edge.target, edge[property]])).sort();
+}
+
+function svgFailures(actual, model, inspected) {
+  const failures = [...inspected.failures];
+  if (!failures.length) {
+    const scene = inspected.scene;
+    failures.push(...geometryFailures(scene, model));
+    if (!isDeepStrictEqual(edgeValues(scene.edges, 'directed'), edgeValues(model.edges, 'directed'))) {
+      failures.push('SVG arrow directions differ');
+    }
+    if (!isDeepStrictEqual(edgeValues(inspected.edgeLabels, 'label'), edgeValues(model.edges.filter(({ label }) => label), 'label'))) {
+      failures.push('SVG edge labels differ');
+    }
+    for (const node of model.nodes) {
+      const drawn = scene.nodes.find(({ id }) => id === node.id);
+      const declared = Array.isArray(actual.scene?.nodes) ? actual.scene.nodes.find((entry) => entry?.id === node.id) : undefined;
+      if (drawn?.label !== node.label) failures.push(`missing SVG label ${node.id}`);
+      if (drawn && declared && ['x', 'y', 'width', 'height'].some((key) => Math.abs(drawn[key] - declared[key]) > 1)) {
+        failures.push('SVG node geometry differs from scene');
+      }
+    }
+    if (actual.scene && ['width', 'height'].some((key) => Math.abs(actual.scene[key] - scene[key]) > 1)) {
+      failures.push('SVG canvas differs from scene');
+    }
+  }
+  if (!/\brole=["']img["']/.test(actual.svg) || !/<title(?:\s|>)/.test(actual.svg)) {
+    failures.push('SVG needs an accessible title and image role');
+  }
+  return failures;
+}
+
+function directionDiffers(scene, check) {
+  if (check.capability !== 'FC008' || !Array.isArray(scene?.nodes) || scene.nodes.length !== 2) return false;
+  const a = scene.nodes.find((node) => node?.id === 'A');
+  const b = scene.nodes.find((node) => node?.id === 'B');
+  if (!a || !b) return false;
+  const direction = check.expected.model.direction;
+  return !{ LR: a.x < b.x, RL: a.x > b.x, TB: a.y < b.y, BT: a.y > b.y }[direction];
+}
+
+export function createEngine(candidate) {
+  const adapter = adapterPath(candidate);
+  let browser;
+
+  async function inspect(svg) {
+    const { createBrowser, inspectSvg } = await import('../reference/browser.mjs');
+    browser ??= createBrowser().catch((error) => {
+      browser = undefined;
+      throw error;
+    });
+    return inspectSvg(await browser, svg);
+  }
+
+  async function runPhase(fixture, operation, policy) {
+    if (!productOperations.has(operation)) throw new Error(`Unknown product operation: ${operation}`);
+    const request = async () => {
+      const start = performance.now();
+      const actual = await candidateRequest(adapter, { protocolVersion: 1, operation, source: fixture.source }, {
+        timeoutMs: policy.candidateTimeoutMs, maxBytes: policy.maxOutputBytes, seed: policy.seed,
+      });
+      return { actual, elapsedMs: performance.now() - start };
+    };
+    const checks = checksFor(fixture.checks, operation);
+    let observation;
+    try { observation = await request(); }
+    catch (error) {
+      return {
+        error: error.message,
+        checks: checks.map(({ capability, operation }) => ({
+          caseId: fixture.id, capability, operation, outcome: 'unavailable', failures: [error.message], metrics: {},
+        })),
+      };
+    }
+
+    const { actual, elapsedMs } = observation;
+    const results = [];
+    let inspection;
+    for (const check of checks) {
+      const row = {
+        caseId: fixture.id, capability: check.capability, operation: check.operation,
+        failures: [], metrics: { elapsedMs },
+      };
+      try {
+        row.failures.push(...compareResponse(actual, check));
+        if (actual?.status === 'ok') {
+          if (operation === 'layout' || operation === 'render') {
+            row.failures.push(...geometryFailures(actual.scene, check.expected.model));
+            if (!row.failures.length) row.metrics.quality = qualityMetrics(actual.scene);
+            if (directionDiffers(actual.scene, check)) row.failures.push('layout direction differs');
+          }
+
+          if (operation === 'render') {
+            if (typeof actual.svg !== 'string') row.failures.push('missing SVG');
+            else {
+              inspection ??= inspect(actual.svg);
+              row.failures.push(...svgFailures(actual, check.expected.model, await inspection));
+            }
+          }
+
+          if (check.operation === 'determinism') {
+            const repeated = await request();
+            if (!isDeepStrictEqual(actual, repeated.actual)) row.failures.push('fresh-process output differs');
+          }
+          if (check.operation === 'benchmark') {
+            const samples = [elapsedMs];
+            for (let i = 1; i < policy.benchmark.samples; i++) {
+              const sample = await request();
+              samples.push(sample.elapsedMs);
+              if (sample.actual?.status !== 'ok') row.failures.push('benchmark request failed');
+            }
+            samples.sort((a, b) => a - b);
+            const medianMs = samples[Math.floor(samples.length / 2)];
+            row.metrics.benchmark = {
+              samplesMs: samples, medianMs, includesProcessStartup: true,
+              advisoryBudgetExceeded: medianMs > policy.benchmark.advisoryMedianMs,
+            };
+          }
+        }
+        row.outcome = row.failures.length ? 'fail' : 'pass';
+      } catch (error) {
+        row.failures.push(error.message);
+        row.outcome = 'unavailable';
+      }
+      results.push(row);
+    }
+    return { result: actual, checks: results };
+  }
+  async function runCase(fixture, policy) {
+    const phases = {};
+    for (const operation of new Set(fixture.checks.map((check) => operationFor(check.operation)))) {
+      phases[operation] = await runPhase(fixture, operation, policy);
+    }
+    return phases;
+  }
+  return { runPhase, runCase, close: async () => { if (browser) await (await browser).close(); } };
+}

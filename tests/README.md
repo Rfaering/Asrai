@@ -1,5 +1,5 @@
 # Product developer tests
 
-Add focused `*.test.mjs` tests here as product capabilities are implemented. `npm test` runs these together with evaluator self-tests; browser/oracle integration tests remain separate under `reference/tests/`.
+Add focused `*.test.mjs` tests here as product capabilities are implemented. `npm test` runs these with the engine and factory tests. Browser-backed checks run under `reference/tests/` and the explorer’s `verify.mjs`.
 
-There is deliberately no diagram implementation in the founding assignment. Tests in `evaluation/tests/` and `reference/tests/` use transport/fixture mocks only to verify the harness and must never be reported as product compatibility evidence.
+Transport and fixture doubles exercise the harness. Compatibility results come from evaluating the actual candidate adapter with the trusted contract.

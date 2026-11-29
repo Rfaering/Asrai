@@ -1,21 +1,12 @@
-import { json } from '../evaluation/lib/io.mjs';
-
-export const acceptedPath = 'specs/accepted.json';
-
-export async function readBacklog(read = json) {
-  const [{ capabilities }, accepted] = await Promise.all([
-    read('specs/capabilities.json'), read(acceptedPath),
-  ]);
-  return capabilities.map((capability) => ({
-    ...capability,
-    status: accepted.includes(capability.id) ? 'accepted' : capability.status,
-  }));
+export function capabilityStage(capability, accepted) {
+  if (accepted.has(capability.id)) return 'accepted';
+  if (capability.specification === 'deferred') return 'deferred';
+  return capability.dependencies.every((id) => accepted.has(id)) ? 'ready' : 'blocked';
 }
 
-export function nextCapability(backlog) {
-  const accepted = new Set(backlog.filter(({ status }) => status === 'accepted').map(({ id }) => id));
-  return backlog
-    .filter(({ status, dependencies }) => status === 'pending' && dependencies.every((id) => accepted.has(id)))
+export function nextCapability({ capabilities, accepted }) {
+  return capabilities
+    .filter((capability) => capabilityStage(capability, accepted) === 'ready')
     .sort((a, b) => a.priority - b.priority)[0];
 }
 

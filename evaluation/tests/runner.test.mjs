@@ -1,50 +1,62 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { evaluate, selectedIds } from '../run.mjs';
 import { json } from '../lib/io.mjs';
-import { evaluate } from '../run.mjs';
-const directory=await mkdtemp(resolve(tmpdir(),'asrai-runner-'));
-const mockCapabilities = new Set(['FC001', 'FC002', 'FC003', 'FC004', 'FC005']);
-const checkCount = 23;
-test('honest empty product yields failing evidence, never false compatibility',async()=>{
-  const path=resolve(directory,'unimplemented.mjs');
-  await writeFile(path,"process.stdin.resume();process.stdin.on('end',()=>console.log(JSON.stringify({status:'unimplemented'})))");
-  const report=await evaluate({capability:'FC001',candidate:path,output:resolve(directory,'stub')});
-  assert.deepEqual(report.summary, { total: checkCount, passed: 0, failed: checkCount });
-  assert.ok(report.results.every(r=>r.failures.includes('unimplemented')));
-  assert.match(report.candidateTreeSha256,/^[a-f0-9]{64}$/);
+import { readBacklog, readCases } from '../lib/contract.mjs';
+import { createEngine } from '../engine.mjs';
+import { candidateDigest } from '../lib/process.mjs';
+
+test('evaluation uses trusted fixtures, policy, generator and acceptance state', async (t) => {
+  const candidate = await mkdtemp(resolve(tmpdir(), 'asrai-candidate-'));
+  t.after(() => rm(candidate, { recursive: true, force: true }));
+  for (const path of ['src', 'specs', 'fixtures/flowchart', 'evaluation/lib']) await mkdir(resolve(candidate, path), { recursive: true });
+  await writeFile(resolve(candidate, 'specs/policy.json'), '{}');
+  await writeFile(resolve(candidate, 'specs/accepted.json'), '[]');
+  await writeFile(resolve(candidate, 'fixtures/flowchart/cases.json'), '[]');
+  await writeFile(resolve(candidate, 'evaluation/lib/properties.mjs'), "throw new Error('unexpected candidate import');");
+  await writeFile(resolve(candidate, 'src/adapter.mjs'), 'console.log(JSON.stringify({status:"unimplemented"}));');
+
+  const policy = await json('specs/policy.json');
+  const ids = selectedIds(await readBacklog(), 'FC001');
+  const fixtures = await readCases(ids, policy.seed);
+  const total = fixtures.flatMap(({ checks }) => checks.filter(({ capability }) => ids.has(capability))).length;
+  const report = await evaluate({ capability: 'FC001', candidate, output: resolve(candidate, 'out') });
+  assert.deepEqual(report.summary, { total, passed: 0, failed: total });
+  assert.ok(report.results.every(({ failures }) => failures.includes('unimplemented')));
+  assert.match(report.candidateTreeSha256, /^[a-f0-9]{64}$/);
+  assert.match(report.contractSha256, /^[a-f0-9]{64}$/);
+
+  const fixture = fixtures.find(({ id }) => id === 'invalid-direction');
+  const engine = createEngine(candidate);
+  const phase = await engine.runPhase(fixture, 'validate', policy);
+  assert.deepEqual(phase.checks.map(({ outcome, failures }) => ({ outcome, failures })),
+    report.results.filter(({ caseId }) => caseId === fixture.id).map(({ outcome, failures }) => ({ outcome, failures })));
+  assert.deepEqual((await engine.runPhase(fixture, 'parse', policy)).checks, []);
+
+  await writeFile(resolve(candidate, 'src/adapter.mjs'), 'console.log("invalid transport");');
+  const failed = await engine.runPhase(fixture, 'validate', policy);
+  assert.equal(failed.checks[0].outcome, 'unavailable');
+  assert.match(failed.error, /invalid JSON/);
+  await engine.close();
 });
-test('test-only acceptance mock proves a passing evaluator path',async()=>{
-  const path=resolve(directory,'mock.mjs');
-  // Test-only transport responses from the fixtures. Never use this as product evidence.
-  const fixtures = await json('fixtures/flowchart/cases.json');
-  const responses = fixtures.flatMap(({ source, checks }) => checks
-    .filter(({ capability }) => mockCapabilities.has(capability))
-    .map(({ operation, expected }) => {
-      const response = { status: 'ok', ...expected };
-      if (operation === 'validate' && expected.accepted) {
-        response.diagramType = 'flowchart';
-        response.diagnostics = [];
-      } else if (operation === 'validate') {
-        response.diagnostics = [
-          { code: 'ASRAI_SYNTAX', severity: 'error', line: 1, column: 1, message: 'Fixture rejection' },
-        ];
-      }
-      return [JSON.stringify([operation, source]), response];
-    }));
-  await writeFile(path, `
-    const responses = new Map(${JSON.stringify(responses)});
-    let input = '';
-    process.stdin.setEncoding('utf8');
-    process.stdin.on('data', chunk => input += chunk);
-    process.stdin.on('end', () => {
-      const { operation, source } = JSON.parse(input);
-      const response = responses.get(JSON.stringify([operation, source]));
-      console.log(JSON.stringify(response ?? { status: 'unimplemented' }));
-    });
-  `);
-  const report=await evaluate({capability:'FC001',candidate:path,output:resolve(directory,'mock-report')});
-  assert.deepEqual(report.summary, { total: checkCount, passed: checkCount, failed: 0 });
+
+test('candidate source boundary rejects directory aliases into another tree', async (t) => {
+  const directory = await mkdtemp(resolve(tmpdir(), 'asrai-source-boundary-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const outside = resolve(directory, 'outside');
+  const candidate = resolve(directory, 'candidate');
+  await mkdir(outside);
+  await mkdir(candidate);
+  await writeFile(resolve(outside, 'adapter.mjs'), '');
+  const alias = resolve(candidate, 'src');
+  await symlink(outside, alias, 'junction');
+  await assert.rejects(candidateDigest(candidate), /regular src directory/);
+  await rm(alias);
+  await mkdir(alias);
+  await writeFile(resolve(alias, 'adapter.mjs'), '');
+  await symlink(outside, resolve(alias, 'alias'), 'junction');
+  await assert.rejects(candidateDigest(candidate), /Non-regular candidate source/);
 });

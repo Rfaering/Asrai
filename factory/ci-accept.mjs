@@ -1,19 +1,20 @@
 // Run this script from the TRUSTED base checkout, never the candidate checkout.
 import { spawnSync } from 'node:child_process';
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat, readFile, realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { json, options, root } from '../evaluation/lib/io.mjs';
 import { evaluate } from '../evaluation/run.mjs';
-import { verifyAcceptance } from './integrity.mjs';
-import { acceptedPath, isProtectedPath, nextCapability, readBacklog } from './backlog.mjs';
-import { evidenceBinding, explorerEvidence } from './explorer-evidence.mjs';
+import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
+import { isProtectedPath, nextCapability } from './backlog.mjs';
+import { explorerEvidence } from './explorer-evidence.mjs';
 const opts=options(process.argv.slice(2));
 if(!opts.candidate || !opts.base || !opts.capability)throw new Error('Required: --candidate <checkout> --base <trusted SHA> --capability <id>');
 if(!/^[a-f0-9]{40}$/.test(opts.base))throw new Error('Expected a full trusted commit SHA');
 if(opts.mode && opts.mode!=='review')throw new Error('Use --mode review before the PR adds its acceptance entry.');
-await verifyAcceptance();
+if(opts.mode==='review' ? opts.event : !opts.event)throw new Error('Provide --mode review for builder review or --event <PR event> for the feature gate.');
 const candidate=resolve(opts.candidate);
+if(await realpath(candidate)===await realpath(root))throw new Error('Use separate trusted and candidate checkouts.');
 function git(directory,...args) {
   const result=spawnSync('git',['-C',directory,...args],{encoding:'utf8',windowsHide:true});
   if(result.status!==0)throw new Error(result.stderr||String(result.error));
@@ -22,6 +23,9 @@ function git(directory,...args) {
 if(git(root,'rev-parse','HEAD').trim()!==opts.base)throw new Error('Run from the trusted base checkout at --base.');
 if(git(root,'status','--porcelain','--untracked-files=all').trim())throw new Error('The trusted base checkout must be clean.');
 if(git(candidate,'status','--porcelain','--untracked-files=all').trim())throw new Error('Commit the candidate changes before trusted evaluation.');
+const event=opts.event ? await json(resolve(opts.event)) : null;
+const head=git(candidate,'rev-parse','HEAD').trim();
+if(event && event.pull_request?.head?.sha!==head)throw new Error('Candidate checkout must match the PR head.');
 const policy=await json('specs/policy.json');
 const changed=git(candidate,'diff','--name-only','-z','--no-renames',opts.base,'HEAD').split('\0').filter(Boolean);
 const protectedChanges=changed.filter(path=>path!==acceptedPath && isProtectedPath(path,policy));
@@ -36,15 +40,12 @@ const expected=opts.mode==='review'?original:[...original,requested];
 if(!isDeepStrictEqual(await json(acceptedFile),expected)) {
   throw new Error(opts.mode==='review'?'The builder must leave acceptance unchanged.':`The feature PR must append only ${requested} to ${acceptedPath}.`);
 }
-const report=await evaluate({candidate:resolve(candidate,'src/adapter.mjs'),capability:requested,output:resolve(root,'artifacts/trusted-acceptance')});
+const report=await evaluate({candidate,capability:requested,output:'artifacts/trusted-acceptance'});
 console.log(JSON.stringify(report.summary));
 if(report.summary.failed) process.exitCode=1;
-else if(opts.event) {
-  const event=await json(resolve(opts.event));
-  const head=git(candidate,'rev-parse','HEAD').trim();
+else if(event) {
   const repository=(await json('factory/github-issues.json')).repository;
   const body=event.pull_request?.body??'';
-  if(!body.includes(evidenceBinding(report)))throw new Error('PR explorer evidence must match the evaluated source and acceptance baseline.');
   const embeds=new Set([...body.matchAll(/^!\[[^\]\r\n]+\]\((https:\/\/[^()\s]+)\)\s*$/gm)].map((match)=>match[1]));
   for(const { path } of explorerEvidence(report)) {
     const url=`https://raw.githubusercontent.com/${repository}/${head}/${path}`;

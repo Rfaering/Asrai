@@ -1,10 +1,10 @@
-import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, copyFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, copyFile, realpath, rm } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { options, json, root } from '../../../evaluation/lib/io.mjs';
-import { digestTree } from '../../../evaluation/run.mjs';
-import { evidenceBinding, explorerEvidence } from '../../../factory/explorer-evidence.mjs';
-import { verifyAcceptance } from '../../../factory/integrity.mjs';
+import { candidateDigest } from '../../../evaluation/lib/process.mjs';
+import { readBacklog } from '../../../evaluation/lib/contract.mjs';
+import { contractDigest, verifyAcceptance } from '../../../evaluation/lib/integrity.mjs';
+import { explorerEvidence } from '../../../factory/explorer-evidence.mjs';
 import { serve } from './serve.mjs';
 
 const opts = options(process.argv.slice(2));
@@ -12,20 +12,23 @@ if (!opts.candidate || !opts.report || Object.keys(opts).length !== 2) {
   throw new Error('Required: --candidate <checkout> --report <report.json>');
 }
 const candidate = resolve(opts.candidate);
+if (await realpath(candidate) === await realpath(root)) {
+  throw new Error('Capture from a trusted checkout separate from the candidate product.');
+}
 const report = await json(resolve(opts.report));
 const capability = report.requestedCapability;
 const cases = explorerEvidence(report);
-const acceptance = await verifyAcceptance();
-if (createHash('sha256').update(JSON.stringify(acceptance)).digest('hex') !== report.acceptanceSha256) {
-  throw new Error('Run capture from the same acceptance baseline that produced the report.');
-}
-const sourceDir = resolve(candidate, 'src');
-async function verifySource() {
-  if (await digestTree(sourceDir) !== report.candidateTreeSha256) {
+async function verifyInputs() {
+  const [manifest, backlog, source] = await Promise.all([verifyAcceptance(), readBacklog(), candidateDigest(candidate)]);
+  if (contractDigest(manifest, backlog.accepted) !== report.contractSha256) {
+    throw new Error('Run capture from the trusted contract checkout that produced the report.');
+  }
+  if (source !== report.candidateTreeSha256) {
     throw new Error('Candidate source differs from the evaluated source. Rerun evaluation.');
   }
 }
-await verifySource();
+await verifyInputs();
+const labels = new Map();
 const artifacts = resolve(candidate, 'artifacts');
 await mkdir(artifacts, { recursive: true });
 const scratch = await mkdtemp(resolve(artifacts, 'explorer-capture-'));
@@ -35,14 +38,16 @@ try {
   server = await serve(candidate);
   browser = await chromium.launch();
   const page = await browser.newPage({ baseURL: server.url, viewport: { width: 1366, height: 900 } });
-  for (const { caseId, phase, label, path, operations } of cases) {
+  for (const { caseId, phase, path, operations } of cases) {
     const fragment = new URLSearchParams({ case: caseId, phase });
     await page.goto(`/?${fragment}#${fragment}`);
     await page.getByRole('heading', { name: caseId, exact: true }).waitFor();
     const filter = page.getByRole('searchbox', { name: 'Filter cases' });
     await filter.fill(capability);
     await filter.blur();
-    await page.getByRole('button', { name: label, exact: true, pressed: true }).waitFor();
+    const selectedPhase = page.locator(`button[data-operation="${phase}"][aria-pressed="true"]`);
+    await selectedPhase.waitFor();
+    labels.set(phase, (await selectedPhase.innerText()).trim());
     for (const operation of operations) {
       const check = page.locator('#expected .expectation-group').filter({
         has: page.getByRole('heading', { name: `${capability} · ${operation}`, exact: true }),
@@ -55,7 +60,7 @@ try {
     if (await diagram.count()) await page.waitForFunction(() => document.querySelector('#response img')?.naturalWidth > 0);
     await page.screenshot({ path: resolve(scratch, path), fullPage: true, animations: 'disabled' });
   }
-  await verifySource();
+  await verifyInputs();
   for (const { path } of cases) {
     const target = resolve(candidate, path);
     await mkdir(dirname(target), { recursive: true });
@@ -70,8 +75,8 @@ try {
 }
 
 const project = (await json(resolve(root, 'factory/github-issues.json'))).repository;
-const results = cases.flatMap(({ caseId, label, operations }) => operations.map((operation) =>
-  `| \`${caseId}\` | ${label} | \`${operation}\` | Pass |`));
+const results = cases.flatMap(({ caseId, phase, operations }) => operations.map((operation) =>
+  `| \`${caseId}\` | ${labels.get(phase)} | \`${operation}\` | Pass |`));
 console.log(`## Related tests
 
 ${results.length} feature checks passed. The trusted evaluation passed ${report.summary.passed}/${report.summary.total} checks including dependency and accepted regressions.
@@ -82,5 +87,4 @@ ${results.join('\n')}
 
 ## Evidence
 
-${evidenceBinding(report)}
-${cases.map(({ caseId, label, path }) => `![Asrai test explorer · ${caseId} · ${label}](https://raw.githubusercontent.com/${project}/@EVIDENCE_COMMIT@/${path})`).join('\n\n')}`);
+${cases.map(({ caseId, phase, path }) => `![Asrai test explorer · ${caseId} · ${labels.get(phase)}](https://raw.githubusercontent.com/${project}/@EVIDENCE_COMMIT@/${path})`).join('\n\n')}`);

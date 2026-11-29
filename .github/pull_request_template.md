@@ -28,7 +28,7 @@ Closes #0
 
 ## Evidence
 
-<!-- For features, paste the generated explorer screenshots and digest marker. Replace @EVIDENCE_COMMIT@ with the full PR head SHA.
+<!-- For features, paste the generated explorer screenshots. Replace @EVIDENCE_COMMIT@ with the full PR head SHA.
      For factory and docs changes, show actual tool output or screenshots. Link checks and evidence needed for owner review. -->
 
 ## Review

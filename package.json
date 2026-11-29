@@ -15,7 +15,7 @@
     "reference:browser": "npm exec --prefix reference -- playwright install chromium",
     "reference:verify": "node reference/cli.mjs verify",
     "reference:capture": "node reference/cli.mjs capture",
-    "acceptance:seal": "node factory/integrity.mjs seal",
-    "acceptance:verify": "node factory/integrity.mjs verify"
+    "acceptance:seal": "node evaluation/lib/integrity.mjs seal",
+    "acceptance:verify": "node evaluation/lib/integrity.mjs verify"
   }
 }

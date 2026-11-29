@@ -14,7 +14,7 @@ test('malformed models and duplicate/unknown ids cannot pass',()=>{
 });
 test('unimplemented, missing response, and malformed diagnostics fail closed',()=>{
   const check={operation:'validate',expected:{accepted:false}};
-  for(const response of [{status:'unimplemented'},null,{status:'ok',accepted:false,diagnostics:[]},{status:'ok',accepted:false,diagnostics:[{code:'bad',line:0}]}])assert.ok(compareResponse(response,check).length);
+  for(const response of [{status:'unimplemented'},null,...[[],[null],'bad',[{code:'bad',line:0}]].map(diagnostics=>({status:'ok',accepted:false,diagnostics}))])assert.ok(compareResponse(response,check).length);
   assert.deepEqual(compareResponse({status:'ok',accepted:false,diagnostics:[{code:'ASRAI_SYNTAX',message:'Invalid syntax',severity:'error',line:1,column:1}]},check),[]);
   assert.ok(compareResponse({status:'ok',accepted:true,diagramType:'flowchart',diagnostics:[{severity:'error'}]},{operation:'validate',expected:{accepted:true}}).length);
 });

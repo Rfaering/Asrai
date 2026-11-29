@@ -17,7 +17,7 @@ Root installation has no dependencies and does not install Mermaid. Read the spe
 npm run evaluate -- --capability FC001
 ```
 
-FC001 passed all six validation checks at acceptance. A full `npm run evaluate` is the milestone gap report and remains red until the milestone is complete. Do not change this to a zero exit merely to make CI green. The factory's own self-tests can be green while the product is entirely unimplemented.
+Run `npm run evaluate` for the full milestone gap report. The command exits nonzero while selected product expectations fail. `npm test` reports engine, factory and developer test results.
 
 The FC001 candidate validates one bare ASCII node on a line after a `flowchart` or `graph` header with direction `TB`, `TD`, `BT`, `LR`, or `RL`. It accepts LF and CRLF line endings, surrounding whitespace, and blank lines. Validation rejections carry a one-based diagnostic. Shapes, edges, additional statements, comments, and semicolon separators are outside this increment. Parse, layout, and render are separate capabilities.
 
@@ -46,8 +46,8 @@ On Linux, Chromium system libraries may be needed: `npm exec --prefix reference 
 | `reference/` | Isolated pinned Mermaid/Chromium environment and observed reference results |
 | `specs/` | Scope, protocol, capability DAG, protected acceptance inputs and merge state |
 | `fixtures/flowchart/` | Authored, independently oracle-verified examples and expectations |
-| `evaluation/` | Trusted comparison, property generation, geometry, limits and evaluator self-tests |
-| `factory/` | Work selection, agent handoffs, integrity and trusted-base evaluation |
+| `evaluation/` | Shared engine, trusted contract loading and integrity, process boundary and checks |
+| `factory/` | Work selection, agent handoffs, PR validation and the trusted merge gate |
 | `tests/` | Implementation-owned developer tests, run by `npm test` |
 | `docs/decisions/` | Small architecture decisions |
 | `docs/discoveries/`, `docs/failures/` | Minimal findings and corrective-loop records |
@@ -59,9 +59,9 @@ The workflow describes the agent handoffs in `factory/workflow.json`. `npm run f
 
 ## Specification and evaluator changes
 
-These require their own diff/review, separated from implementation. Discover the behaviour, edit authored cases and backlog criteria, verify the oracle, test the evaluator, then use `npm run acceptance:seal` and `npm run check`. The seal is deliberately a conspicuous acceptance change. Do not use it to bypass a product failure. The initial assignment creates the first baseline; subsequent changes follow the independent role rules in `AGENTS.md`.
+These require their own review. Discover the behaviour, edit authored cases and criteria, verify the oracle, test the evaluator, then run `npm run acceptance:seal` and `npm run check`. Follow the independent role rules in `AGENTS.md`.
 
-Keep reports outside candidate source. Source digests cover every file in the adapter's directory; symlinks are rejected, and source changes during evaluation fail. Source-only proposals can be evaluated from a trusted worktree:
+Use a separate trusted checkout for feature review and keep reports there. Source digests cover the product source tree. The evaluator rejects symlinks and fails if the source or trusted contract changes during a run.
 
 ```sh
 node factory/ci-accept.mjs --candidate C:/path/to/candidate --base FULL_BASE_SHA --capability FC006 --mode review
