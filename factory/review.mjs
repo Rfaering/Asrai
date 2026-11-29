@@ -51,9 +51,12 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const opts=options(process.argv.slice(2));
   if(!opts.event||!opts.trusted||!opts.candidate)throw new Error('Required: --event <event.json> --trusted <base checkout> --candidate <head checkout>');
   const event=JSON.parse(await readFile(resolve(opts.event),'utf8')),pr=event.pull_request;
-  if(!pr||!/^\d+$/.test(String(pr.number))||!/^[a-f0-9]{40}$/.test(pr.base.sha)||!/^[a-f0-9]{40}$/.test(pr.head.sha))throw new Error('Expected a pull_request event with full base/head SHAs.');
+  if(!pr||!/^\d+$/.test(String(pr.number))||!/^[a-f0-9]{40}$/.test(pr.head?.sha))throw new Error('Expected a pull_request event with a full head SHA.');
   const readTrusted=async path=>JSON.parse(await readFile(resolve(opts.trusted,path),'utf8'));
-  const diff=spawnSync('git',['-C',resolve(opts.candidate),'diff','--name-only','-z','--no-renames',pr.base.sha,pr.head.sha],{encoding:'utf8',windowsHide:true});
+  const trusted=spawnSync('git',['-C',resolve(opts.trusted),'rev-parse','HEAD'],{encoding:'utf8',windowsHide:true});
+  if(trusted.status!==0)throw new Error(trusted.stderr);
+  const baseSha=trusted.stdout.trim();
+  const diff=spawnSync('git',['-C',resolve(opts.candidate),'diff','--name-only','-z','--no-renames',baseSha,pr.head.sha],{encoding:'utf8',windowsHide:true});
   if(diff.status!==0)throw new Error(diff.stderr);
   const files=diff.stdout.split('\0').filter(Boolean);
   const policy=await readTrusted('specs/policy.json');
@@ -72,7 +75,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
     backlog=[];
   }
   const review=validateReview(pr.body??'',reviewFiles,policy,backlog);
-  await writeJson(resolve(opts.output??'artifacts/review/context.json'),{...review,files,baseSha:pr.base.sha,headSha:pr.head.sha});
+  await writeJson(resolve(opts.output??'artifacts/review/context.json'),{...review,files,baseSha,headSha:pr.head.sha});
   if(process.env.GITHUB_OUTPUT&&review.kind)await appendFile(process.env.GITHUB_OUTPUT,`kind=${review.kind}\ncapability=${review.capability??'none'}\n`);
   const summary=`## PR review context\n\nChange type: **${review.kind??'invalid'}** · Issue: **#${review.issue||'?'}** · Capability: **${review.capability??'invalid'}**\n\n${review.kind==='implementation'?'The base-owned harness checks this feature before merge.':'Owner review covers this '+review.kind+' proposal.'}\n\n${review.failures.length?review.failures.map(f=>'- '+f).join('\n'):'The required review information is present.'}\n`;
   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,summary);

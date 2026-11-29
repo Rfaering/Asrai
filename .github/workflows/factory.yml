@@ -64,8 +64,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: trusted
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 2
           persist-credentials: false
+      # The test merge's first parent is the base used by GitHub for this run.
+      - run: git -C trusted checkout --detach HEAD^1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.13.1
@@ -99,8 +102,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: trusted
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.sha }}
+          fetch-depth: 2
           persist-credentials: false
+      - run: git -C trusted checkout --detach HEAD^1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.13.1
@@ -113,9 +118,8 @@ jobs:
       - working-directory: trusted
         if: needs.review-context.outputs.kind == 'implementation'
         env:
-          TRUSTED_SHA: ${{ github.event.pull_request.base.sha }}
           CAPABILITY: ${{ needs.review-context.outputs.capability }}
-        run: node factory/ci-accept.mjs --candidate ../candidate --base "$TRUSTED_SHA" --capability "$CAPABILITY" --event "$GITHUB_EVENT_PATH"
+        run: node factory/ci-accept.mjs --candidate ../candidate --base "$(git rev-parse HEAD)" --capability "$CAPABILITY" --event "$GITHUB_EVENT_PATH"
       - working-directory: trusted
         if: always() && needs.review-context.outputs.kind == 'implementation'
         run: node factory/summarize.mjs --report artifacts/trusted-acceptance/report.json
