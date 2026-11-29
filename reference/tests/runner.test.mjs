@@ -38,6 +38,16 @@ test('shared engine accepts measured SVG and rejects false SVG independently of 
   await mock(svg);
   const pass=await engine.runPhase(fixture,'render',policy);
   assert.equal(pass.checks[0].outcome,'pass',JSON.stringify(pass.checks));
+  const grouped={...fixture,checks:[
+    fixture.checks[0],
+    ...[['FC011','security'],['FC012','determinism'],['FC013','benchmark']].map(([capability,operation])=>
+      ({...fixture.checks[0],capability,operation})),
+  ]};
+  const phases=await engine.runCase(grouped,policy);
+  assert.deepEqual(Object.keys(phases),['render']);
+  assert.ok(phases.render.checks.every(({outcome})=>outcome==='pass'),JSON.stringify(phases.render.checks));
+  assert.equal(new Set(phases.render.checks.map(({metrics})=>metrics.elapsedMs)).size,1);
+  assert.equal(phases.render.checks.at(-1).metrics.benchmark.samplesMs.length,policy.benchmark.samples);
   for(const [name,changed]of [['blank','<svg xmlns="http://www.w3.org/2000/svg"/>'],['missing-node',svg.replace('data-node-id="A"','data-node-id="wrong"')],['scene-lie',svg.replace('x="10" y="10" width="70"','x="12" y="10" width="70"')],['invisible-label',svg.replace('fill="white"','fill="none"')],['missing-arrow',svg.replace('marker-end="url(#arrow)"','')],['missing-edge-label',svg.replace('>yes</text>','>wrong</text>')]]) {
     await mock(changed);
     const report=await engine.runPhase(fixture,'render',policy);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, cp, readFile, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, cp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -38,6 +38,16 @@ test('trusted review and feature merge enforce source, exact acceptance, and bas
   await record([...previous,'FC005']);
   git('add',acceptedPath);commit();
   const missingEvidence=await event();assert.notEqual(missingEvidence.status,0);assert.match(missingEvidence.stderr,/Embed a committed explorer screenshot/);
+  const screenshots=['edge-label-validate.png','edge-label-parse.png','open-edge-parse.png'];
+  const screenshotDir='docs/reviews/FC005';
+  await mkdir(resolve(candidate,screenshotDir),{recursive:true});
+  // Test a valid PNG's structure. The gate does not certify what its pixels show.
+  const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/nZsAAAAASUVORK5CYII=','base64');
+  for(const screenshot of screenshots)await writeFile(resolve(candidate,screenshotDir,screenshot),pixel);
+  git('add',screenshotDir);commit();
+  const links=revision=>screenshots.map(name=>`![Test PNG](https://raw.githubusercontent.com/Rfaering/Asrai/${revision}/${screenshotDir}/${name})`).join('\n');
+  const stale=await event(links(base));assert.notEqual(stale.status,0);assert.match(stale.stderr,/Embed a committed explorer screenshot/);
+  const complete=await event(links(git('rev-parse','HEAD')));assert.equal(complete.status,0,complete.stderr);
   // Candidate can rewrite its own seal; the base-owned gate must still reject it.
   const path=resolve(candidate,'specs/policy.json');
   const policy=JSON.parse(await readFile(path,'utf8'));policy.candidateTimeoutMs=9000;await writeFile(path,JSON.stringify(policy,null,2)+'\n');
