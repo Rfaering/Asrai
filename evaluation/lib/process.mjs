@@ -1,10 +1,38 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { lstat, readFile, readdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
-export function candidateRequest(adapter, request, { timeoutMs = 3000, maxBytes = 2_000_000 } = {}) {
+
+export const adapterPath = (candidate) => resolve(candidate, 'src', 'adapter.mjs');
+
+export async function candidateDigest(candidate) {
+  const adapter = adapterPath(candidate);
+  const directory = dirname(adapter);
+  if (!(await lstat(directory)).isDirectory() || !(await lstat(adapter)).isFile()) {
+    throw new Error('Candidate must contain a regular src directory and src/adapter.mjs.');
+  }
+  const hash = createHash('sha256');
+  async function walk(path, prefix = '') {
+    const entries = await readdir(path, { withFileTypes: true });
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
+      const name = prefix + entry.name;
+      const child = resolve(path, entry.name);
+      if (entry.isDirectory()) await walk(child, name + '/');
+      else {
+        if (!entry.isFile()) throw new Error(`Non-regular candidate source: ${name}`);
+        hash.update(name + '\0').update(await readFile(child)).update('\0');
+      }
+    }
+  }
+  await walk(directory);
+  return hash.digest('hex');
+}
+
+export function candidateRequest(adapter, request, { timeoutMs = 3000, maxBytes = 2_000_000, seed = 1729 } = {}) {
   return new Promise((resolveResult, reject) => {
     const child = spawn(process.execPath, ['--permission', `--allow-fs-read=${dirname(resolve(adapter))}`, resolve(adapter)], {
       cwd: dirname(resolve(adapter)), windowsHide: true,
-      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP, TZ: 'UTC', LANG: 'C', ASRAI_SEED: '1729' },
+      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP, TZ: 'UTC', LANG: 'C', ASRAI_SEED: String(seed) },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     let output = '', errors = '', bytes = 0, settled = false;

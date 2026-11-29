@@ -33,7 +33,7 @@ export async function createBrowser() {
     async close() { await browser.close(); await new Promise(yes=>server.close(yes)); },
   };
 }
-export async function observe(browser, source, config, { render=false, screenshot }={}) {
+export async function observe(browser, source, config, { render=false }={}) {
   const page=await browser.page();
   try {
     const result=await bounded(page.evaluate(async ({source,config,render})=>{
@@ -63,12 +63,11 @@ export async function observe(browser, source, config, { render=false, screensho
       }
       return result;
     },{source,config,render}));
-    if (screenshot && result.svg) await page.locator('svg').screenshot({path:screenshot});
     if (result.svg) result.svgSha256=createHash('sha256').update(result.svg).digest('hex');
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg, {screenshot}={}) {
+export async function inspectSvg(browser, svg) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
@@ -126,7 +125,6 @@ export async function inspectSvg(browser, svg, {screenshot}={}) {
       }
       return {failures:[...new Set(failures)],text:[...svgElement.querySelectorAll('text')].map(t=>t.textContent).join('\n'),edgeLabels,scene:{width:viewBox.width,height:viewBox.height,nodes,edges}};
     },svg));
-    if (screenshot && !inspected.failures.length) await page.locator('svg').screenshot({path:screenshot});
     return inspected;
   } finally { await page.close(); }
 }

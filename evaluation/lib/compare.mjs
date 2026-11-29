@@ -23,7 +23,7 @@ export function compareResponse(actual, check) {
     if (!Array.isArray(actual.diagnostics)) failures.push('diagnostics must be an array');
     if (actual.accepted === true && actual.diagnostics?.length) failures.push('accepted validation must have no diagnostics');
     if (actual.accepted === true && actual.diagramType !== 'flowchart') failures.push('diagram type differs');
-    if (actual.accepted === false && (!actual.diagnostics?.length || actual.diagnostics.some(d => typeof d.code !== 'string' || !d.code || d.severity !== 'error' || !Number.isInteger(d.line) || d.line < 1 || !Number.isInteger(d.column) || d.column < 1 || typeof d.message !== 'string' || !d.message))) failures.push('invalid structured diagnostic');
+    if (actual.accepted === false && (!Array.isArray(actual.diagnostics) || !actual.diagnostics.length || actual.diagnostics.some(d => typeof d?.code !== 'string' || !d.code || d.severity !== 'error' || !Number.isInteger(d.line) || d.line < 1 || !Number.isInteger(d.column) || d.column < 1 || typeof d.message !== 'string' || !d.message))) failures.push('invalid structured diagnostic');
     return failures;
   }
   if (check.operation === 'parse') {

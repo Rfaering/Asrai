@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { chromium } from '../../../reference/node_modules/playwright/index.mjs';
+import { json, root } from '../../../evaluation/lib/io.mjs';
+import { createEngine } from '../../../evaluation/engine.mjs';
+import { serve } from './serve.mjs';
+
+const artifacts = resolve(root, 'artifacts');
+await mkdir(artifacts, { recursive: true });
+const scratch = await mkdtemp(resolve(artifacts, 'live-explorer-'));
+const servers = [];
+const browser = await chromium.launch();
+try {
+  const main = await serve(root);
+  servers.push(main);
+  const page = await browser.newPage({ baseURL: main.url, viewport: { width: 1366, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await page.getByRole('heading', { name: 'Test explorer' }).waitFor();
+  const filter = page.getByRole('searchbox', { name: 'Filter cases' });
+  await filter.fill('generated-permutation');
+  await page.getByRole('button', { name: /generated-permutation-0/ }).waitFor();
+  await filter.fill('FC004');
+  await page.getByRole('button', { name: /labels-shapes/ }).click();
+  await filter.clear();
+  await page.getByRole('button', { name: 'Model', exact: true }).click();
+  await page.getByRole('cell', { name: 'Choose' }).waitFor();
+  await page.locator('#expected').getByText('FC004 · parse').waitFor();
+  await page.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
+  assert.match(page.url(), /#case=labels-shapes&phase=parse$/);
+
+  await page.locator('[data-case-id="invalid-direction"] [data-verdict="pass"]').waitFor();
+  await page.getByRole('button', { name: /invalid-direction/ }).click();
+  await page.getByRole('button', { name: 'Validation' }).click();
+  await page.getByText('Rejected', { exact: true }).waitFor();
+  await page.locator('#response p').filter({ hasText: 'ASRAI_SYNTAX' }).waitFor();
+  await page.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
+  await page.locator('[data-operation="parse"] [data-verdict="none"]').waitFor();
+  await page.getByRole('button', { name: 'Model', exact: true }).click();
+  await page.getByText('No expectation for this phase.').waitFor();
+  assert.deepEqual(errors, []);
+
+  const mobile = await browser.newPage({ baseURL: main.url, viewport: { width: 390, height: 844 }, hasTouch: true });
+  await mobile.goto('/#case=labels-shapes&phase=parse');
+  await mobile.getByRole('cell', { name: 'Choose' }).waitFor();
+  assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390);
+
+  for (const path of ['src', 'specs', 'fixtures/flowchart', 'evaluation/lib']) await mkdir(resolve(scratch, path), { recursive: true });
+  await writeFile(resolve(scratch, 'specs/policy.json'), '{}');
+  await writeFile(resolve(scratch, 'fixtures/flowchart/cases.json'), '[{"id":"candidate-only","source":"fake","checks":[]}]');
+  await writeFile(resolve(scratch, 'evaluation/lib/properties.mjs'), "throw new Error('unexpected candidate import');");
+  await writeFile(resolve(scratch, 'src/adapter.mjs'), `
+import { id } from './node.mjs';
+let input = '';
+for await (const chunk of process.stdin) input += chunk;
+const { operation } = JSON.parse(input);
+const scene = {
+  width: 240, height: 100,
+  nodes: [{ id, x: 10, y: 10, width: 70, height: 40 }, { id: 'B', x: 160, y: 10, width: 70, height: 40 }],
+  edges: [{ source: id, target: 'B', points: [{ x: 80, y: 30 }, { x: 160, y: 30 }] }],
+};
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" role="img" width="240" height="100" viewBox="0 0 240 100"><title>Test-only explorer scene</title>'
+  + '<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>'
+  + '<g data-node-id="' + id + '"><rect data-node-shape="true" x="10" y="10" width="70" height="40"/><text x="20" y="35" fill="white">Start</text></g>'
+  + '<g data-node-id="B"><rect data-node-shape="true" x="160" y="10" width="70" height="40"/><text x="170" y="35" fill="white">Finish</text></g>'
+  + '<path data-edge-source="' + id + '" data-edge-target="B" d="M80 30 L160 30" stroke="black" marker-end="url(#arrow)"/>'
+  + '<text data-edge-source="' + id + '" data-edge-target="B" x="110" y="25">yes</text></svg>';
+console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg } : { status: 'ok', scene }));
+`);
+  const moduleFile = resolve(scratch, 'src/node.mjs');
+  await writeFile(moduleFile, "export const id = 'A';\n");
+
+  const example = await serve(scratch);
+  servers.push(example);
+  const catalog = await fetch(new URL('/api/catalog', example.url)).then((response) => response.json());
+  assert.ok(catalog.cases.some(({ id }) => id === 'generated-permutation-0'));
+  assert.ok(!catalog.cases.some(({ id }) => id === 'candidate-only'));
+  const live = await browser.newPage({ baseURL: example.url });
+  await live.goto('/#case=edge-label&phase=layout');
+  await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('A', { exact: true }).waitFor();
+  await live.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
+  await live.getByRole('button', { name: 'SVG', exact: true }).click();
+  await live.getByRole('img', { name: 'SVG rendered by Asrai' }).waitFor();
+  await live.waitForFunction(() => document.querySelector('#response img')?.naturalWidth === 240);
+  await live.locator('#expected [data-verdict="pass"]').first().waitFor();
+  await live.getByRole('button', { name: 'Layout', exact: true }).click();
+
+  await writeFile(moduleFile, "export const id = 'Wrong';\n");
+  await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('Wrong', { exact: true }).waitFor();
+  await live.locator('#expected').getByText('Does not match expectation', { exact: true }).waitFor();
+  await live.locator('[data-operation="layout"] [data-verdict="fail"]').waitFor();
+  const fixture = catalog.cases.find(({ id }) => id === 'edge-label');
+  const engine = createEngine(scratch);
+  const direct = await engine.runPhase(fixture, 'layout', await json('specs/policy.json'));
+  const api = await fetch(new URL('/api/run?case=edge-label&operation=layout', example.url)).then((response) => response.json());
+  const verdicts = ({ checks }) => checks.map(({ operation, outcome, failures }) => ({ operation, outcome, failures }));
+  assert.deepEqual(verdicts(api), verdicts(direct));
+  await engine.close();
+  console.log('Asrai explorer passed desktop, mobile, live updates, contract isolation and shared verdict checks.');
+} finally {
+  await browser.close();
+  await Promise.all(servers.map(({ stop }) => stop()));
+  await rm(scratch, { recursive: true, force: true });
+}

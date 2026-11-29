@@ -1,6 +1,6 @@
 # Flowchart core v1
 
-This specification defines the flowchart compatibility target for the milestone. The executable corpus is `fixtures/flowchart/cases.json`. Capability order and acceptance status are recorded in `specs/capabilities.json`.
+This specification defines the flowchart compatibility target for the milestone. The executable corpus is `fixtures/flowchart/cases.json`. `specs/capabilities.json` defines order, executable requirements and whether each specification is ready or deferred. `specs/accepted.json` records the capabilities accepted by merging their feature PR.
 
 ## Language boundary
 
@@ -29,6 +29,6 @@ For the hostile-label fixture, Mermaid exposes a sanitized model label (`<img sr
 
 ## Compatibility and evidence
 
-The hard gate is all checks for a selected capability, its dependencies, and every previously accepted capability. Generated semantic properties use seed 1729 and fresh process requests. A report names the candidate-source digest, acceptance-manifest digest, reference fixture provenance and execution environment. An independent evaluator promotes accepted status; an implementation author cannot self-certify.
+The hard gate is all checks for a selected capability, its dependencies, and every previously accepted capability. Generated semantic properties use seed 1729 and fresh process requests. The report records digests for candidate source and the trusted contract, plus reference provenance and execution environment. A separate reviewer evaluates the candidate, and the owner accepts it by merging the passing feature PR.
 
-Visual hashes/screenshots, node density, bend count and benchmark medians are advisory. They help identify regressions and guide review; resemblance to Mermaid pixels never overrides semantic or safety failure. Initial benchmark timing includes process startup. The 3-second per-request execution limit and 2 MB combined-output bound are hard harness limits, not a product throughput claim. Large graph/resource-stress targets must be separately specified before extending this milestone's compatibility claim.
+Explorer screenshots, node density, bend count and benchmark medians inform review. Acceptance checks measure semantic, geometry and SVG requirements. Benchmark timing includes process startup. The 3-second per-request execution limit and 2 MB combined-output bound are hard harness limits. Large graph/resource-stress targets require their own specification.

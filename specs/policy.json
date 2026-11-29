@@ -6,7 +6,6 @@
   "maxOutputBytes": 2000000,
   "benchmark": {
     "samples": 5,
-    "hardTimeoutMs": 3000,
     "advisoryMedianMs": 1000
   },
   "protectedPaths": [
@@ -15,17 +14,12 @@
     "evaluation/",
     "reference/",
     "factory/",
+    "docs/reviews/interactive/",
     ".github/",
     "AGENTS.md",
     "package.json",
     "package-lock.json",
     ".node-version",
     ".npmrc"
-  ],
-  "supportedOperations": [
-    "validate",
-    "parse",
-    "layout",
-    "render"
   ]
 }

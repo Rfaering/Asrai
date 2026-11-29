@@ -1,8 +1,8 @@
 # Asrai — Diagrams as Code
 
-## Current foundation
+## Getting started
 
-The software factory is established; diagram functionality is intentionally unimplemented. Start with [agent instructions](AGENTS.md) and the [development guide](docs/development.md).
+Asrai validates and parses a specified subset of flowcharts. Start with the [agent instructions](AGENTS.md), [development guide](docs/development.md) and [live test explorer](docs/reviews/interactive/README.md).
 
 Manage work through [GitHub issues](https://github.com/Rfaering/Asrai/issues) and verify proposals in [pull requests](https://github.com/Rfaering/Asrai/pulls). The [GitHub workflow guide](docs/github-workflow.md) explains the issue forms, PR evidence format, owner review and acceptance boundaries.
 
@@ -15,7 +15,7 @@ npm run factory:next
 
 Node 24.13.1 is pinned. The independent Mermaid 11.17.2 reference is installed separately: `npm run reference:install`, `npm run reference:browser`, `npm run reference:verify`.
 
-The [capability backlog](specs/capabilities.json) drives development. The first task is FC001. `npm run evaluate -- --capability FC001` currently exits 1 and reports six unimplemented checks; this is the intended product baseline. Factory tests passing does not claim Mermaid compatibility. See the [bounded initial scope](specs/flowchart-core.md), [reference findings](docs/reference-discovery.md), [evaluation and trust model](docs/evaluation.md), and [architecture decision](docs/decisions/0001-foundation.md).
+The [capability backlog](specs/capabilities.json) defines specification readiness and executable checks. The [accepted list](specs/accepted.json) records merged features. Evaluation and the explorer use the same engine. Each feature PR includes the technical change, related tests, and live explorer screenshots. [Flowchart scope](specs/flowchart-core.md) · [Evaluation and trust](docs/evaluation.md)
 
 The following sections describe the product vision and long-term direction.
 

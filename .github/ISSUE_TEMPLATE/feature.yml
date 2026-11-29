@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Start with the behavior you want and an example. You do not need to design the implementation.
-        An agent will identify the interfaces, dependencies, acceptance cases and evidence needed for review.
+        The factory will identify the interfaces, dependencies and test cases. One feature PR will show the technical changes, related tests and screenshots from the Asrai test explorer.
   - type: textarea
     id: outcome
     attributes:

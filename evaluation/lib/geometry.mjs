@@ -15,10 +15,10 @@ export function geometryFailures(scene, model) {
     const a=nodes[i],b=nodes[j];
     if (a.x < b.x+b.width-0.01 && a.x+a.width > b.x+0.01 && a.y < b.y+b.height-0.01 && a.y+a.height > b.y+0.01) failures.push('node overlap');
   }
-  const edgeKey = e => JSON.stringify([e.source,e.target]);
+  const edgeKey = e => JSON.stringify([e?.source,e?.target]);
   if (JSON.stringify(scene.edges.map(edgeKey).sort()) !== JSON.stringify(model.edges.map(edgeKey).sort())) failures.push('scene edge coverage differs');
   for (const edge of scene.edges) {
-    if (!Array.isArray(edge.points) || edge.points.length < 2 || edge.points.some(p=>!p || !finite(p.x) || !finite(p.y))) { failures.push('invalid edge path'); continue; }
+    if (!Array.isArray(edge?.points) || edge.points.length < 2 || edge.points.some(p=>!p || !finite(p.x) || !finite(p.y))) { failures.push('invalid edge path'); continue; }
     if(edge.points.some(p=>p.x<0||p.y<0||p.x>scene.width||p.y>scene.height))failures.push('edge outside canvas');
     for (const [id,point] of [[edge.source,edge.points[0]],[edge.target,edge.points.at(-1)]]) {
       const node=byId.get(id);
