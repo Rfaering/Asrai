@@ -98,7 +98,7 @@ function parseNode(text, line, column, operatorColumn) {
   const suffix = text.slice(id.length).trimStart();
   const shape = nodeShapes[suffix[0]];
   if (!shape) {
-    return { node: { id, label: id, shape: 'rect' }, rest: suffix, labeled: false, column };
+    return { node: { id, label: id, shape: 'rect' }, rest: suffix, labeled: false };
   }
 
   const labelColumn = column + text.length - suffix.length;
@@ -107,7 +107,7 @@ function parseNode(text, line, column, operatorColumn) {
   if (labelColumn !== column + id.length) {
     return reject(line, labelColumn, 'The label opener must immediately follow the node identifier.');
   }
-  return { node: { id, label: parsed.label, shape: shape.shape }, rest: parsed.rest, labeled: true, column };
+  return { node: { id, label: parsed.label, shape: shape.shape }, rest: parsed.rest, labeled: true };
 }
 
 function parseLink(text, line, column) {
@@ -136,27 +136,19 @@ function parseLink(text, line, column) {
 function parseStatement(statement, line, column) {
   const source = parseNode(statement, line, column);
   if (!source.node) return source;
-  if (!source.rest) return { endpoints: [source] };
 
-  const link = parseLink(source.rest, line, column + statement.length - source.rest.length);
-  if (!link.target) return link;
-  const { target, label, directed } = link;
-  if (target.rest) {
-    // Keep precise syntax diagnostics for malformed chains outside this increment.
-    let rest = target.rest;
-    while (edgeOperator.test(rest)) {
-      const next = parseLink(rest, line, column + statement.length - rest.length);
-      if (!next.target) return next;
-      rest = next.target.rest;
-    }
-    return reject(line, column + statement.length - target.rest.length,
-      'Unexpected syntax after the first edge target.', 'ASRAI_UNSUPPORTED');
+  const endpoints = [source];
+  const edges = [];
+  let previous = source;
+  while (previous.rest) {
+    const link = parseLink(previous.rest, line, column + statement.length - previous.rest.length);
+    if (!link.target) return link;
+    const { target, label, directed } = link;
+    endpoints.push(target);
+    edges.push({ source: previous.node.id, target: target.node.id, label, directed });
+    previous = target;
   }
-
-  return {
-    endpoints: [source, target],
-    edge: { source: source.node.id, target: target.node.id, label, directed },
-  };
+  return { endpoints, edges };
 }
 
 export function parseFlowchart(source) {
@@ -182,16 +174,10 @@ export function parseFlowchart(source) {
     const result = parseStatement(statement, lineNumber, column);
     if (!result.endpoints) return result;
 
-    for (const endpoint of result.endpoints) {
-      const { node, labeled } = endpoint;
-      const declared = labeled || !result.edge;
-      const existing = nodes.get(node.id);
-      if (declared && existing?.declared) {
-        return reject(lineNumber, endpoint.column, 'Node redeclarations are unsupported.', 'ASRAI_UNSUPPORTED');
-      }
-      if (declared || !existing) nodes.set(node.id, { node, declared });
+    for (const { node, labeled } of result.endpoints) {
+      if (labeled || !nodes.has(node.id)) nodes.set(node.id, node);
     }
-    if (result.edge) edges.push(result.edge);
+    for (const edge of result.edges) edges.push(edge);
   }
 
   if (!nodes.size) {
@@ -203,7 +189,7 @@ export function parseFlowchart(source) {
     model: {
       type: 'flowchart',
       direction,
-      nodes: [...nodes.values()].map(({ node }) => node),
+      nodes: [...nodes.values()],
       edges,
     },
   };
