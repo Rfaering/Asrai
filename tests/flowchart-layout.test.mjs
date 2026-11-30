@@ -53,10 +53,103 @@ test('passes parser diagnostics through layout and rejects non-string transport 
   await assert.rejects(layout(null), TypeError);
 });
 
-test('keeps layouts outside the two-node, single-edge increment unimplemented', async () => {
-  for (const statements of ['A', 'A; B', 'A --> A; B', 'A --> B --> A', 'A --> B; A --> B', 'A --> B --> C']) {
-    assert.deepEqual(await layout(`flowchart LR\n${statements}`), {
-      status: 'unimplemented', code: 'ASRAI_NOT_IMPLEMENTED',
-    });
+function assertAttached(point, node) {
+  assert.ok(point.x >= node.x && point.x <= node.x + node.width);
+  assert.ok(point.y >= node.y && point.y <= node.y + node.height);
+  assert.ok(point.x === node.x || point.x === node.x + node.width
+    || point.y === node.y || point.y === node.y + node.height);
+}
+
+function assertSceneBounds(scene) {
+  const nodes = new Map(scene.nodes.map(node => [node.id, node]));
+  for (const { source, target, points } of scene.edges) {
+    assertAttached(points[0], nodes.get(source));
+    assertAttached(points.at(-1), nodes.get(target));
+    for (const { x, y } of points) {
+      assert.ok(x >= 0 && x <= scene.width && y >= 0 && y <= scene.height);
+    }
   }
+  for (const [index, node] of scene.nodes.entries()) {
+    assert.ok(node.x >= 0 && node.width > 0 && node.x + node.width <= scene.width);
+    assert.ok(node.y >= 0 && node.height > 0 && node.y + node.height <= scene.height);
+    for (const other of scene.nodes.slice(index + 1)) {
+      assert.ok(node.x + node.width <= other.x || other.x + other.width <= node.x
+        || node.y + node.height <= other.y || other.y + other.height <= node.y);
+    }
+  }
+}
+
+test('lays out a cycle and separate components in every direction', async () => {
+  for (const [direction, along, across, forward] of [
+    ['LR', 'x', 'y', true], ['RL', 'x', 'y', false],
+    ['TB', 'y', 'x', true], ['BT', 'y', 'x', false],
+  ]) {
+    const source = `flowchart ${direction}\nA; C; B; D\nA --> B --> A\nE --> D`;
+    const response = await layout(source);
+    assert.equal(response.status, 'ok');
+    const { scene } = response;
+    const [a, c, b, d, e] = scene.nodes;
+    assert.deepEqual(scene.nodes.map(({ id }) => id), ['A', 'C', 'B', 'D', 'E']);
+    assert.equal(a[along] < b[along], forward);
+    assert.equal(e[along] < d[along], forward);
+    assert.equal(a[across], b[across]);
+    assert.equal(e[across], d[across]);
+    assert.ok(a[across] < c[across] && c[across] < d[across]);
+    assert.deepEqual(scene.edges.map(({ source, target }) => [source, target]), [
+      ['A', 'B'], ['B', 'A'], ['E', 'D'],
+    ]);
+    assert.notDeepEqual(scene.edges[0].points, [...scene.edges[1].points].reverse());
+    assertSceneBounds(scene);
+    assert.deepEqual(await layout(source), response);
+  }
+});
+
+test('routes each self-link and parallel edge separately', async () => {
+  const response = await layout('flowchart TB\nA --> A\nA --> B\nA --- A\nA --- B\nA -->|yes| B');
+  assert.equal(response.status, 'ok');
+  const { scene } = response;
+  const [a] = scene.nodes;
+  assert.deepEqual(scene.edges.map(({ source, target }) => [source, target]), [
+    ['A', 'A'], ['A', 'B'], ['A', 'A'], ['A', 'B'], ['A', 'B'],
+  ]);
+  const [firstLoop, secondLoop] = scene.edges.filter(({ target }) => target === 'A');
+  for (const { points } of [firstLoop, secondLoop]) {
+    assert.notDeepEqual(points[0], points.at(-1));
+    assert.ok(points.slice(1, -1).some(({ x }) => x > a.x + a.width));
+  }
+  const distinctPaths = new Set(scene.edges.map(({ points }) => JSON.stringify(points)));
+  assert.equal(distinctPaths.size, scene.edges.length);
+  assertSceneBounds(scene);
+});
+
+test('keeps a downstream branch after a cycle even if declared first', async () => {
+  const response = await layout('flowchart LR\nB\nA --> C --> A\nA --> B');
+  assert.equal(response.status, 'ok');
+  const { scene } = response;
+  const [b, a] = scene.nodes;
+  assert.ok(a.x + a.width < b.x);
+  assertSceneBounds(scene);
+});
+
+test('routes a shortcut around the node between its endpoints', async () => {
+  const response = await layout('flowchart LR\nA --> C\nA --> B --> C');
+  assert.equal(response.status, 'ok');
+  const { scene } = response;
+  const [a, c, b] = scene.nodes;
+  assert.ok(a.x < b.x && b.x < c.x);
+  const { points } = scene.edges[0];
+  for (const [index, end] of points.slice(1).entries()) {
+    const start = points[index];
+    assert.ok(Math.max(start.x, end.x) <= b.x || Math.min(start.x, end.x) >= b.x + b.width
+      || Math.max(start.y, end.y) <= b.y || Math.min(start.y, end.y) >= b.y + b.height);
+  }
+  assertSceneBounds(scene);
+});
+
+test('lays out an isolated node without inventing edges', async () => {
+  const response = await layout('flowchart LR\nA');
+  assert.equal(response.status, 'ok');
+  assert.deepEqual(response.scene.nodes.map(({ id }) => id), ['A']);
+  assert.deepEqual(response.scene.edges, []);
+  assertSceneBounds(response.scene);
 });
