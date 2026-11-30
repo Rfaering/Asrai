@@ -16,8 +16,7 @@ export async function execute(request) {
       if (typeof source !== 'string') throw new TypeError('Layout source must be a string');
       const parsed = parseFlowchart(source);
       if (!parsed.model) return parsed;
-      const scene = layoutFlowchart(parsed.model);
-      if (scene) return { status: 'ok', scene };
+      return { status: 'ok', scene: layoutFlowchart(parsed.model) };
     }
   }
   return { status: 'unimplemented', code: 'ASRAI_NOT_IMPLEMENTED' };
