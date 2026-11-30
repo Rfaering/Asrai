@@ -1,11 +1,12 @@
 const edgeColor = '#475569';
 const arrowId = 'asrai-arrow';
-const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\r': '&#13;' };
 
-function escapeText(text) {
-  // Replace characters that XML cannot represent, including lone surrogates.
-  return text.replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '\ufffd')
-    .replace(/[&<>]/g, character => textEntities[character]);
+function renderLabel(label, attributes) {
+  // XML rejects some characters and normalizes literal carriage returns to line feeds.
+  const text = label.replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '\ufffd')
+    .replace(/[&<>\r]/g, character => textEntities[character]);
+  return `<text ${attributes}>${text}</text>`;
 }
 
 function labelSize(label, width, preferred) {
@@ -26,7 +27,7 @@ function renderNode({ id, label, shape }, { x, y, width, height }) {
   }
   const fontSize = labelSize(label, shape === 'diamond' ? width / 2 : width - 16, 14);
   const text = label
-    ? `<text x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}">${escapeText(label)}</text>`
+    ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"`)
     : '';
   return `<g data-node-id="${id}">${outline}${text}</g>`;
 }
@@ -41,12 +42,12 @@ function renderEdgeLabel(label, endpoints, points, canvasWidth) {
   if (start.y === end.y) {
     const width = Math.abs(start.x - end.x) - 8;
     const fontSize = labelSize(label, width, 12);
-    return `<text ${endpoints} x="${x}" y="${y - 6}" text-anchor="middle" font-size="${fontSize}">${escapeText(label)}</text>`;
+    return renderLabel(label, `${endpoints} x="${x}" y="${y - 6}" text-anchor="middle" font-size="${fontSize}"`);
   }
   const right = x <= canvasWidth / 2;
   const width = (right ? canvasWidth - x : x) - 12;
   const fontSize = labelSize(label, width, 12);
-  return `<text ${endpoints} x="${x + (right ? 6 : -6)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="central" font-size="${fontSize}">${escapeText(label)}</text>`;
+  return renderLabel(label, `${endpoints} x="${x + (right ? 6 : -6)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="central" font-size="${fontSize}"`);
 }
 
 function renderEdge({ source, target, points }, { label, directed }, canvasWidth) {
