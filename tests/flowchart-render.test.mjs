@@ -26,6 +26,17 @@ test('renders the existing layout as an accessible SVG with distinct edge labels
   assert.deepEqual(labels.map(([, label]) => label), ['yes', 'retry']);
 });
 
+test('draws each declared node at its own position when spatial order differs from declaration order', async () => {
+  const source = 'flowchart LR\nFinish[Done]\nStart[Begin]\nStart -->|yes| Finish';
+  const { scene, svg } = await run('render', source);
+  assert.deepEqual(scene.nodes.map(({ id }) => id), ['Finish', 'Start']);
+  assert.ok(scene.nodes[0].x > scene.nodes[1].x);
+
+  const rectangles = [...svg.matchAll(/<g data-node-id="([^"]+)"><rect [^>]+ x="([^"]+)" y="([^"]+)"[^>]+\/><text [^>]+>([^<]+)<\/text><\/g>/g)];
+  assert.deepEqual(rectangles.map(([, id, x, y, label]) => ({ id, x: Number(x), y: Number(y), label })),
+    scene.nodes.map(({ id, x, y }, index) => ({ id, x, y, label: ['Done', 'Begin'][index] })));
+});
+
 test('serializes Unicode and XML metacharacters as label text', async () => {
   const { svg } = await run('render', 'flowchart TB\nA["A & <B> 🌿"] -->|"x < y & z > y"| B');
   assert.match(svg, />A &amp; &lt;B&gt; 🌿<\/text>/);

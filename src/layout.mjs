@@ -155,6 +155,7 @@ export function layoutFlowchart({ direction, nodes, edges }) {
   const positions = placeNodes(nodes, edges, length, breadth, reversed);
   const toPoint = ({ along, across }) => horizontal ? { x: along, y: across } : { x: across, y: along };
 
+  // Keep scene arrays in model order so rendering can pair their entries directly.
   const sceneNodes = nodes.map(({ id }) => ({
     id, ...toPoint(positions.get(id)), width: nodeWidth, height: nodeHeight,
   }));
