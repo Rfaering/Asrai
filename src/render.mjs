@@ -1,0 +1,79 @@
+const edgeColor = '#475569';
+const arrowId = 'asrai-arrow';
+const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+
+function escapeText(text) {
+  // Replace characters that XML cannot represent, including lone surrogates.
+  return text.replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '\ufffd')
+    .replace(/[&<>]/g, character => textEntities[character]);
+}
+
+function labelSize(label, width, preferred) {
+  // Budget one em per UTF-16 unit for platform fonts without measuring text.
+  return Math.min(preferred, width / Math.max(1, label.length));
+}
+
+function renderNode({ id, label, shape }, { x, y, width, height }) {
+  const centerX = x + width / 2;
+  const centerY = y + height / 2;
+  const presentation = 'data-node-shape="true" fill="#eff6ff" stroke="#31577d" stroke-width="1.5"';
+  let outline;
+  if (shape === 'diamond') {
+    outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
+  } else {
+    const rounding = shape === 'rounded' ? ' rx="10"' : '';
+    outline = `<rect ${presentation} x="${x}" y="${y}" width="${width}" height="${height}"${rounding}/>`;
+  }
+  const fontSize = labelSize(label, shape === 'diamond' ? width / 2 : width - 16, 14);
+  const text = label
+    ? `<text x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}">${escapeText(label)}</text>`
+    : '';
+  return `<g data-node-id="${id}">${outline}${text}</g>`;
+}
+
+function renderEdgeLabel(label, endpoints, points, canvasWidth) {
+  // Routes are orthogonal. Place the label beside the middle segment.
+  const middle = Math.floor((points.length - 1) / 2);
+  const start = points[middle];
+  const end = points[middle + 1];
+  const x = (start.x + end.x) / 2;
+  const y = (start.y + end.y) / 2;
+  if (start.y === end.y) {
+    const width = Math.abs(start.x - end.x) - 8;
+    const fontSize = labelSize(label, width, 12);
+    return `<text ${endpoints} x="${x}" y="${y - 6}" text-anchor="middle" font-size="${fontSize}">${escapeText(label)}</text>`;
+  }
+  const right = x <= canvasWidth / 2;
+  const width = (right ? canvasWidth - x : x) - 12;
+  const fontSize = labelSize(label, width, 12);
+  return `<text ${endpoints} x="${x + (right ? 6 : -6)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="central" font-size="${fontSize}">${escapeText(label)}</text>`;
+}
+
+function renderEdge({ source, target, points }, { label, directed }, canvasWidth) {
+  const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
+  const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
+  const marker = directed ? ` marker-end="url(#${arrowId})"` : '';
+  const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
+  return `<path ${endpoints} d="${path}" fill="none" stroke="${edgeColor}" stroke-width="1.5" stroke-linejoin="round"${marker}/>${text}`;
+}
+
+export function renderFlowchart(model, scene) {
+  const { width, height } = scene;
+  const boxes = new Map(scene.nodes.map(box => [box.id, box]));
+  // Layout emits one path per model edge, in the same order, including parallel edges.
+  const edges = scene.edges.map((edge, index) => renderEdge(edge, model.edges[index], width));
+  const nodes = model.nodes.map(node => renderNode(node, boxes.get(node.id)));
+  const marker = model.edges.some(({ directed }) => directed)
+    ? `<defs><marker id="${arrowId}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${edgeColor}"/></marker></defs>`
+    : '';
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" role="img" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="sans-serif" fill="#172b44">`,
+    '<title>Flowchart</title>',
+    marker,
+    `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
+    ...edges,
+    ...nodes,
+    '</svg>',
+  ].filter(Boolean).join('\n');
+}
