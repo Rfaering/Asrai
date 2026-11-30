@@ -32,6 +32,19 @@ test('serializes Unicode and XML metacharacters as label text', async () => {
   assert.match(svg, />x &lt; y &amp; z &gt; y<\/text>/);
 });
 
+test('preserves markup-like label text and carriage returns when read as XML', async () => {
+  const nodeLabel = '<b>Node</b>\r&#60;';
+  const edgeLabel = '<b>Edge</b>\r&lt;';
+  const source = `flowchart LR\nA["${nodeLabel}"] -->|"${edgeLabel}"| B`;
+  const { model } = await run('parse', source);
+  assert.equal(model.nodes[0].label, nodeLabel);
+  assert.equal(model.edges[0].label, edgeLabel);
+
+  const { svg } = await run('render', source);
+  assert.match(svg, /<text [^>]+>&lt;b&gt;Node&lt;\/b&gt;&#13;&amp;#60;<\/text>/);
+  assert.match(svg, /<text data-edge-source="A" data-edge-target="B" [^>]+>&lt;b&gt;Edge&lt;\/b&gt;&#13;&amp;lt;<\/text>/);
+});
+
 test('draws an explicitly blank node without an empty text element', async () => {
   const { svg } = await run('render', 'flowchart TB\nA["  "]');
   assert.match(svg, /<g data-node-id="A"><rect [^>]+\/><\/g>/);
