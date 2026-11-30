@@ -27,6 +27,8 @@ The FC004 candidate accepts newline-separated standalone nodes with distinct ide
 
 The FC005 candidate parses one `-->`, `---`, or `-->|label|` edge per statement. Each endpoint can use the FC004 node shapes. An undeclared bare endpoint creates a rectangular node labeled with its identifier, and its first declaration can supply a shape and label. Bare edge references preserve declared node labels. Nodes follow first appearance and edges follow statement order, including parallel edges and self-links. Simple chains, labeled open edges, and repeated node declarations are outside this increment.
 
+The FC010 candidate renders the existing layout scene as a standalone SVG. Node labels and edge labels become escaped text, and directed edges use a local arrow marker. Invalid sources return the same diagnostics as layout. Label sizing uses a deterministic estimate for the fixed scene dimensions, so long labels shrink and readability depends on platform fonts. Edge labels are positioned by the middle path segment. Dense layouts may have overlapping labels, and routes to offset ports use the bounding box even for diamonds.
+
 For live differential evaluation and SVG inspection, install the separate oracle:
 
 ```sh

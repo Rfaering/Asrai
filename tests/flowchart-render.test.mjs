@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { execute } from '../src/index.mjs';
+
+const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
+
+test('renders the existing layout as an accessible SVG with distinct edge labels and arrowheads', async () => {
+  const source = 'flowchart LR\nA[Start] -->|yes| B(Finish)\nA --- B\nA -->|retry| B\nC{Choice}';
+  const { status, scene, svg } = await run('render', source);
+  assert.equal(status, 'ok');
+  assert.deepEqual(scene, (await run('layout', source)).scene);
+  assert.match(svg, /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" role="img"/);
+  assert.ok(svg.includes(`viewBox="0 0 ${scene.width} ${scene.height}"`));
+  assert.match(svg, /<title>Flowchart<\/title>/);
+  assert.match(svg, /<g data-node-id="A"><rect [^>]+\/><text [^>]+>Start<\/text><\/g>/);
+  assert.match(svg, /<g data-node-id="B"><rect [^>]+ rx="10"\/><text [^>]+>Finish<\/text><\/g>/);
+  assert.match(svg, /<g data-node-id="C"><polygon [^>]+\/><text [^>]+>Choice<\/text><\/g>/);
+  const paths = [...svg.matchAll(/<path data-edge-source="A" data-edge-target="B" d="([^"]+)"([^>]+)\/>/g)];
+  assert.equal(paths.length, 3);
+  assert.equal(new Set(paths.map(([, path]) => path)).size, 3);
+  const markerId = /<marker id="([^"]+)"/.exec(svg)?.[1];
+  assert.ok(markerId);
+  assert.deepEqual(paths.map(([, , attributes]) => attributes.includes(`marker-end="url(#${markerId})"`)),
+    [true, false, true]);
+  const labels = [...svg.matchAll(/<text data-edge-source="A" data-edge-target="B" [^>]+>([^<]+)<\/text>/g)];
+  assert.deepEqual(labels.map(([, label]) => label), ['yes', 'retry']);
+});
+
+test('serializes Unicode and XML metacharacters as label text', async () => {
+  const { svg } = await run('render', 'flowchart TB\nA["A & <B> 🌿"] -->|"x < y & z > y"| B');
+  assert.match(svg, />A &amp; &lt;B&gt; 🌿<\/text>/);
+  assert.match(svg, />x &lt; y &amp; z &gt; y<\/text>/);
+});
+
+test('draws an explicitly blank node without an empty text element', async () => {
+  const { svg } = await run('render', 'flowchart TB\nA["  "]');
+  assert.match(svg, /<g data-node-id="A"><rect [^>]+\/><\/g>/);
+});
+
+test('returns parser diagnostics for rejected render source and rejects invalid transport input', async () => {
+  for (const source of ['flowchart XX\nA', 'flowchart LR\nA -->', 'flowchart LR\nA((Circle))']) {
+    const expected = await run('validate', source);
+    assert.equal(expected.accepted, false);
+    assert.deepEqual(await run('render', source), expected);
+  }
+  await assert.rejects(run('render', null), { name: 'TypeError', message: 'Render source must be a string' });
+});
