@@ -60,10 +60,9 @@ function renderEdge({ source, target, points }, { label, directed }, canvasWidth
 
 export function renderFlowchart(model, scene) {
   const { width, height } = scene;
-  const boxes = new Map(scene.nodes.map(box => [box.id, box]));
-  // Layout emits one path per model edge, in the same order, including parallel edges.
+  // Layout preserves model order for node boxes and edge paths, including parallel edges.
   const edges = scene.edges.map((edge, index) => renderEdge(edge, model.edges[index], width));
-  const nodes = model.nodes.map(node => renderNode(node, boxes.get(node.id)));
+  const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index]));
   const marker = model.edges.some(({ directed }) => directed)
     ? `<defs><marker id="${arrowId}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${edgeColor}"/></marker></defs>`
     : '';
