@@ -69,7 +69,9 @@ function placeNodes(nodes, edges, length, breadth, reversed) {
     const ranks = rankComponent(component);
     const layerWidths = [];
     let componentWidth = 0;
-    for (const [node, rank] of ranks) {
+    // Within each rank, use component discovery order to assign columns.
+    for (const node of component) {
+      const rank = ranks.get(node);
       const column = layerWidths[rank] ?? 0;
       slots.set(node.id, { rank, column: nextComponent + column });
       layerWidths[rank] = column + 1;
