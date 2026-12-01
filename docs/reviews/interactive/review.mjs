@@ -148,6 +148,16 @@ function sceneDrawing(scene) {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0
       || !Array.isArray(nodes) || !Array.isArray(edges)) return null;
   const drawing = svgElement('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Node bounds and edge paths' });
+  if (Array.isArray(scene.subgraphs)) {
+    for (const { id, x, y, width, height } of scene.subgraphs) {
+      if (![x, y, width, height].every(Number.isFinite)) continue;
+      const frame = svgElement('rect', { x, y, width, height, fill: 'none', stroke: '#647795', 'stroke-dasharray': '5 3' });
+      const title = svgElement('title', {});
+      title.textContent = id;
+      frame.append(title);
+      drawing.append(frame);
+    }
+  }
   for (const edge of edges) {
     if (!Array.isArray(edge.points) || !edge.points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))) continue;
     drawing.append(svgElement('polyline', {
@@ -169,18 +179,18 @@ function sceneDrawing(scene) {
   return drawing;
 }
 
-function modelTable(model) {
+function modelTable(columns, rows) {
   const table = element('table');
   const head = table.createTHead().insertRow();
-  for (const text of ['ID', 'Label', 'Shape']) {
+  for (const text of columns) {
     const cell = element('th', text);
     cell.scope = 'col';
     head.append(cell);
   }
   const body = table.createTBody();
-  for (const node of model.nodes) {
+  for (const values of rows) {
     const row = body.insertRow();
-    for (const value of [node.id, node.label, node.shape]) row.insertCell().textContent = value;
+    for (const value of values) row.insertCell().textContent = value;
   }
   return table;
 }
@@ -211,8 +221,13 @@ function showResult(result) {
       output.append(drawing);
     }
   } else if (result.model && Array.isArray(result.model.nodes)) {
-    output.append(element('p', `Direction ${result.model.direction} · ${result.model.edges?.length ?? 0} edges`, 'muted mono'),
-      modelTable(result.model));
+    const { direction, edges, nodes, subgraphs } = result.model;
+    output.append(element('p', `Direction ${direction} · ${edges?.length ?? 0} edges`, 'muted mono'),
+      modelTable(['ID', 'Label', 'Shape'], nodes.map(({ id, label, shape }) => [id, label, shape])));
+    if (Array.isArray(subgraphs) && subgraphs.length) {
+      output.append(modelTable(['Subgraph ID', 'Label', 'Parent', 'Direct members'],
+        subgraphs.map(({ id, label, parentId, nodeIds }) => [id, label, parentId ?? '—', nodeIds?.join(', ') || '—'])));
+    }
   }
   const raw = disclosure('Response JSON', json(result));
   if (result.scene && !result.svg) raw.open = true;

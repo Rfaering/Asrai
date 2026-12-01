@@ -7,9 +7,9 @@
   "platform": "win32",
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
-  "fixturesSha256": "ee24004f3930a43af26270976dabde78da15af005fab56bb9ba6c0d1873d6e8f",
-  "adapterSha256": "811d242a0861b5148ce56c7235e559ed8212783d401cf63033548dd41a890ee6",
-  "cliSha256": "8a7c9183d6f0f38bd3486558d290d54b0de78a3b5cea73c1a7d03f1d8fe3e971",
+  "fixturesSha256": "b7e516224bdffaae71f56a332dbade3ba4930e4b6be93cff77927f2a42d57663",
+  "adapterSha256": "fe4e9b470cfd0c69b0c9e3d219df81d4f7016235e86cf3373358833a59e6f787",
+  "cliSha256": "47a06f5cfba5e0ee3219570250f9b08cdc24b3896c5101c6ccf0c4d60139b034",
   "failures": 0,
   "observations": [
     {
@@ -589,6 +589,413 @@
         "edgeCount": 0
       },
       "svgSha256": "dfb6dca5eaaf806ac9197268b33c24e569188462a830291368c5ce53d7073298",
+      "failures": []
+    },
+    {
+      "id": "subgraph-nested-links",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "D",
+            "label": "D",
+            "shape": "rect"
+          },
+          {
+            "id": "A",
+            "label": "Collect",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "Check",
+            "shape": "diamond"
+          },
+          {
+            "id": "C",
+            "label": "Ship",
+            "shape": "rounded"
+          }
+        ],
+        "edges": [
+          {
+            "source": "D",
+            "target": "A",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "B",
+            "target": "C",
+            "label": "ok",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "review",
+            "label": "Révision",
+            "parentId": "intake",
+            "nodeIds": [
+              "B"
+            ]
+          },
+          {
+            "id": "intake",
+            "label": "Intake",
+            "parentId": "Workflow",
+            "nodeIds": [
+              "A"
+            ]
+          },
+          {
+            "id": "Workflow",
+            "label": "Workflow",
+            "parentId": null,
+            "nodeIds": []
+          },
+          {
+            "id": "Delivery",
+            "label": "Delivery",
+            "parentId": null,
+            "nodeIds": [
+              "C"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 724.3984375 259.3515625",
+        "nodeCount": 4,
+        "edgeCount": 3,
+        "subgraphs": [
+          {
+            "id": "Delivery",
+            "label": "Delivery",
+            "hasBounds": true
+          },
+          {
+            "id": "Workflow",
+            "label": "Workflow",
+            "hasBounds": true
+          },
+          {
+            "id": "intake",
+            "label": "Intake",
+            "hasBounds": true
+          },
+          {
+            "id": "review",
+            "label": "Révision",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "ca13da6e829b02abec286c96514e4cf9b68d2995934306b61e63c85a312fc622",
+      "failures": []
+    },
+    {
+      "id": "subgraph-semicolon",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "B",
+            "target": "C",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Work",
+            "label": "Work",
+            "parentId": null,
+            "nodeIds": [
+              "B",
+              "A"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 158 307",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "subgraphs": [
+          {
+            "id": "Work",
+            "label": "Work",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "63cc1f92218536f809d03d6dc7f4683bdf7048a1fac0107e5b5145954de95ae5",
+      "failures": []
+    },
+    {
+      "id": "subgraph-missing-end",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "subgraph-stray-end",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "subgraph-endpoint",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "Box",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "parentId": null,
+            "nodeIds": [
+              "A"
+            ]
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "subgraph-direction",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "parentId": null,
+            "nodeIds": [
+              "B",
+              "A"
+            ]
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "subgraph-empty",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": [],
+        "subgraphs": [
+          {
+            "id": "Empty",
+            "label": "Empty",
+            "parentId": null,
+            "nodeIds": []
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "subgraph-ambiguous-member",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": [],
+        "subgraphs": [
+          {
+            "id": "One",
+            "label": "One",
+            "parentId": null,
+            "nodeIds": [
+              "A"
+            ]
+          },
+          {
+            "id": "Two",
+            "label": "Two",
+            "parentId": null,
+            "nodeIds": []
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "subgraph-id-collision",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "shape": "rect"
+          },
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": [],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "parentId": null,
+            "nodeIds": [
+              "A"
+            ]
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "subgraph-duplicate-id",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "First",
+            "parentId": null,
+            "nodeIds": [
+              "A"
+            ]
+          },
+          {
+            "id": "Box",
+            "label": "Second",
+            "parentId": null,
+            "nodeIds": [
+              "B"
+            ]
+          }
+        ]
+      },
       "failures": []
     }
   ]

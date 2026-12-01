@@ -9,6 +9,10 @@ function edgeValues(edges, property) {
   return edges.map((edge) => JSON.stringify([edge.source, edge.target, edge[property]])).sort();
 }
 
+function boundsDiffer(drawn, declared) {
+  return ['x', 'y', 'width', 'height'].some((key) => Math.abs(drawn[key] - declared[key]) > 1);
+}
+
 function svgFailures(actual, model, inspected) {
   const failures = [...inspected.failures];
   if (!failures.length) {
@@ -24,9 +28,15 @@ function svgFailures(actual, model, inspected) {
       const drawn = scene.nodes.find(({ id }) => id === node.id);
       const declared = Array.isArray(actual.scene?.nodes) ? actual.scene.nodes.find((entry) => entry?.id === node.id) : undefined;
       if (drawn?.label !== node.label) failures.push(`missing SVG label ${node.id}`);
-      if (drawn && declared && ['x', 'y', 'width', 'height'].some((key) => Math.abs(drawn[key] - declared[key]) > 1)) {
+      if (drawn && declared && boundsDiffer(drawn, declared)) {
         failures.push('SVG node geometry differs from scene');
       }
+    }
+    for (const group of model.subgraphs ?? []) {
+      const drawn = scene.subgraphs?.find(({ id }) => id === group.id);
+      const declared = Array.isArray(actual.scene?.subgraphs) ? actual.scene.subgraphs.find((entry) => entry?.id === group.id) : undefined;
+      if (drawn?.label !== group.label) failures.push(`missing SVG subgraph label ${group.id}`);
+      if (drawn && declared && boundsDiffer(drawn, declared)) failures.push('SVG subgraph geometry differs from scene');
     }
     if (actual.scene && ['width', 'height'].some((key) => Math.abs(actual.scene[key] - scene[key]) > 1)) {
       failures.push('SVG canvas differs from scene');

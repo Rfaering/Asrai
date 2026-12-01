@@ -1331,5 +1331,390 @@
       }
     ],
     "compatibilityNote": "Intentional boundary: reference sanitizes HTML-like labels; Asrai must render the original label as inert text."
+  },
+  {
+    "id": "subgraph-nested-links",
+    "source": "flowchart LR\nD --> A\nsubgraph Workflow\n  subgraph intake [Intake]\n    A[Collect]\n    subgraph review [\"Révision\"]\n      B{Check}\n    end\n    A --> B\n  end\nend\nsubgraph Delivery\n  C(Ship)\nend\nB -->|ok| C",
+    "oracle": {
+      "accepted": true,
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {"id": "D", "label": "D", "shape": "rect"},
+          {"id": "A", "label": "Collect", "shape": "rect"},
+          {"id": "B", "label": "Check", "shape": "diamond"},
+          {"id": "C", "label": "Ship", "shape": "rounded"}
+        ],
+        "edges": [
+          {"source": "D", "target": "A", "label": "", "directed": true},
+          {"source": "A", "target": "B", "label": "", "directed": true},
+          {"source": "B", "target": "C", "label": "ok", "directed": true}
+        ],
+        "subgraphs": [
+          {"id": "Workflow", "label": "Workflow", "parentId": null, "nodeIds": []},
+          {"id": "intake", "label": "Intake", "parentId": "Workflow", "nodeIds": ["A"]},
+          {"id": "review", "label": "Révision", "parentId": "intake", "nodeIds": ["B"]},
+          {"id": "Delivery", "label": "Delivery", "parentId": null, "nodeIds": ["C"]}
+        ]
+      }
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": true
+        }
+      },
+      {
+        "capability": "FC014",
+        "operation": "parse",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {"id": "D", "label": "D", "shape": "rect"},
+              {"id": "A", "label": "Collect", "shape": "rect"},
+              {"id": "B", "label": "Check", "shape": "diamond"},
+              {"id": "C", "label": "Ship", "shape": "rounded"}
+            ],
+            "edges": [
+              {"source": "D", "target": "A", "label": "", "directed": true},
+              {"source": "A", "target": "B", "label": "", "directed": true},
+              {"source": "B", "target": "C", "label": "ok", "directed": true}
+            ],
+            "subgraphs": [
+              {"id": "Workflow", "label": "Workflow", "parentId": null, "nodeIds": []},
+              {"id": "intake", "label": "Intake", "parentId": "Workflow", "nodeIds": ["A"]},
+              {"id": "review", "label": "Révision", "parentId": "intake", "nodeIds": ["B"]},
+              {"id": "Delivery", "label": "Delivery", "parentId": null, "nodeIds": ["C"]}
+            ]
+          }
+        }
+      },
+      {
+        "capability": "FC014",
+        "operation": "layout",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {"id": "D", "label": "D", "shape": "rect"},
+              {"id": "A", "label": "Collect", "shape": "rect"},
+              {"id": "B", "label": "Check", "shape": "diamond"},
+              {"id": "C", "label": "Ship", "shape": "rounded"}
+            ],
+            "edges": [
+              {"source": "D", "target": "A", "label": "", "directed": true},
+              {"source": "A", "target": "B", "label": "", "directed": true},
+              {"source": "B", "target": "C", "label": "ok", "directed": true}
+            ],
+            "subgraphs": [
+              {"id": "Workflow", "label": "Workflow", "parentId": null, "nodeIds": []},
+              {"id": "intake", "label": "Intake", "parentId": "Workflow", "nodeIds": ["A"]},
+              {"id": "review", "label": "Révision", "parentId": "intake", "nodeIds": ["B"]},
+              {"id": "Delivery", "label": "Delivery", "parentId": null, "nodeIds": ["C"]}
+            ]
+          }
+        }
+      },
+      {
+        "capability": "FC014",
+        "operation": "render",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {"id": "D", "label": "D", "shape": "rect"},
+              {"id": "A", "label": "Collect", "shape": "rect"},
+              {"id": "B", "label": "Check", "shape": "diamond"},
+              {"id": "C", "label": "Ship", "shape": "rounded"}
+            ],
+            "edges": [
+              {"source": "D", "target": "A", "label": "", "directed": true},
+              {"source": "A", "target": "B", "label": "", "directed": true},
+              {"source": "B", "target": "C", "label": "ok", "directed": true}
+            ],
+            "subgraphs": [
+              {"id": "Workflow", "label": "Workflow", "parentId": null, "nodeIds": []},
+              {"id": "intake", "label": "Intake", "parentId": "Workflow", "nodeIds": ["A"]},
+              {"id": "review", "label": "Révision", "parentId": "intake", "nodeIds": ["B"]},
+              {"id": "Delivery", "label": "Delivery", "parentId": null, "nodeIds": ["C"]}
+            ]
+          }
+        }
+      },
+      {
+        "capability": "FC014",
+        "operation": "determinism",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {"id": "D", "label": "D", "shape": "rect"},
+              {"id": "A", "label": "Collect", "shape": "rect"},
+              {"id": "B", "label": "Check", "shape": "diamond"},
+              {"id": "C", "label": "Ship", "shape": "rounded"}
+            ],
+            "edges": [
+              {"source": "D", "target": "A", "label": "", "directed": true},
+              {"source": "A", "target": "B", "label": "", "directed": true},
+              {"source": "B", "target": "C", "label": "ok", "directed": true}
+            ],
+            "subgraphs": [
+              {"id": "Workflow", "label": "Workflow", "parentId": null, "nodeIds": []},
+              {"id": "intake", "label": "Intake", "parentId": "Workflow", "nodeIds": ["A"]},
+              {"id": "review", "label": "Révision", "parentId": "intake", "nodeIds": ["B"]},
+              {"id": "Delivery", "label": "Delivery", "parentId": null, "nodeIds": ["C"]}
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "subgraph-semicolon",
+    "source": "graph TD; subgraph Work; A --> B; end; B --- C",
+    "oracle": {
+      "accepted": true,
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {"id": "A", "label": "A", "shape": "rect"},
+          {"id": "B", "label": "B", "shape": "rect"},
+          {"id": "C", "label": "C", "shape": "rect"}
+        ],
+        "edges": [
+          {"source": "A", "target": "B", "label": "", "directed": true},
+          {"source": "B", "target": "C", "label": "", "directed": false}
+        ],
+        "subgraphs": [
+          {"id": "Work", "label": "Work", "parentId": null, "nodeIds": ["A", "B"]}
+        ]
+      }
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": true
+        }
+      },
+      {
+        "capability": "FC014",
+        "operation": "parse",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "TB",
+            "nodes": [
+              {"id": "A", "label": "A", "shape": "rect"},
+              {"id": "B", "label": "B", "shape": "rect"},
+              {"id": "C", "label": "C", "shape": "rect"}
+            ],
+            "edges": [
+              {"source": "A", "target": "B", "label": "", "directed": true},
+              {"source": "B", "target": "C", "label": "", "directed": false}
+            ],
+            "subgraphs": [
+              {"id": "Work", "label": "Work", "parentId": null, "nodeIds": ["A", "B"]}
+            ]
+          }
+        }
+      },
+      {
+        "capability": "FC014",
+        "operation": "layout",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "TB",
+            "nodes": [
+              {"id": "A", "label": "A", "shape": "rect"},
+              {"id": "B", "label": "B", "shape": "rect"},
+              {"id": "C", "label": "C", "shape": "rect"}
+            ],
+            "edges": [
+              {"source": "A", "target": "B", "label": "", "directed": true},
+              {"source": "B", "target": "C", "label": "", "directed": false}
+            ],
+            "subgraphs": [
+              {"id": "Work", "label": "Work", "parentId": null, "nodeIds": ["A", "B"]}
+            ]
+          }
+        }
+      },
+      {
+        "capability": "FC014",
+        "operation": "render",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "TB",
+            "nodes": [
+              {"id": "A", "label": "A", "shape": "rect"},
+              {"id": "B", "label": "B", "shape": "rect"},
+              {"id": "C", "label": "C", "shape": "rect"}
+            ],
+            "edges": [
+              {"source": "A", "target": "B", "label": "", "directed": true},
+              {"source": "B", "target": "C", "label": "", "directed": false}
+            ],
+            "subgraphs": [
+              {"id": "Work", "label": "Work", "parentId": null, "nodeIds": ["A", "B"]}
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "subgraph-missing-end",
+    "source": "flowchart TB\nsubgraph Box\nA",
+    "oracle": {
+      "accepted": false
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_SYNTAX"
+        }
+      }
+    ]
+  },
+  {
+    "id": "subgraph-stray-end",
+    "source": "flowchart TB\nA\nend",
+    "oracle": {
+      "accepted": false
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_SYNTAX"
+        }
+      }
+    ]
+  },
+  {
+    "id": "subgraph-endpoint",
+    "source": "flowchart TB\nBox --> B\nsubgraph Box\nA\nend",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_UNSUPPORTED"
+        }
+      }
+    ],
+    "compatibilityNote": "Direct links to a subgraph ID are outside FC014. Links between member nodes are supported."
+  },
+  {
+    "id": "subgraph-direction",
+    "source": "flowchart TB\nsubgraph Box\ndirection LR\nA --> B\nend",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_UNSUPPORTED"
+        }
+      }
+    ],
+    "compatibilityNote": "FC014 uses the diagram direction and defers per-subgraph direction overrides."
+  },
+  {
+    "id": "subgraph-empty",
+    "source": "flowchart TB\nsubgraph Empty\nend\nA",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_UNSUPPORTED"
+        }
+      }
+    ],
+    "compatibilityNote": "FC014 requires every subgraph to contain a node, directly or through a child."
+  },
+  {
+    "id": "subgraph-ambiguous-member",
+    "source": "flowchart TB\nsubgraph One\nA\nend\nsubgraph Two\nA\nend",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_UNSUPPORTED"
+        }
+      }
+    ],
+    "compatibilityNote": "FC014 requires unambiguous membership and rejects mentions in unrelated subgraphs."
+  },
+  {
+    "id": "subgraph-id-collision",
+    "source": "flowchart TB\nBox\nsubgraph Box\nA\nend",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_UNSUPPORTED"
+        }
+      }
+    ],
+    "compatibilityNote": "FC014 requires node and subgraph IDs to be distinct."
+  },
+  {
+    "id": "subgraph-duplicate-id",
+    "source": "flowchart TB\nsubgraph Box [First]\nA\nend\nsubgraph Box [Second]\nB\nend",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC014",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_UNSUPPORTED"
+        }
+      }
+    ],
+    "compatibilityNote": "FC014 requires unique subgraph IDs."
   }
 ]

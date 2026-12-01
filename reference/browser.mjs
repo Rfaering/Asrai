@@ -52,6 +52,17 @@ export async function observe(browser, source, config, { render=false }={}) {
       const model={type:'flowchart',direction:db.getDirection()==='TD'?'TB':db.getDirection(),
         nodes:vertices.map(v=>({id:v.id,label:v.text??v.id,shape:shape[v.type]??v.type??'rect'})),
         edges:db.getEdges().map(e=>({source:e.start,target:e.end,label:e.text??'',directed:e.type!=='arrow_open'}))};
+      const groups=db.getSubGraphs();
+      if (groups.length) {
+        const groupIds=new Set(groups.map(({id})=>id));
+        const parents=new Map();
+        for (const {id,nodes} of groups) {
+          for (const member of nodes) if (groupIds.has(member)) parents.set(member,id);
+        }
+        model.subgraphs=groups.map(({id,title,nodes})=>({
+          id,label:title,parentId:parents.get(id)??null,nodeIds:nodes.filter(member=>!groupIds.has(member)),
+        }));
+      }
       const result={accepted:true,diagramType:parsed.diagramType,model};
       if (render) {
         const {svg}=await mermaid.render('asraiOracle',source);
@@ -60,6 +71,14 @@ export async function observe(browser, source, config, { render=false }={}) {
         result.svg=svg;
         const element=document.querySelector('svg');
         result.visual={viewBox:element.getAttribute('viewBox'),nodeCount:element.querySelectorAll('g.node').length,edgeCount:element.querySelectorAll('path.flowchart-link').length};
+        if (groups.length) {
+          result.visual.subgraphs=[...element.querySelectorAll('g.cluster')].map(group=>({
+            id:group.id.replace(/^asraiOracle-/, ''),
+            label:group.querySelector('.cluster-label')?.textContent.trim(),
+            hasBounds:(group.querySelector('rect')?.width.baseVal.value ?? 0)>0 &&
+              (group.querySelector('rect')?.height.baseVal.value ?? 0)>0,
+          }));
+        }
       }
       return result;
     },{source,config,render}));
@@ -77,6 +96,8 @@ export async function inspectSvg(browser, svg) {
       if (doc.querySelector('parsererror') || doc.documentElement.localName!=='svg' || doc.documentElement.namespaceURI!=='http://www.w3.org/2000/svg') return {failures:['invalid SVG XML']};
       const allowed=new Set(['svg','g','rect','circle','ellipse','polygon','polyline','line','path','text','tspan','defs','marker','title','desc']);
       const attributes=new Set(['xmlns','id','role','aria-labelledby','aria-label','data-node-id','data-node-shape','data-edge-source','data-edge-target','viewBox','width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','d','points','transform','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','opacity','fill-opacity','stroke-opacity','font-family','font-size','font-weight','text-anchor','dominant-baseline','dx','dy','marker-start','marker-mid','marker-end','markerWidth','markerHeight','refX','refY','orient','markerUnits','preserveAspectRatio']);
+      attributes.add('data-subgraph-id');
+      attributes.add('data-subgraph-shape');
       for (const el of doc.querySelectorAll('*')) {
         if (!allowed.has(el.localName)) failures.push('unsafe or unsupported SVG element');
         for (const attr of el.attributes) {
@@ -91,6 +112,7 @@ export async function inspectSvg(browser, svg) {
         for(let current=el;current&&current!==document.body;current=current.parentElement){const style=getComputedStyle(current);if(style.display==='none'||style.visibility==='hidden'||Number(style.opacity)===0)return false;}
         return true;
       };
+      const painted=color=>color!=='none' && !/^rgba\(.*,[ ]*0\)$/.test(color);
       const matrixFor=el=>svgElement.getCTM().inverse().multiply(el.getCTM());
       const bounds=el=>{
         const b=el.getBBox(),matrix=matrixFor(el);
@@ -116,6 +138,29 @@ export async function inspectSvg(browser, svg) {
         return {source:path.getAttribute('data-edge-source'),target:path.getAttribute('data-edge-target'),directed:markerElement?.localName==='marker',points:[{x:start.x,y:start.y},{x:end.x,y:end.y}]};
       });
       const edgeLabels=[...svgElement.querySelectorAll('text[data-edge-source][data-edge-target]')].map(text=>({source:text.getAttribute('data-edge-source'),target:text.getAttribute('data-edge-target'),label:text.textContent}));
+      const subgraphs=[...svgElement.querySelectorAll('[data-subgraph-id]')].map(group=>{
+        const id=group.getAttribute('data-subgraph-id');
+        const frames=group.querySelectorAll(':scope > [data-subgraph-shape]');
+        const labels=group.querySelectorAll(':scope > text');
+        const [frame]=frames, [label]=labels;
+        if (group.localName!=='g' || group.closest('defs,marker') || frames.length!==1 ||
+            !frame.matches('rect[data-subgraph-shape="true"]') || labels.length!==1) {
+          failures.push('SVG subgraph needs one rectangular frame and one text label');
+          return {id};
+        }
+        const rect=bounds(frame),text=bounds(label);
+        const style=getComputedStyle(frame),labelStyle=getComputedStyle(label);
+        if (!visible(frame)||!painted(style.stroke)||Number(style.strokeOpacity)===0||!(Number.parseFloat(style.strokeWidth)>0)) {
+          failures.push('SVG subgraph border is invisible');
+        }
+        if (!visible(label)||!painted(labelStyle.fill)||Number(labelStyle.fillOpacity)===0||text.width<=0||text.height<=0) {
+          failures.push('SVG subgraph label is invisible');
+        }
+        if (text.x<rect.x-1||text.y<rect.y-1||text.x+text.width>rect.x+rect.width+1||text.y+text.height>rect.y+rect.height+1) {
+          failures.push('SVG subgraph label outside its boundary');
+        }
+        return {id,...rect,label:label.textContent};
+      });
       const viewBox=svgElement.viewBox.baseVal;
       if(viewBox.x!==0||viewBox.y!==0||viewBox.width<=0||viewBox.height<=0)failures.push('SVG viewBox must start at zero with positive dimensions');
       for(const text of svgElement.querySelectorAll('text')) {
@@ -123,7 +168,7 @@ export async function inspectSvg(browser, svg) {
         if(!visible(text)||getComputedStyle(text).fill==='none')failures.push('SVG text is invisible');
         if(b.x<0||b.y<0||b.x+b.width>viewBox.width||b.y+b.height>viewBox.height)failures.push('SVG text outside canvas');
       }
-      return {failures:[...new Set(failures)],text:[...svgElement.querySelectorAll('text')].map(t=>t.textContent).join('\n'),edgeLabels,scene:{width:viewBox.width,height:viewBox.height,nodes,edges}};
+      return {failures:[...new Set(failures)],text:[...svgElement.querySelectorAll('text')].map(t=>t.textContent).join('\n'),edgeLabels,scene:{width:viewBox.width,height:viewBox.height,nodes,edges,...(subgraphs.length?{subgraphs}:{})}};
     },svg));
     return inspected;
   } finally { await page.close(); }

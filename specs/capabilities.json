@@ -314,17 +314,46 @@
       "id": "FC014",
       "priority": 14,
       "milestone": "later",
-      "description": "Discover and specify nested subgraphs",
+      "description": "Parse, lay out and render named nested flowchart subgraphs",
       "referenceBehaviour": {
         "version": "11.17.2",
-        "source": "docs/reference-discovery.md",
-        "fixtures": []
+        "source": "docs/discoveries/fc014-nested-subgraphs.md",
+        "fixtures": [
+          "subgraph-nested-links",
+          "subgraph-semicolon",
+          "subgraph-missing-end",
+          "subgraph-stray-end",
+          "subgraph-endpoint",
+          "subgraph-direction",
+          "subgraph-empty",
+          "subgraph-ambiguous-member",
+          "subgraph-id-collision",
+          "subgraph-duplicate-id"
+        ]
       },
       "dependencies": [
         "FC013"
       ],
-      "acceptanceCriteria": [],
-      "specification": "deferred"
+      "acceptanceCriteria": [
+        "subgraph-nested-links:validate",
+        "subgraph-nested-links:parse",
+        "subgraph-nested-links:layout",
+        "subgraph-nested-links:render",
+        "subgraph-nested-links:determinism",
+        "subgraph-semicolon:validate",
+        "subgraph-semicolon:parse",
+        "subgraph-semicolon:layout",
+        "subgraph-semicolon:render",
+        "subgraph-missing-end:validate",
+        "subgraph-stray-end:validate",
+        "subgraph-endpoint:validate",
+        "subgraph-direction:validate",
+        "subgraph-empty:validate",
+        "subgraph-ambiguous-member:validate",
+        "subgraph-id-collision:validate",
+        "subgraph-duplicate-id:validate"
+      ],
+      "specification": "specified"
     },
     {
       "id": "FC015",

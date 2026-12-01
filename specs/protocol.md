@@ -31,14 +31,24 @@ Parse success:
 
 Node shapes are `rect`, `rounded` or `diamond`. Nodes are compared by ID, edges by multiset. Output ordering is not semantic, but repeated requests must be deterministic. `TD` is normalized to `TB`. Do not expose Mermaid DB objects or depend on its internal IDs.
 
+When a diagram has subgraphs, the model also includes a `subgraphs` array. Use the source ID for `id`, a display `label`, `parentId` set to the enclosing group ID or `null`, and `nodeIds` for direct member nodes. A node outside all groups appears in no membership list. An outer group with only child groups has an empty `nodeIds` list. Emit groups in opening-statement order and list member nodes in model node order for deterministic output. Semantic comparison ignores these array orders. A diagram without groups can omit `subgraphs`.
+
+```json
+{"subgraphs":[{"id":"intake","label":"Intake","parentId":null,"nodeIds":["A"]},{"id":"review","label":"Review","parentId":"intake","nodeIds":["B"]}]}
+```
+
 Layout success returns `{ "status":"ok", "scene":... }`. Scene coordinates are top-left SVG user units; all numbers are finite. Node `x`,`y`,`width`,`height` describe its bounding box, edges retain `source`,`target` and at least two `{x,y}` points. Keep parallel edges as separate entries.
 
 ```json
 {"width":100,"height":40,"nodes":[{"id":"A","x":0,"y":0,"width":20,"height":20},{"id":"B","x":50,"y":0,"width":20,"height":20}],"edges":[{"source":"A","target":"B","points":[{"x":20,"y":10},{"x":50,"y":10}]}]}
 ```
 
+For a diagram with groups, the scene has a `subgraphs` array with one `{ "id", "x", "y", "width", "height" }` rectangle per model group, in model order. The model supplies membership. A diagram without groups can omit the array.
+
 Render success returns `{ "status":"ok", "scene":..., "svg":"<svg ...>...</svg>" }`. Use the SVG namespace, a viewBox `0 0 width height`, explicit dimensions, an accessible title, visible `<text>` labels and static presentation attributes. Group every node in `<g data-node-id="A">`, mark its geometric shape with `data-node-shape="true"`, and mark each edge `<path data-edge-source="A" data-edge-target="B">`. The evaluator independently measures these actual SVG elements and compares coverage/bounds/labels against the semantic and scene contracts; metadata cannot substitute for drawing. Labels must fit the node bounding box. The evaluator's SVG allowlist is part of the reviewed contract. Inline styles and arbitrary CSS are currently outside that contract.
 
 Directed SVG edges must use a local `marker-end="url(#arrowId)"` referring to a defined `<marker>`; open edges have no end marker. Nonempty edge labels use visible `<text data-edge-source="A" data-edge-target="B">label</text>`. The evaluator compares edge direction and label multisets and rejects invisible shapes, paths and node labels.
+
+For each subgraph draw one `<g data-subgraph-id="ID">` with a direct `<rect data-subgraph-shape="true">` child with a visible stroke, and one direct visible `<text>` child with the label. A label must fit in its rectangle. The evaluator measures the drawn rectangle and label and checks coverage, containment and agreement with the scene.
 
 Invalid transport, thrown exceptions, nonzero exits, malformed results, timeout, missing browser tools, permission errors and unsupported product responses are hard failures. Nothing is silently skipped. The adapter is a factory integration seam, not a commitment to a final public Mermaid drop-in API.

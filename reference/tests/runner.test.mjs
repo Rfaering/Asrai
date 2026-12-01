@@ -16,12 +16,13 @@ const scenes={
   'layout-tb':{width:100,height:140,nodes:[{id:'A',x:10,y:10,width:70,height:40},{id:'B',x:10,y:90,width:70,height:40}],edges:[{source:'A',target:'B',points:[{x:45,y:50},{x:45,y:90}]}]},
   'layout-bt':{width:100,height:140,nodes:[{id:'A',x:10,y:90,width:70,height:40},{id:'B',x:10,y:10,width:70,height:40}],edges:[{source:'A',target:'B',points:[{x:45,y:90},{x:45,y:50}]}]},
 };
-async function mock(svgValue) {
+async function mock(svgValue, overrides = {}) {
   const responses={};
   for(const f of fixtures) {
     const byOperation={validate:{status:'ok',accepted:f.oracle.accepted,diagramType:'flowchart',diagnostics:f.oracle.accepted?[]:[{code:'MOCK_ERROR',severity:'error',line:1,column:1,message:'test only'}]},parse:{status:'ok',model:f.oracle.model}};
     if(f.id==='edge-label'){byOperation.layout={status:'ok',scene};byOperation.render={status:'ok',scene,svg:svgValue};}
     else if(scenes[f.id])byOperation.layout={status:'ok',scene:scenes[f.id]};
+    Object.assign(byOperation, overrides[f.id]);
     responses[f.source]=byOperation;
   }
   await writeFile(resolve(sourceDirectory,'responses.json'),JSON.stringify(responses));
@@ -56,5 +57,40 @@ test('shared engine accepts measured SVG and rejects false SVG independently of 
   for(const layout of fixtures.filter(({id})=>Object.hasOwn(scenes,id))) {
     const result=await engine.runPhase(layout,'layout',policy);
     assert.ok(result.checks.every(({outcome})=>outcome==='pass'),JSON.stringify(result.checks));
+  }
+
+  const subgraphFixture = fixtures.find(({ id }) => id === 'subgraph-semicolon');
+  const groupScene = {
+    width: 240, height: 100,
+    nodes: ['A', 'B', 'C'].map((id, index) => ({ id, x: 20 + 70 * index, y: 40, width: 40, height: 40 })),
+    edges: [
+      { source: 'A', target: 'B', points: [{ x: 60, y: 60 }, { x: 90, y: 60 }] },
+      { source: 'B', target: 'C', points: [{ x: 130, y: 60 }, { x: 160, y: 60 }] },
+    ],
+    subgraphs: [{ id: 'Work', x: 10, y: 10, width: 130, height: 80 }],
+  };
+  const frame = '<g data-subgraph-id="Work"><rect data-subgraph-shape="true" x="10" y="10" width="130" height="80" fill="none" stroke="black"/><text x="20" y="30">Work</text></g>';
+  const groupSvg = svg.split('<g data-node-id=')[0] + frame + groupScene.nodes.map(({ id, x }) =>
+    `<g data-node-id="${id}"><rect data-node-shape="true" x="${x}" y="40" width="40" height="40"/><text x="${x + 10}" y="65" fill="white">${id}</text></g>`).join('')
+    + '<path data-edge-source="A" data-edge-target="B" d="M60 60 L90 60" stroke="black" marker-end="url(#arrow)"/>'
+    + '<path data-edge-source="B" data-edge-target="C" d="M130 60 L160 60" stroke="black"/></svg>';
+  const groupResult = async (svg, scene = groupScene) => {
+    await mock(undefined, { [subgraphFixture.id]: { render: { status: 'ok', scene, svg } } });
+    const report = await engine.runPhase(subgraphFixture, 'render', policy);
+    return report.checks[0];
+  };
+  const rendered = await groupResult(groupSvg);
+  assert.equal(rendered.outcome, 'pass', JSON.stringify(rendered.failures));
+  for (const [changed, failure] of [
+    [groupSvg.replace(frame, ''), 'scene subgraph coverage differs'],
+    [groupSvg.replace('width="130"', 'width="125"'), 'SVG subgraph geometry differs from scene'],
+    [groupSvg.replace('width="130"', 'width="110"'), 'subgraph does not contain its members'],
+    [groupSvg.replace('stroke="black"', 'stroke="transparent"'), 'SVG subgraph border is invisible'],
+    [groupSvg.replace('>Work</text>', '>Wrong</text>'), 'missing SVG subgraph label Work'],
+    [groupSvg.replace('y="30">Work', 'y="98">Work'), 'SVG subgraph label outside its boundary'],
+  ]) {
+    const rendered = await groupResult(changed);
+    assert.equal(rendered.outcome, 'fail');
+    assert.ok(rendered.failures.includes(failure), JSON.stringify(rendered.failures));
   }
 });
