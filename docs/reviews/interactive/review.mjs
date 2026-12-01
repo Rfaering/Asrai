@@ -143,7 +143,7 @@ function checkCatalog() {
   for (let i = 0; i < workers; i++) void work();
 }
 
-function sceneDrawing(scene) {
+function sceneDrawing(scene, subgraphLabels) {
   const { width, height, nodes, edges } = scene;
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0
       || !Array.isArray(nodes) || !Array.isArray(edges)) return null;
@@ -155,7 +155,12 @@ function sceneDrawing(scene) {
       const title = svgElement('title', {});
       title.textContent = id;
       frame.append(title);
-      drawing.append(frame);
+      const label = svgElement('text', {
+        x: x + 8, y: y + 5, 'dominant-baseline': 'hanging',
+        'font-size': 14, 'font-weight': 600, fill: '#172642',
+      });
+      label.textContent = subgraphLabels.get(id) ?? id;
+      drawing.append(frame, label);
     }
   }
   for (const edge of edges) {
@@ -195,7 +200,7 @@ function modelTable(columns, rows) {
   return table;
 }
 
-function showResult(result) {
+function showResult(result, subgraphLabels) {
   const output = byId('response');
   if (result.status === 'unimplemented') {
     output.append(element('p', result.code, 'mono'));
@@ -215,7 +220,7 @@ function showResult(result) {
     preview.src = imageUrl;
     output.append(preview, disclosure('SVG markup', element('pre', result.svg, 'code')));
   } else if (result.scene) {
-    const drawing = sceneDrawing(result.scene);
+    const drawing = sceneDrawing(result.scene, subgraphLabels);
     if (drawing) {
       drawing.classList.add('drawing');
       output.append(drawing);
@@ -261,12 +266,25 @@ async function runCase(selected) {
     if (request.signal.aborted) return;
     storeVerdicts(selected, { [operation]: checks }, true);
     if (error) throw new Error(error);
+    const subgraphLabels = new Map();
+    if (operation === 'layout' && result.scene?.subgraphs?.length) {
+      // The scene has IDs and bounds. Use the candidate's model for display names.
+      query.set('operation', 'parse');
+      const parsed = await fetchJson(`./api/run?${query}`, { signal: request.signal }).catch(() => undefined);
+      if (request.signal.aborted) return;
+      const subgraphs = parsed?.result?.model?.subgraphs;
+      if (Array.isArray(subgraphs)) {
+        for (const group of subgraphs) {
+          if (typeof group?.label === 'string' && group.label.trim()) subgraphLabels.set(group.id, group.label);
+        }
+      }
+    }
     const rejected = result.accepted === false || result.status === 'rejected';
     const label = result.status === 'unimplemented' ? 'Unimplemented'
       : rejected ? 'Rejected' : result.accepted === true ? 'Accepted' : result.status === 'ok' ? 'Completed' : result.status;
     status.textContent = label;
     status.className = `status ${rejected ? 'bad' : result.status === 'ok' ? 'good' : 'neutral'}`;
-    showResult(result);
+    showResult(result, subgraphLabels);
   } catch (error) {
     if (request.signal.aborted) return;
     status.className = 'status bad';
