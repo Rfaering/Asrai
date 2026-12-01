@@ -43,7 +43,7 @@ test('issue exports preserve criteria, dependencies, provenance and deferred sco
   const draft = capabilityIssue(first, fixtures);
   const links = { FC001: 2 };
   const dependentDraft = capabilityIssue(dependent, fixtures, links);
-  const deferred = capabilityIssue(caps.find(({ id }) => id === 'FC014'), fixtures);
+  const deferred = capabilityIssue(caps.find(({ id }) => id === 'FC015'), fixtures);
   assert.ok(draft.labels.includes('stage:ready'));
   assert.match(draft.body, /header-tb:validate/);
   assert.match(draft.body, /test explorer/);

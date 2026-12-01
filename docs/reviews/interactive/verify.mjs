@@ -52,10 +52,22 @@ try {
   await writeFile(resolve(scratch, 'fixtures/flowchart/cases.json'), '[{"id":"candidate-only","source":"fake","checks":[]}]');
   await writeFile(resolve(scratch, 'evaluation/lib/properties.mjs'), "throw new Error('unexpected candidate import');");
   await writeFile(resolve(scratch, 'src/adapter.mjs'), `
-import { id } from './node.mjs';
+import { id, groupLabel } from './node.mjs';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
-const { operation } = JSON.parse(input);
+const { operation, source } = JSON.parse(input);
+if (source.startsWith('graph TD; subgraph Work')) {
+  const subgraphs = [{ id: 'Work', label: groupLabel, parentId: null, nodeIds: ['A', 'B'] }];
+  const model = { type: 'flowchart', direction: 'TB', nodes: ['A', 'B', 'C'].map((id) => ({ id, label: id, shape: 'rect' })),
+    edges: [{ source: 'A', target: 'B', label: '', directed: true }, { source: 'B', target: 'C', label: '', directed: false }], subgraphs };
+  const scene = { width: 240, height: 100,
+    nodes: ['A', 'B', 'C'].map((id, index) => ({ id, x: 20 + 70 * index, y: 40, width: 40, height: 40 })),
+    edges: [{ source: 'A', target: 'B', points: [{ x: 60, y: 60 }, { x: 90, y: 60 }] },
+      { source: 'B', target: 'C', points: [{ x: 130, y: 60 }, { x: 160, y: 60 }] }],
+    subgraphs: [{ id: 'Work', x: 10, y: 10, width: 130, height: 80 }] };
+  console.log(JSON.stringify(operation === 'parse' ? { status: 'ok', model } : { status: 'ok', scene }));
+  process.exit(0);
+}
 const scene = {
   width: 240, height: 100,
   nodes: [{ id, x: 10, y: 10, width: 70, height: 40 }, { id: 'B', x: 160, y: 10, width: 70, height: 40 }],
@@ -70,7 +82,7 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg" role="img" width="240" heig
 console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg } : { status: 'ok', scene }));
 `);
   const moduleFile = resolve(scratch, 'src/node.mjs');
-  await writeFile(moduleFile, "export const id = 'A';\n");
+  await writeFile(moduleFile, "export const id = 'A';\nexport const groupLabel = 'Work';\n");
 
   const example = await serve(scratch);
   servers.push(example);
@@ -87,7 +99,7 @@ console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg }
   await live.locator('#expected [data-verdict="pass"]').first().waitFor();
   await live.getByRole('button', { name: 'Layout', exact: true }).click();
 
-  await writeFile(moduleFile, "export const id = 'Wrong';\n");
+  await writeFile(moduleFile, "export const id = 'Wrong';\nexport const groupLabel = 'Work';\n");
   await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('Wrong', { exact: true }).waitFor();
   await live.locator('#expected').getByText('Does not match expectation', { exact: true }).waitFor();
   await live.locator('[data-operation="layout"] [data-verdict="fail"]').waitFor();
@@ -98,6 +110,16 @@ console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg }
   const verdicts = ({ checks }) => checks.map(({ operation, outcome, failures }) => ({ operation, outcome, failures }));
   assert.deepEqual(verdicts(api), verdicts(direct));
   await engine.close();
+  await live.getByRole('button', { name: /subgraph-semicolon/ }).click();
+  await live.getByRole('button', { name: 'Model', exact: true }).click();
+  await live.getByRole('cell', { name: 'A, B', exact: true }).waitFor();
+  await live.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
+  await live.getByRole('button', { name: 'Layout', exact: true }).click();
+  await live.locator('#response rect > title').filter({ hasText: /^Work$/ }).waitFor({ state: 'attached' });
+  await live.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
+  await writeFile(moduleFile, "export const id = 'Wrong';\nexport const groupLabel = 'Work queue';\n");
+  await live.locator('#response svg > text').filter({ hasText: /^Work queue$/ }).waitFor();
+  await live.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
   console.log('Asrai explorer passed desktop, mobile, live updates, contract isolation and shared verdict checks.');
 } finally {
   await browser.close();

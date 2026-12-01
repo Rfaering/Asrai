@@ -22,6 +22,13 @@ try {
     if (observed.accepted!==expectation.accepted) errors.push('reference acceptance differs from specification');
     if (expectation.model && !isDeepStrictEqual(normalizeModel(observed.model),normalizeModel(expectation.model))) errors.push('reference semantics differ from specification');
     if (render && observed.accepted && (!observed.svg || observed.visual.nodeCount!==expectation.model.nodes.length)) errors.push('reference render node coverage differs');
+    if (render && observed.accepted && expectation.model.subgraphs) {
+      const rendered=observed.visual?.subgraphs ?? [];
+      const groups=expectation.model.subgraphs;
+      if (rendered.length!==groups.length || groups.some(({id,label})=>!rendered.some(group=>group.id===id && group.label===label && group.hasBounds))) {
+        errors.push('reference render subgraph coverage or labels differ');
+      }
+    }
     const {svg,...summary}=observed;
     observations.push({id:fixture.id,...summary,failures:errors});
     failures+=errors.length;

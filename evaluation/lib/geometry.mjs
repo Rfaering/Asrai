@@ -1,4 +1,48 @@
 const finite = value => typeof value === 'number' && Number.isFinite(value);
+const tolerance = 0.01;
+const overlap = (a, b) => a.x < b.x+b.width-tolerance && a.x+a.width > b.x+tolerance &&
+  a.y < b.y+b.height-tolerance && a.y+a.height > b.y+tolerance;
+const contains = (outer, inner) => inner.x >= outer.x-tolerance && inner.y >= outer.y-tolerance &&
+  inner.x+inner.width <= outer.x+outer.width+tolerance && inner.y+inner.height <= outer.y+outer.height+tolerance;
+
+function subgraphGeometryFailures(scene, model, nodes) {
+  const expected = model.subgraphs ?? [];
+  const groups = scene.subgraphs === undefined ? [] : scene.subgraphs;
+  if (!Array.isArray(groups)) return ['invalid scene subgraphs'];
+  const bounds = new Map(groups.map((group) => [group?.id, group]));
+  if (groups.length !== expected.length || bounds.size !== groups.length || expected.some(({ id }) => !bounds.has(id))) {
+    return ['scene subgraph coverage differs'];
+  }
+  if (!groups.length) return [];
+  const canvas = { x: 0, y: 0, width: scene.width, height: scene.height };
+  if (groups.some((group) => ![group.x, group.y, group.width, group.height].every(finite) ||
+      group.width <= 0 || group.height <= 0 || !contains(canvas, group))) {
+    return ['invalid subgraph bounds'];
+  }
+
+  const children = new Map([[null, []], ...expected.map(({ id }) => [id, []])]);
+  const owners = new Map();
+  for (const { id, parentId, nodeIds } of expected) {
+    children.get(parentId).push({ isGroup: true, bounds: bounds.get(id) });
+    for (const nodeId of nodeIds) owners.set(nodeId, id);
+  }
+  for (const [id, node] of nodes) children.get(owners.get(id) ?? null).push({ isGroup: false, bounds: node });
+
+  const failures = [];
+  for (const [parentId, siblings] of children) {
+    if (parentId !== null && siblings.some((child) => !contains(bounds.get(parentId), child.bounds))) {
+      failures.push('subgraph does not contain its members');
+    }
+    for (let i = 0; i < siblings.length; i++) {
+      for (let j = i+1; j < siblings.length; j++) {
+        const [a, b] = [siblings[i], siblings[j]];
+        if ((a.isGroup || b.isGroup) && overlap(a.bounds, b.bounds)) failures.push('unrelated subgraph or node overlap');
+      }
+    }
+  }
+  return failures;
+}
+
 export function geometryFailures(scene, model) {
   const failures = [];
   if (!scene || !finite(scene.width) || scene.width <= 0 || !finite(scene.height) || scene.height <= 0 || !Array.isArray(scene.nodes) || !Array.isArray(scene.edges)) return ['invalid scene'];
@@ -13,8 +57,9 @@ export function geometryFailures(scene, model) {
   const nodes = [...byId.values()];
   for (let i=0;i<nodes.length;i++) for (let j=i+1;j<nodes.length;j++) {
     const a=nodes[i],b=nodes[j];
-    if (a.x < b.x+b.width-0.01 && a.x+a.width > b.x+0.01 && a.y < b.y+b.height-0.01 && a.y+a.height > b.y+0.01) failures.push('node overlap');
+    if (overlap(a, b)) failures.push('node overlap');
   }
+  failures.push(...subgraphGeometryFailures(scene, model, byId));
   const edgeKey = e => JSON.stringify([e?.source,e?.target]);
   if (JSON.stringify(scene.edges.map(edgeKey).sort()) !== JSON.stringify(model.edges.map(edgeKey).sort())) failures.push('scene edge coverage differs');
   for (const edge of scene.edges) {

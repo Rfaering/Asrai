@@ -12,16 +12,27 @@ This specification defines the flowchart compatibility target for the milestone.
 | Plain labels and double-quoted Unicode labels | Markdown, HTML formatting, entity compatibility, multiline labels |
 | `-->`, `---`, `-->|label|`, simple chains | Dotted/thick/cross/circle/bidirectional links, edge IDs and animations |
 | Newline/semicolon separation, full-line `%%` comments | Inline comment corner cases and directives |
-| Implicit endpoints, last explicit label wins, parallel/self edges | Subgraphs (FC014), styles/themes (FC015), click callbacks |
+| Implicit endpoints, last explicit label wins, parallel/self edges | Styles/themes (FC015), click callbacks |
+| Named nested subgraphs and node-to-node edges across their boundaries (FC014) | Edges attached to subgraph IDs, per-subgraph direction, collapse metadata, subgraph styling |
 | Four layout directions; static accessible SVG | Other formats, CLI product, browser playground, animation |
 
 TB and TD normalize to TB. A bare node's label is its identifier. Nodes have unique IDs; edges form a multiset, so parallel edges are retained. A plain reference to an existing node preserves its explicit label. The fixtures define observed examples; they do not imply support for every combination in Mermaid's larger grammar. When a new ambiguous case is found, discover and specify it before claiming it.
 
 Asrai's public API is initially `execute(request)` at `src/index.mjs`, with the factory adapter described in `protocol.md`. It is intentionally narrower than Mermaid's DOM integration API. Exact SVG bytes, CSS, IDs, error wording and undocumented Mermaid object shapes are not compatibility obligations. Canonical graph semantics and acceptance/rejection within the stated subset are hard requirements. Incorrect syntax in the subset must produce structured diagnostics; valid-but-unsupported constructs should produce `ASRAI_UNSUPPORTED` diagnostics rather than silently dropping information. Unsupported coverage beyond the current cases requires new specification work.
 
+## Named nested subgraphs (FC014)
+
+Each `subgraph ID` or `subgraph ID [Label]` statement opens a group and the matching `end` closes it. The short form uses the ID as the label. IDs use the ASCII identifier rules and are unique across nodes and subgraphs. Bracketed labels are nonempty plain or double-quoted Unicode text on one line. The usual newline and semicolon separators and full-line comments apply. A group can contain supported node and edge statements, other groups, or both. It must contain at least one node, directly or through a descendant.
+
+A node statement or an edge endpoint mentioned in a group claims membership in that group. If it is mentioned in both a group and a descendant, it belongs directly to the deepest group that mentions it. Mentions at diagram level leave this membership intact, including references before a group's declaration. Every edge retains its node IDs and normal edge semantics. Write a link between nodes in unrelated groups at diagram level or in a common ancestor. The diagram direction applies throughout.
+
+A missing or unmatched `end` is a syntax error. Unsupported cases include empty groups, duplicate or colliding group IDs, node mentions in unrelated groups, edges to group IDs, and per-group direction statements. Existing node and edge label rules still apply. Group labels render as inert text under the same static SVG safety policy.
+
 ## Observable output boundary
 
 Layout must cover all semantic nodes and edges, use finite positive dimensions, fit nodes in the canvas, avoid node overlap, attach path endpoints, and obey direction for simple acyclic two-node cases. Cycles do not impose an impossible total ordering. These initial checks do not prove optimal routing or prevent every edge/node intersection; quality improvements need additional cases.
+
+For FC014, layout gives every group a finite positive rectangle in the canvas. A group rectangle contains its direct nodes and child rectangles. Sibling rectangles are disjoint, and a group stays clear of nodes outside its ancestry. Paths remain attached to the endpoint nodes and may cross group boundaries.
 
 SVG must be valid, static, accessible (`role="img"` and a title), contain visible text labels, and follow the small element/attribute allowlist in the evaluator. No HTML, embedded scripts, stylesheets, event handlers or external resources. The render result also carries the scene for geometric inspection. This is an intentional safe subset of SVG, not Mermaid's exact SVG structure.
 
