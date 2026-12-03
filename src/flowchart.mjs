@@ -139,6 +139,7 @@ function parseStatement(statement, line, column) {
 
   const endpoints = [source];
   const edges = [];
+
   let previous = source;
   while (previous.rest) {
     const link = parseLink(previous.rest, line, column + statement.length - previous.rest.length);
@@ -156,6 +157,15 @@ export function parseFlowchart(source) {
   let direction;
   const nodes = new Map();
   const edges = [];
+  const subgraphs = new Map();
+  const stack = [];
+  const membership = new Map();
+  const isAncestor = (ancestor, descendant) => {
+    for (let id = descendant; id !== null; id = subgraphs.get(id).parentId) {
+      if (id === ancestor) return true;
+    }
+    return false;
+  };
 
   for (const { statement, lineNumber, column } of flowchartStatements(lines)) {
     if (statement.startsWith('%%{')) {
@@ -171,15 +181,59 @@ export function parseFlowchart(source) {
     }
     if (!statement) continue;
 
+    if (/^subgraph(?:\s|$)/.test(statement)) {
+      const declaration = /^subgraph\s+([A-Za-z_][A-Za-z0-9_]*)(.*)$/.exec(statement);
+      if (!declaration || declaration[1] === 'end') return reject(lineNumber, column, 'Expected a subgraph identifier.');
+      const [, id, suffix] = declaration;
+      let label = id;
+      if (suffix.trim()) {
+        const text = suffix.trimStart();
+        if (!text.startsWith('[')) return reject(lineNumber, column, 'Expected a bracketed subgraph label.');
+        const parsed = parseLabel(text, ']', 'subgraph', lineNumber, column + statement.length - text.length);
+        if (!Object.hasOwn(parsed, 'label')) return parsed;
+        if (parsed.rest || !parsed.label) return reject(lineNumber, column, 'Expected one nonempty subgraph label.');
+        label = parsed.label;
+      }
+      if (subgraphs.has(id) || nodes.has(id)) return reject(lineNumber, column, 'Subgraph identifiers must be unique across nodes and groups.', 'ASRAI_UNSUPPORTED');
+      subgraphs.set(id, { id, label, parentId: stack.at(-1) ?? null, nodeIds: [] });
+      stack.push(id);
+      continue;
+    }
+    if (statement === 'end') {
+      if (!stack.length) return reject(lineNumber, column, 'Unmatched subgraph end.');
+      stack.pop();
+      continue;
+    }
+    if (stack.length && /^direction(?:\s|$)/.test(statement)) {
+      return reject(lineNumber, column, 'Per-subgraph directions are unsupported.', 'ASRAI_UNSUPPORTED');
+    }
+
     const result = parseStatement(statement, lineNumber, column);
     if (!result.endpoints) return result;
 
     for (const { node, labeled } of result.endpoints) {
+      if (subgraphs.has(node.id)) return reject(lineNumber, column, 'Subgraph IDs cannot be used as nodes or edge endpoints.', 'ASRAI_UNSUPPORTED');
+      const group = stack.at(-1);
+      const previous = membership.get(node.id);
+      if (group !== undefined) {
+        if (previous === undefined || isAncestor(previous, group)) membership.set(node.id, group);
+        else if (!isAncestor(group, previous)) return reject(lineNumber, column, 'A node cannot belong to unrelated subgraphs.', 'ASRAI_UNSUPPORTED');
+      }
       if (labeled || !nodes.has(node.id)) nodes.set(node.id, node);
     }
     for (const edge of result.edges) edges.push(edge);
   }
 
+  if (stack.length) return reject(lines.length, lines.at(-1).length + 1, 'Expected end to close the subgraph.');
+  for (const id of nodes.keys()) {
+    const group = membership.get(id);
+    if (group !== undefined) subgraphs.get(group).nodeIds.push(id);
+  }
+  for (const group of subgraphs.values()) {
+    if (![...membership.values()].some(id => isAncestor(group.id, id))) {
+      return reject(lines.length, lines.at(-1).length + 1, 'Empty subgraphs are unsupported.', 'ASRAI_UNSUPPORTED');
+    }
+  }
   if (!nodes.size) {
     const message = direction ? 'Expected a node.' : 'Expected a flowchart or graph header.';
     return reject(lines.length, lines.at(-1).length + 1, message);
@@ -191,6 +245,7 @@ export function parseFlowchart(source) {
       direction,
       nodes: [...nodes.values()],
       edges,
+      ...(subgraphs.size ? { subgraphs: [...subgraphs.values()] } : {}),
     },
   };
 }

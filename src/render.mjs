@@ -63,6 +63,11 @@ export function renderFlowchart(model, scene) {
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
   const edges = scene.edges.map((edge, index) => renderEdge(edge, model.edges[index], width));
   const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index]));
+  const subgraphs = (model.subgraphs ?? []).map(({ id, label }, index) => {
+    const { x, y, width, height } = scene.subgraphs[index];
+    const text = renderLabel(label, `x="${x + 16}" y="${y + 22}" font-size="${labelSize(label, width - 32, 14)}"`);
+    return `<g data-subgraph-id="${id}"><rect data-subgraph-shape="true" x="${x}" y="${y}" width="${width}" height="${height}" fill="none" stroke="#64748b" stroke-width="1.5"/>${text}</g>`;
+  });
   const marker = model.edges.some(({ directed }) => directed)
     ? `<defs><marker id="${arrowId}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${edgeColor}"/></marker></defs>`
     : '';
@@ -72,6 +77,7 @@ export function renderFlowchart(model, scene) {
     '<title>Flowchart</title>',
     marker,
     `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
+    ...subgraphs,
     ...edges,
     ...nodes,
     '</svg>',

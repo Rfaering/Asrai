@@ -147,12 +147,64 @@ function edgeGroups(edges) {
   });
 }
 
-export function layoutFlowchart({ direction, nodes, edges }) {
+function placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed) {
+  const containers = new Map([[null, { children: [] }], ...subgraphs.map(group => [group.id, { ...group, children: [] }])]);
+  const owners = new Map();
+  for (const group of subgraphs) for (const id of group.nodeIds) owners.set(id, group.id);
+  for (const node of nodes) containers.get(owners.get(node.id) ?? null).children.push({ id: node.id, width: nodeWidth, height: nodeHeight });
+  for (const group of subgraphs) containers.get(group.parentId).children.push(containers.get(group.id));
+
+  function measure(container) {
+    const representatives = new Map();
+    for (const child of container.children) {
+      if (child.children) measure(child);
+      for (const id of child.descendants ?? [child.id]) representatives.set(id, child.id);
+    }
+    container.descendants = [...representatives.keys()];
+    const projected = edges.map(({ source, target }) => ({ source: representatives.get(source), target: representatives.get(target) }))
+      .filter(({ source, target }) => source !== undefined && target !== undefined && source !== target);
+    const width = Math.max(...container.children.map(child => child.width));
+    const height = Math.max(...container.children.map(child => child.height));
+    const slots = placeNodes(container.children, projected, horizontal ? width : height, horizontal ? height : width, reversed);
+    const padding = container.id === undefined ? 0 : 24;
+    const title = container.id === undefined ? 0 : 32;
+    let right = 0;
+    let bottom = 0;
+    for (const child of container.children) {
+      const { along, across } = slots.get(child.id);
+      child.x = (horizontal ? along : across) + padding;
+      child.y = (horizontal ? across : along) + padding + title;
+      right = Math.max(right, child.x + child.width);
+      bottom = Math.max(bottom, child.y + child.height);
+    }
+    container.width = Math.max(right + padding + margin, container.id === undefined ? 0 : 96);
+    container.height = bottom + padding + margin;
+  }
+  const root = containers.get(null);
+  measure(root);
+  const positions = new Map();
+  const rectangles = new Map();
+  function place(container, x, y) {
+    for (const child of container.children) {
+      const childX = x + child.x;
+      const childY = y + child.y;
+      if (child.children) {
+        rectangles.set(child.id, { id: child.id, x: childX, y: childY, width: child.width, height: child.height });
+        place(child, childX, childY);
+      } else positions.set(child.id, horizontal ? { along: childX, across: childY } : { along: childY, across: childX });
+    }
+  }
+  place(root, 0, 0);
+  return { positions, rectangles: subgraphs.map(({ id }) => rectangles.get(id)) };
+}
+
+export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
   const horizontal = direction === 'LR' || direction === 'RL';
   const reversed = direction === 'RL' || direction === 'BT';
   const length = horizontal ? nodeWidth : nodeHeight;
   const breadth = horizontal ? nodeHeight : nodeWidth;
-  const positions = placeNodes(nodes, edges, length, breadth, reversed);
+  const grouped = subgraphs.length ? placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed) : null;
+  const positions = grouped?.positions ?? placeNodes(nodes, edges, length, breadth, reversed);
   const toPoint = ({ along, across }) => horizontal ? { x: along, y: across } : { x: across, y: along };
 
   // Keep scene arrays in model order so rendering can pair their entries directly.
@@ -178,6 +230,10 @@ export function layoutFlowchart({ direction, nodes, edges }) {
 
   let maxX = 0;
   let maxY = 0;
+  for (const rectangle of grouped?.rectangles ?? []) {
+    maxX = Math.max(maxX, rectangle.x + rectangle.width);
+    maxY = Math.max(maxY, rectangle.y + rectangle.height);
+  }
   for (const node of sceneNodes) {
     maxX = Math.max(maxX, node.x + node.width);
     maxY = Math.max(maxY, node.y + node.height);
@@ -188,5 +244,6 @@ export function layoutFlowchart({ direction, nodes, edges }) {
       maxY = Math.max(maxY, y);
     }
   }
-  return { width: maxX + margin, height: maxY + margin, nodes: sceneNodes, edges: sceneEdges };
+  return { width: maxX + margin, height: maxY + margin, nodes: sceneNodes, edges: sceneEdges,
+    ...(grouped ? { subgraphs: grouped.rectangles } : {}) };
 }
