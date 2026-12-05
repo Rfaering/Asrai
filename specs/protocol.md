@@ -52,3 +52,13 @@ Directed SVG edges must use a local `marker-end="url(#arrowId)"` referring to a 
 For each subgraph draw one `<g data-subgraph-id="ID">` with a direct `<rect data-subgraph-shape="true">` child with a visible stroke, and one direct visible `<text>` child with the label. A label must fit in its rectangle. The evaluator measures the drawn rectangle and label and checks coverage, containment and agreement with the scene.
 
 Invalid transport, thrown exceptions, nonzero exits, malformed results, timeout, missing browser tools, permission errors and unsupported product responses are hard failures. Nothing is silently skipped. The adapter is a factory integration seam, not a commitment to a final public Mermaid drop-in API.
+
+## Timestamped flowchart frames
+
+The [animation frame specification](animation-frames.md) defines the `renderFrame` operation. Its request has `protocolVersion: 1`, `operation: "renderFrame"`, the complete animated document in `source`, and `timestampMs` as a nonnegative safe integer.
+
+```json
+{"protocolVersion":1,"operation":"renderFrame","source":"animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  at 2000ms activate review\n}","timestampMs":2000}
+```
+
+A successful frame uses the render response shape with `status: "ok"`, `scene`, and `svg`. Source diagnostics use the existing rejection shape with `status: "ok"`, `accepted: false`, and structured diagnostics at source locations. A missing or invalid `timestampMs` is an invalid request.

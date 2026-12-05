@@ -99,11 +99,11 @@ export async function observe(browser, source, config, { render=false, recordPal
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg, { recordPalette=false }={}) {
+export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false }={}) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
-    const inspected=await bounded(page.evaluate(({svg,recordPalette})=>{
+    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame})=>{
       const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
       const failures=[];
       if (doc.querySelector('parsererror') || doc.documentElement.localName!=='svg' || doc.documentElement.namespaceURI!=='http://www.w3.org/2000/svg') return {failures:['invalid SVG XML']};
@@ -133,22 +133,53 @@ export async function inspectSvg(browser, svg, { recordPalette=false }={}) {
         const x=Math.min(...points.map(p=>p.x)),y=Math.min(...points.map(p=>p.y));
         return {x,y,width:Math.max(...points.map(p=>p.x))-x,height:Math.max(...points.map(p=>p.y))-y};
       };
+      const nodePaint = [];
+      let colorContext;
+      if (recordFrame) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        colorContext = canvas.getContext('2d', { willReadFrequently: true });
+      }
+      const visibleColor = (color) => {
+        if (color === 'none') return null;
+        colorContext.clearRect(0, 0, 1, 1);
+        colorContext.fillStyle = 'transparent';
+        colorContext.fillStyle = color;
+        colorContext.fillRect(0, 0, 1, 1);
+        const rgba = colorContext.getImageData(0, 0, 1, 1).data;
+        return rgba[3] > 0 ? rgba.join(',') : null;
+      };
       const nodes=[...svgElement.querySelectorAll('g[data-node-id]')].map(group=>{
         const shape=group.querySelector('[data-node-shape]');
         if(!shape){failures.push('SVG node is missing its shape');return {id:group.getAttribute('data-node-id')};}
         const b=bounds(shape);
         if(!visible(shape))failures.push('SVG node is invisible');
+        if (recordFrame) {
+          const style = getComputedStyle(shape);
+          const fill = Number(style.fillOpacity) > 0 ? visibleColor(style.fill) : null;
+          const stroke = Number(style.strokeOpacity) > 0 && Number.parseFloat(style.strokeWidth) > 0
+            ? visibleColor(style.stroke) : null;
+          nodePaint.push({ id: group.getAttribute('data-node-id'), fill, stroke });
+          if (fill === null && stroke === null) failures.push('SVG node paint is invisible');
+        }
         const texts=[...group.querySelectorAll('text')];
         for(const text of texts){const t=bounds(text);if(!visible(text)||getComputedStyle(text).fill==='none')failures.push('SVG label is invisible');if(t.x<b.x-2||t.y<b.y-2||t.x+t.width>b.x+b.width+2||t.y+t.height>b.y+b.height+2)failures.push('SVG label outside node bounds');}
         return {id:group.getAttribute('data-node-id'),...b,label:texts.map(t=>t.textContent).join('')};
       });
       const arrowhead = [];
+      const edgePaths = [];
       const edges=[...svgElement.querySelectorAll('path[data-edge-source][data-edge-target]')].map(path=>{
         const matrix=matrixFor(path),length=path.getTotalLength();
         const start=path.getPointAtLength(0).matrixTransform(matrix),end=path.getPointAtLength(length).matrixTransform(matrix);
         if(!visible(path)||getComputedStyle(path).stroke==='none'||Number.parseFloat(getComputedStyle(path).strokeWidth)<=0)failures.push('SVG edge is invisible');
         const marker=/^url\(#([A-Za-z_][\w.-]*)\)$/.exec(path.getAttribute('marker-end')??'');
         const markerElement=marker?svgElement.querySelector(`[id="${marker[1]}"]`):null;
+        if (recordFrame) {
+          edgePaths.push({
+            source: path.getAttribute('data-edge-source'), target: path.getAttribute('data-edge-target'),
+            data: path.getAttribute('d'), matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f],
+          });
+        }
         if (recordPalette && markerElement?.localName === 'marker') {
           const shapes = [...markerElement.querySelectorAll('path, polygon, polyline, line, rect, circle, ellipse')];
           arrowhead.push(...(shapes.length ? shapes.map((shape) => getComputedStyle(shape).fill) : ['none']));
@@ -199,10 +230,11 @@ export async function inspectSvg(browser, svg, { recordPalette=false }={}) {
           groupBorder: colors('[data-subgraph-shape]', 'stroke'),
           groupText: colors('g[data-subgraph-id] > text', 'fill'),
         };
-        result.title = svgElement.querySelector(':scope > title')?.textContent;
       }
+      if (recordFrame) Object.assign(result, { nodePaint, edgePaths });
+      if (recordPalette || recordFrame) result.title = svgElement.querySelector(':scope > title')?.textContent;
       return result;
-    },{svg,recordPalette}));
+    },{svg,recordPalette,recordFrame}));
     return inspected;
   } finally { await page.close(); }
 }

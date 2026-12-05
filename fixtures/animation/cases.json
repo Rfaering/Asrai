@@ -1,0 +1,125 @@
+[
+  {
+    "id": "review-activation",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  at 2000ms activate review\n}",
+    "baselineSource": "flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "issue",
+          "label": "Issue",
+          "shape": "rect"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rect"
+        },
+        {
+          "id": "merged",
+          "label": "Merged",
+          "shape": "rect"
+        }
+      ],
+      "edges": [
+        {
+          "source": "issue",
+          "target": "review",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "merged",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {
+        "timestampMs": 2000,
+        "activeNodes": [
+          "review"
+        ]
+      },
+      {
+        "timestampMs": 1999,
+        "activeNodes": []
+      },
+      {
+        "timestampMs": 2000,
+        "activeNodes": [
+          "review"
+        ]
+      },
+      {
+        "timestampMs": 2500,
+        "activeNodes": [
+          "review"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "independent-node-activation",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  at 2000ms activate review\n  at 2400ms activate merged\n}",
+    "baselineSource": "flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "issue",
+          "label": "Issue",
+          "shape": "rect"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rect"
+        },
+        {
+          "id": "merged",
+          "label": "Merged",
+          "shape": "rect"
+        }
+      ],
+      "edges": [
+        {
+          "source": "issue",
+          "target": "review",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "merged",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {
+        "timestampMs": 0,
+        "activeNodes": []
+      },
+      {
+        "timestampMs": 2000,
+        "activeNodes": [
+          "review"
+        ]
+      },
+      {
+        "timestampMs": 2400,
+        "activeNodes": [
+          "review",
+          "merged"
+        ]
+      }
+    ]
+  }
+]

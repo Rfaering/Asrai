@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { isDeepStrictEqual } from 'node:util';
-import { adapterPath, candidateRequest } from './lib/process.mjs';
+import { adapterPath, candidateExchange, candidateRequest } from './lib/process.mjs';
 import { compareResponse } from './lib/compare.mjs';
 import { geometryFailures, qualityMetrics } from './lib/geometry.mjs';
 import { checksFor, operationFor, productOperations } from './lib/operations.mjs';
@@ -58,17 +58,77 @@ function directionDiffers(scene, check) {
   return !{ LR: a.x < b.x, RL: a.x > b.x, TB: a.y < b.y, BT: a.y > b.y }[direction];
 }
 
+function compareFrame(baseline, frame, activeNodes, activePaint) {
+  const failures = [];
+  if (!isDeepStrictEqual(frame.actual.scene, baseline.actual.scene)) failures.push('frame scene geometry differs from static render');
+  if (!isDeepStrictEqual(frame.drawing.scene, baseline.drawing.scene) ||
+      !isDeepStrictEqual(frame.drawing.edgePaths, baseline.drawing.edgePaths)) failures.push('drawn frame geometry differs from static render');
+  if (frame.drawing.title !== baseline.drawing.title) failures.push('frame accessible title differs from static render');
+  const paintByNode = new Map(frame.drawing.nodePaint.map(({ id, ...paint }) => [id, paint]));
+  for (const { id, ...inactive } of baseline.drawing.nodePaint) {
+    const paint = paintByNode.get(id);
+    if (!activeNodes.includes(id)) {
+      if (!isDeepStrictEqual(paint, inactive)) failures.push(`node ${id} must retain its inactive paint`);
+      continue;
+    }
+    const visiblyChanged = paint && ['fill', 'stroke'].some((key) => paint[key] !== null && paint[key] !== inactive[key]);
+    if (!visiblyChanged) {
+      failures.push(`node ${id} must have a visible active fill or stroke change`);
+      continue;
+    }
+    if (activePaint.has(id) && !isDeepStrictEqual(paint, activePaint.get(id))) {
+      failures.push(`node ${id} active paint differs between samples`);
+    }
+    activePaint.set(id, paint);
+  }
+  return failures;
+}
+
 export function createEngine(candidate) {
   const adapter = adapterPath(candidate);
   let browser;
 
-  async function inspect(svg, recordPalette) {
+  async function inspect(svg, options) {
     const { createBrowser, inspectSvg } = await import('../reference/browser.mjs');
     browser ??= createBrowser().catch((error) => {
       browser = undefined;
       throw error;
     });
-    return inspectSvg(await browser, svg, { recordPalette });
+    return inspectSvg(await browser, svg, options);
+  }
+
+  async function runFrameCase({ id, source, baselineSource, model, samples }, policy) {
+    const request = async (input) => {
+      try {
+        const { actual, output } = await candidateExchange(adapter, { protocolVersion: 1, ...input }, {
+          timeoutMs: policy.candidateTimeoutMs, maxBytes: policy.maxOutputBytes, seed: policy.seed,
+        });
+        const failures = compareResponse(actual, { operation: input.operation });
+        if (failures.length) return { actual, output, failures };
+        if (typeof actual.svg !== 'string') return { actual, output, failures: ['missing SVG'] };
+        const drawing = await inspect(actual.svg, { recordFrame: true });
+        failures.push(...geometryFailures(actual.scene, model), ...svgFailures(actual, model, drawing));
+        if (!drawing.failures.length && !drawing.title?.trim()) failures.push('SVG needs a nonempty diagram title');
+        return { actual, output, drawing, failures };
+      } catch (error) {
+        return { failures: [error.message], unavailable: true };
+      }
+    };
+    const baseline = await request({ operation: 'render', source: baselineSource });
+    const results = [];
+    const activePaint = new Map();
+    const outputByTime = new Map();
+    for (const { timestampMs, activeNodes } of samples) {
+      const frame = await request({ operation: 'renderFrame', source, timestampMs });
+      const failures = [...baseline.failures.map((failure) => `static baseline: ${failure}`), ...frame.failures];
+      if (!failures.length) failures.push(...compareFrame(baseline, frame, activeNodes, activePaint));
+      const earlier = outputByTime.get(timestampMs);
+      if (earlier && frame.output && !earlier.equals(frame.output)) failures.push('repeated timestamp response bytes differ');
+      if (!earlier && frame.output) outputByTime.set(timestampMs, frame.output);
+      const outcome = baseline.unavailable || frame.unavailable ? 'unavailable' : failures.length ? 'fail' : 'pass';
+      results.push({ timestampMs, activeNodes, result: frame.actual, outcome, failures });
+    }
+    return { caseId: id, samples: results };
   }
 
   async function runPhase(fixture, operation, policy) {
@@ -120,7 +180,7 @@ export function createEngine(candidate) {
           if (operation === 'render') {
             if (typeof actual.svg !== 'string') row.failures.push('missing SVG');
             else {
-              inspection ??= inspect(actual.svg, recordPalette);
+              inspection ??= inspect(actual.svg, { recordPalette });
               const drawing = await inspection;
               row.failures.push(...svgFailures(actual, check.expected.model, drawing));
               if (check.expected.palette && !drawing.failures.length) {
@@ -131,7 +191,7 @@ export function createEngine(candidate) {
                 if (baseline?.status !== 'ok' || typeof baseline.svg !== 'string') {
                   row.failures.push('plain render failed');
                 } else {
-                  const plain = await inspect(baseline.svg, true);
+                  const plain = await inspect(baseline.svg, { recordPalette: true });
                   row.failures.push(...svgFailures(baseline, check.expected.model, plain));
                   if (!isDeepStrictEqual(actual.scene, baseline.scene) || !isDeepStrictEqual(drawing.scene, plain.scene)) {
                     row.failures.push('palette changed geometry');
@@ -179,5 +239,5 @@ export function createEngine(candidate) {
     }
     return phases;
   }
-  return { runPhase, runCase, close: async () => { if (browser) await (await browser).close(); } };
+  return { runPhase, runCase, runFrameCase, close: async () => { if (browser) await (await browser).close(); } };
 }

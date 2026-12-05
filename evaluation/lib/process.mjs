@@ -28,14 +28,20 @@ export async function candidateDigest(candidate) {
   return hash.digest('hex');
 }
 
-export function candidateRequest(adapter, request, { timeoutMs = 3000, maxBytes = 2_000_000, seed = 1729 } = {}) {
+export async function candidateRequest(adapter, request, options) {
+  const { actual } = await candidateExchange(adapter, request, options);
+  return actual;
+}
+
+export function candidateExchange(adapter, request, { timeoutMs = 3000, maxBytes = 2_000_000, seed = 1729 } = {}) {
   return new Promise((resolveResult, reject) => {
     const child = spawn(process.execPath, ['--permission', `--allow-fs-read=${dirname(resolve(adapter))}`, resolve(adapter)], {
       cwd: dirname(resolve(adapter)), windowsHide: true,
       env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP, TZ: 'UTC', LANG: 'C', ASRAI_SEED: String(seed) },
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-    let output = '', errors = '', bytes = 0, settled = false;
+    const stdout = [];
+    let errors = '', bytes = 0, settled = false;
     const finish = (error, value) => {
       if (settled) return;
       settled = true; clearTimeout(timer);
@@ -45,13 +51,15 @@ export function candidateRequest(adapter, request, { timeoutMs = 3000, maxBytes 
     for (const [stream, isError] of [[child.stdout, false], [child.stderr, true]]) stream.on('data', chunk => {
       bytes += chunk.length;
       if (bytes > maxBytes) return finish(new Error('candidate output limit exceeded'));
-      if (isError) errors += chunk; else output += chunk;
+      if (isError) errors += chunk; else stdout.push(chunk);
     });
     child.on('error', error => finish(error));
     child.stdin.on('error', error => finish(error));
     child.on('close', code => {
       if (code !== 0) return finish(new Error(`candidate exited ${code}: ${errors.slice(0, 500)}`));
-      try { finish(null, JSON.parse(output)); } catch { finish(new Error('candidate returned invalid JSON')); }
+      const output = Buffer.concat(stdout);
+      try { finish(null, { actual: JSON.parse(output.toString('utf8')), output }); }
+      catch { finish(new Error('candidate returned invalid JSON')); }
     });
     child.stdin.end(JSON.stringify(request));
   });

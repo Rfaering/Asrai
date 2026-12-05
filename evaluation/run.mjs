@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { json, root, options, writeJson } from './lib/io.mjs';
 import { candidateDigest } from './lib/process.mjs';
-import { readBacklog, readCases } from './lib/contract.mjs';
+import { readBacklog, readCases, readFrameCases } from './lib/contract.mjs';
 import { contractDigest, verifyAcceptance } from './lib/integrity.mjs';
 import { createEngine } from './engine.mjs';
 
@@ -24,11 +24,14 @@ export function selectedIds({ capabilities, accepted }, requested, milestone) {
   return ids;
 }
 
-export async function evaluate({ candidate = root, capability, output = 'artifacts/evaluation' } = {}) {
+export async function evaluate({ candidate = root, capability, suite, output = 'artifacts/evaluation' } = {}) {
+  if (suite !== undefined && (suite !== 'animation' || capability)) {
+    throw new Error('Use --suite animation without --capability.');
+  }
   const [acceptance, backlog, policy, reference] = await Promise.all([
     verifyAcceptance(), readBacklog(), json('specs/policy.json'), json('reference/observations.json'),
   ]);
-  const ids = selectedIds(backlog, capability, policy.milestone);
+  const ids = selectedIds(backlog, capability, suite === 'animation' ? null : policy.milestone);
   const cases = await readCases(ids, policy.seed);
   const initialDigest = await candidateDigest(candidate);
   const engine = createEngine(candidate);
@@ -38,6 +41,14 @@ export async function evaluate({ candidate = root, capability, output = 'artifac
       const checks = fixture.checks.filter((check) => ids.has(check.capability));
       const phases = await engine.runCase({ ...fixture, checks }, policy);
       results.push(...Object.values(phases).flatMap((phase) => phase.checks));
+    }
+    if (suite === 'animation') {
+      for (const fixture of await readFrameCases()) {
+        const { caseId, samples } = await engine.runFrameCase(fixture, policy);
+        results.push(...samples.map(({ timestampMs, activeNodes, outcome, failures }) => ({
+          caseId, operation: 'renderFrame', timestampMs, activeNodes, outcome, failures,
+        })));
+      }
     }
   } finally {
     await engine.close();
@@ -51,6 +62,7 @@ export async function evaluate({ candidate = root, capability, output = 'artifac
   const passed = results.filter(({ outcome }) => outcome === 'pass').length;
   const report = {
     schemaVersion: 1, requestedCapability: capability ?? null, capabilities: [...ids].sort(),
+    ...(suite === undefined ? {} : { suite }),
     candidateTreeSha256: initialDigest, contractSha256,
     reference: { mermaid: reference.mermaid, lockSha256: reference.lockSha256, fixturesSha256: reference.fixturesSha256, configSha256: reference.configSha256 },
     environment: { node: process.version, platform: process.platform, seed: policy.seed },
@@ -62,7 +74,7 @@ export async function evaluate({ candidate = root, capability, output = 'artifac
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const opts = options(process.argv.slice(2));
-  for (const key of Object.keys(opts)) if (!['candidate', 'capability', 'output'].includes(key)) throw new Error(`Unknown option ${key}`);
+  for (const key of Object.keys(opts)) if (!['candidate', 'capability', 'output', 'suite'].includes(key)) throw new Error(`Unknown option ${key}`);
   const report = await evaluate(opts);
   console.log(JSON.stringify(report.summary));
   console.log(`Report: ${resolve(root, opts.output ?? 'artifacts/evaluation', 'report.json')}`);
