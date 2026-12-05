@@ -5,6 +5,7 @@ import { createBrowser, observe } from './browser.mjs';
 import { json, root, writeJson } from '../evaluation/lib/io.mjs';
 import { normalizeModel } from '../evaluation/lib/compare.mjs';
 import { operationFor } from '../evaluation/lib/operations.mjs';
+import { paletteFailures } from '../evaluation/lib/palette.mjs';
 import { isDeepStrictEqual } from 'node:util';
 const mode=process.argv[2];
 if (!['capture','verify'].includes(mode)) throw new Error('Usage: node reference/cli.mjs capture|verify');
@@ -16,7 +17,7 @@ const observations=[];
 try {
   for (const fixture of cases) {
     const render=fixture.checks.some(c=>['layout','render'].includes(operationFor(c.operation)));
-    const observed=await observe(browser,fixture.source,config,{render});
+    const observed=await observe(browser,fixture.source,config,{render,recordPalette:!!fixture.oracle.palette});
     const errors=[];
     const expectation=fixture.oracle;
     if (observed.accepted!==expectation.accepted) errors.push('reference acceptance differs from specification');
@@ -29,6 +30,7 @@ try {
         errors.push('reference render subgraph coverage or labels differ');
       }
     }
+    if (expectation.palette) errors.push(...paletteFailures(expectation.palette, observed.visual?.palette));
     const {svg,...summary}=observed;
     observations.push({id:fixture.id,...summary,failures:errors});
     failures+=errors.length;

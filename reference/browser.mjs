@@ -33,10 +33,10 @@ export async function createBrowser() {
     async close() { await browser.close(); await new Promise(yes=>server.close(yes)); },
   };
 }
-export async function observe(browser, source, config, { render=false }={}) {
+export async function observe(browser, source, config, { render=false, recordPalette=false }={}) {
   const page=await browser.page();
   try {
-    const result=await bounded(page.evaluate(async ({source,config,render})=>{
+    const result=await bounded(page.evaluate(async ({source,config,render,recordPalette})=>{
       const {default:mermaid}=await import('/mermaid.esm.min.mjs');
       mermaid.initialize(config);
       let parsed;
@@ -71,6 +71,19 @@ export async function observe(browser, source, config, { render=false }={}) {
         result.svg=svg;
         const element=document.querySelector('svg');
         result.visual={viewBox:element.getAttribute('viewBox'),nodeCount:element.querySelectorAll('g.node').length,edgeCount:element.querySelectorAll('path.flowchart-link').length};
+        if (recordPalette) {
+          const colors = (selector, property) => [...element.querySelectorAll(selector)].map((shape) => getComputedStyle(shape)[property]);
+          result.visual.palette = {
+            nodeFill: colors('g.node > .label-container', 'fill'),
+            nodeBorder: colors('g.node > .label-container', 'stroke'),
+            nodeText: colors('g.node text', 'fill'),
+            connector: colors('path.flowchart-link', 'stroke'),
+            arrowhead: colors('marker path', 'fill'),
+            edgeText: colors('g.edgeLabel text', 'fill'),
+            groupBorder: colors('g.cluster > rect', 'stroke'),
+            groupText: colors('g.cluster-label text', 'fill'),
+          };
+        }
         if (groups.length) {
           result.visual.subgraphs=[...element.querySelectorAll('g.cluster')].map(group=>({
             id:group.id.replace(/^asraiOracle-/, ''),
@@ -81,16 +94,16 @@ export async function observe(browser, source, config, { render=false }={}) {
         }
       }
       return result;
-    },{source,config,render}));
+    },{source,config,render,recordPalette}));
     if (result.svg) result.svgSha256=createHash('sha256').update(result.svg).digest('hex');
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg) {
+export async function inspectSvg(browser, svg, { recordPalette=false }={}) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
-    const inspected=await bounded(page.evaluate(svg=>{
+    const inspected=await bounded(page.evaluate(({svg,recordPalette})=>{
       const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
       const failures=[];
       if (doc.querySelector('parsererror') || doc.documentElement.localName!=='svg' || doc.documentElement.namespaceURI!=='http://www.w3.org/2000/svg') return {failures:['invalid SVG XML']};
@@ -129,12 +142,17 @@ export async function inspectSvg(browser, svg) {
         for(const text of texts){const t=bounds(text);if(!visible(text)||getComputedStyle(text).fill==='none')failures.push('SVG label is invisible');if(t.x<b.x-2||t.y<b.y-2||t.x+t.width>b.x+b.width+2||t.y+t.height>b.y+b.height+2)failures.push('SVG label outside node bounds');}
         return {id:group.getAttribute('data-node-id'),...b,label:texts.map(t=>t.textContent).join('')};
       });
+      const arrowhead = [];
       const edges=[...svgElement.querySelectorAll('path[data-edge-source][data-edge-target]')].map(path=>{
         const matrix=matrixFor(path),length=path.getTotalLength();
         const start=path.getPointAtLength(0).matrixTransform(matrix),end=path.getPointAtLength(length).matrixTransform(matrix);
         if(!visible(path)||getComputedStyle(path).stroke==='none'||Number.parseFloat(getComputedStyle(path).strokeWidth)<=0)failures.push('SVG edge is invisible');
         const marker=/^url\(#([A-Za-z_][\w.-]*)\)$/.exec(path.getAttribute('marker-end')??'');
         const markerElement=marker?svgElement.querySelector(`[id="${marker[1]}"]`):null;
+        if (recordPalette && markerElement?.localName === 'marker') {
+          const shapes = [...markerElement.querySelectorAll('path, polygon, polyline, line, rect, circle, ellipse')];
+          arrowhead.push(...(shapes.length ? shapes.map((shape) => getComputedStyle(shape).fill) : ['none']));
+        }
         return {source:path.getAttribute('data-edge-source'),target:path.getAttribute('data-edge-target'),directed:markerElement?.localName==='marker',points:[{x:start.x,y:start.y},{x:end.x,y:end.y}]};
       });
       const edgeLabels=[...svgElement.querySelectorAll('text[data-edge-source][data-edge-target]')].map(text=>({source:text.getAttribute('data-edge-source'),target:text.getAttribute('data-edge-target'),label:text.textContent}));
@@ -168,8 +186,23 @@ export async function inspectSvg(browser, svg) {
         if(!visible(text)||getComputedStyle(text).fill==='none')failures.push('SVG text is invisible');
         if(b.x<0||b.y<0||b.x+b.width>viewBox.width||b.y+b.height>viewBox.height)failures.push('SVG text outside canvas');
       }
-      return {failures:[...new Set(failures)],text:[...svgElement.querySelectorAll('text')].map(t=>t.textContent).join('\n'),edgeLabels,scene:{width:viewBox.width,height:viewBox.height,nodes,edges,...(subgraphs.length?{subgraphs}:{})}};
-    },svg));
+      const result = {failures:[...new Set(failures)],text:[...svgElement.querySelectorAll('text')].map(t=>t.textContent).join('\n'),edgeLabels,scene:{width:viewBox.width,height:viewBox.height,nodes,edges,...(subgraphs.length?{subgraphs}:{})}};
+      if (recordPalette) {
+        const colors = (selector, property) => [...svgElement.querySelectorAll(selector)].map((shape) => getComputedStyle(shape)[property]);
+        result.palette = {
+          nodeFill: colors('[data-node-shape]', 'fill'),
+          nodeBorder: colors('[data-node-shape]', 'stroke'),
+          nodeText: colors('g[data-node-id] text', 'fill'),
+          connector: colors('path[data-edge-source][data-edge-target]', 'stroke'),
+          arrowhead,
+          edgeText: colors('text[data-edge-source][data-edge-target]', 'fill'),
+          groupBorder: colors('[data-subgraph-shape]', 'stroke'),
+          groupText: colors('g[data-subgraph-id] > text', 'fill'),
+        };
+        result.title = svgElement.querySelector(':scope > title')?.textContent;
+      }
+      return result;
+    },{svg,recordPalette}));
     return inspected;
   } finally { await page.close(); }
 }

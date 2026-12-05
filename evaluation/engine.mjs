@@ -4,6 +4,7 @@ import { adapterPath, candidateRequest } from './lib/process.mjs';
 import { compareResponse } from './lib/compare.mjs';
 import { geometryFailures, qualityMetrics } from './lib/geometry.mjs';
 import { checksFor, operationFor, productOperations } from './lib/operations.mjs';
+import { paletteFailures } from './lib/palette.mjs';
 
 function edgeValues(edges, property) {
   return edges.map((edge) => JSON.stringify([edge.source, edge.target, edge[property]])).sort();
@@ -61,25 +62,26 @@ export function createEngine(candidate) {
   const adapter = adapterPath(candidate);
   let browser;
 
-  async function inspect(svg) {
+  async function inspect(svg, recordPalette) {
     const { createBrowser, inspectSvg } = await import('../reference/browser.mjs');
     browser ??= createBrowser().catch((error) => {
       browser = undefined;
       throw error;
     });
-    return inspectSvg(await browser, svg);
+    return inspectSvg(await browser, svg, { recordPalette });
   }
 
   async function runPhase(fixture, operation, policy) {
     if (!productOperations.has(operation)) throw new Error(`Unknown product operation: ${operation}`);
-    const request = async () => {
+    const request = async (source = fixture.source) => {
       const start = performance.now();
-      const actual = await candidateRequest(adapter, { protocolVersion: 1, operation, source: fixture.source }, {
+      const actual = await candidateRequest(adapter, { protocolVersion: 1, operation, source }, {
         timeoutMs: policy.candidateTimeoutMs, maxBytes: policy.maxOutputBytes, seed: policy.seed,
       });
       return { actual, elapsedMs: performance.now() - start };
     };
     const checks = checksFor(fixture.checks, operation);
+    const recordPalette = checks.some(({ expected }) => expected.palette);
     let observation;
     try { observation = await request(); }
     catch (error) {
@@ -108,11 +110,37 @@ export function createEngine(candidate) {
             if (directionDiffers(actual.scene, check)) row.failures.push('layout direction differs');
           }
 
+          if (operation === 'layout' && check.expected.baselineSource && !row.failures.length) {
+            const { actual: baseline } = await request(check.expected.baselineSource);
+            if (baseline?.status !== 'ok' || !isDeepStrictEqual(actual.scene, baseline.scene)) {
+              row.failures.push('palette changed geometry');
+            }
+          }
+
           if (operation === 'render') {
             if (typeof actual.svg !== 'string') row.failures.push('missing SVG');
             else {
-              inspection ??= inspect(actual.svg);
-              row.failures.push(...svgFailures(actual, check.expected.model, await inspection));
+              inspection ??= inspect(actual.svg, recordPalette);
+              const drawing = await inspection;
+              row.failures.push(...svgFailures(actual, check.expected.model, drawing));
+              if (check.expected.palette && !drawing.failures.length) {
+                row.failures.push(...paletteFailures(check.expected.palette, drawing.palette));
+              }
+              if (check.expected.baselineSource && !row.failures.length) {
+                const { actual: baseline } = await request(check.expected.baselineSource);
+                if (baseline?.status !== 'ok' || typeof baseline.svg !== 'string') {
+                  row.failures.push('plain render failed');
+                } else {
+                  const plain = await inspect(baseline.svg, true);
+                  row.failures.push(...svgFailures(baseline, check.expected.model, plain));
+                  if (!isDeepStrictEqual(actual.scene, baseline.scene) || !isDeepStrictEqual(drawing.scene, plain.scene)) {
+                    row.failures.push('palette changed geometry');
+                  }
+                  if (!isDeepStrictEqual(drawing.edgeLabels, plain.edgeLabels) || drawing.title !== plain.title) {
+                    row.failures.push('palette changed accessible text');
+                  }
+                }
+              }
             }
           }
 
