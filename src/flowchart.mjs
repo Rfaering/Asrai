@@ -9,6 +9,14 @@ const nodeShapes = {
 const edgeOperator = /^(?:-->(?![-<>])|---(?![-<>ox]))/;
 const quotedLabel = /^"([^"]*)"\s*$/;
 const plainLabelDelimiters = /[\[\](){}"]/;
+const frontmatterDelimiter = /^--- *$/;
+const frontmatterEntry = /^( *)([A-Za-z_][A-Za-z0-9_-]*):( *)(.*)$/;
+const frontmatterKeys = [
+  new Set(['config']),
+  new Set(['theme', 'themeVariables']),
+  new Set(['primaryColor', 'primaryBorderColor', 'primaryTextColor', 'lineColor']),
+];
+const quotedColor = /^(["'])(#[0-9a-fA-F]{6})\1$/;
 
 function reject(line, column, message, code = 'ASRAI_SYNTAX') {
   return {
@@ -16,6 +24,60 @@ function reject(line, column, message, code = 'ASRAI_SYNTAX') {
     accepted: false,
     diagnostics: [{ code, severity: 'error', line, column, message }],
   };
+}
+
+function parseFrontmatter(lines) {
+  const palette = {};
+  if (!frontmatterDelimiter.test(lines[0])) return { firstGraphLine: 0, palette };
+
+  const end = lines.findIndex((line, index) => index > 0 && frontmatterDelimiter.test(line));
+  if (end === -1) return reject(1, 1, 'Expected a closing frontmatter delimiter.');
+
+  const seen = new Map();
+  let inVariables = false;
+  for (let index = 1; index < end; index++) {
+    const line = lines[index].replace(/ +$/, '');
+    if (!line) continue;
+
+    const lineNumber = index + 1;
+    const entry = frontmatterEntry.exec(line);
+    if (!entry) {
+      const column = line.length - line.trimStart().length + 1;
+      return reject(lineNumber, column, 'Expected a frontmatter mapping entry.');
+    }
+    const [, indent, key, spacing, value] = entry;
+    const column = indent.length + 1;
+    const depth = indent.length / 2;
+    const keys = frontmatterKeys[depth];
+    if (!keys || (depth === 1 && !seen.has('config')) || (depth === 2 && !inVariables)) {
+      return reject(lineNumber, column, 'Unexpected frontmatter indentation.');
+    }
+    if (!keys.has(key)) return reject(lineNumber, column, 'Unsupported frontmatter key.', 'ASRAI_UNSUPPORTED');
+    if (seen.has(key)) return reject(lineNumber, column, 'Duplicate frontmatter key.');
+    seen.set(key, lineNumber);
+
+    const valueColumn = column + key.length + 1 + spacing.length;
+    if (depth < 2) inVariables = key === 'themeVariables';
+    if (key === 'theme') {
+      if (!spacing || !/^[A-Za-z0-9_-]+$/.test(value)) {
+        return reject(lineNumber, valueColumn, 'Expected an unquoted theme name.');
+      }
+      if (value !== 'base') return reject(lineNumber, valueColumn, 'Unsupported theme name.', 'ASRAI_UNSUPPORTED');
+    } else if (depth === 2) {
+      const color = quotedColor.exec(value);
+      if (!spacing || !color) return reject(lineNumber, valueColumn, 'Expected a quoted six-digit hex color.');
+      palette[key] = color[2];
+    } else if (value) {
+      return reject(lineNumber, valueColumn, 'Expected an indented frontmatter mapping.');
+    }
+  }
+
+  if (!seen.has('config')) return reject(1, 1, 'Expected a frontmatter config mapping.');
+  if (!seen.has('theme')) return reject(seen.get('config'), 1, 'Expected theme: base in config.');
+  if (seen.has('themeVariables') && !Object.keys(palette).length) {
+    return reject(seen.get('themeVariables'), 3, 'Expected a color in themeVariables.');
+  }
+  return { firstGraphLine: end + 1, palette };
 }
 
 function findLabelEnd(text, closing, opener = 0) {
@@ -45,8 +107,9 @@ function* statementEnds(line) {
   yield line.length;
 }
 
-function* flowchartStatements(lines) {
-  for (const [index, line] of lines.entries()) {
+function* flowchartStatements(lines, firstGraphLine) {
+  for (let index = firstGraphLine; index < lines.length; index++) {
+    const line = lines[index];
     const trimmedLine = line.trimStart();
     if (trimmedLine.startsWith('%%') && !trimmedLine.startsWith('%%{')) continue;
 
@@ -152,8 +215,11 @@ function parseStatement(statement, line, column) {
   return { endpoints, edges };
 }
 
-export function parseFlowchart(source) {
+export function parseFlowchartDocument(source) {
   const lines = source.split(/\r?\n/);
+  const frontmatter = parseFrontmatter(lines);
+  if (frontmatter.diagnostics) return frontmatter;
+  const { firstGraphLine, palette } = frontmatter;
   let direction;
   const nodes = new Map();
   const edges = [];
@@ -167,7 +233,7 @@ export function parseFlowchart(source) {
     return false;
   };
 
-  for (const { statement, lineNumber, column } of flowchartStatements(lines)) {
+  for (const { statement, lineNumber, column } of flowchartStatements(lines, firstGraphLine)) {
     if (statement.startsWith('%%{')) {
       return reject(lineNumber, column, 'Directives are unsupported.', 'ASRAI_UNSUPPORTED');
     }
@@ -240,6 +306,7 @@ export function parseFlowchart(source) {
   }
   return {
     status: 'ok',
+    palette,
     model: {
       type: 'flowchart',
       direction,
@@ -250,8 +317,15 @@ export function parseFlowchart(source) {
   };
 }
 
+export function parseFlowchart(source) {
+  const result = parseFlowchartDocument(source);
+  if (!result.model) return result;
+
+  return { status: result.status, model: result.model };
+}
+
 export function validateFlowchart(source) {
-  const result = parseFlowchart(source);
+  const result = parseFlowchartDocument(source);
   if (!result.model) return result;
 
   return { status: 'ok', accepted: true, diagramType: 'flowchart', diagnostics: [] };
