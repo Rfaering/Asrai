@@ -1,4 +1,4 @@
-import { parseFlowchart, validateFlowchart } from './flowchart.mjs';
+import { parseFlowchart, parseFlowchartDocument, validateFlowchart } from './flowchart.mjs';
 import { layoutFlowchart } from './layout.mjs';
 import { renderFlowchart } from './render.mjs';
 
@@ -18,11 +18,11 @@ export async function execute(request) {
         const name = operation === 'layout' ? 'Layout' : 'Render';
         throw new TypeError(`${name} source must be a string`);
       }
-      const parsed = parseFlowchart(source);
+      const parsed = parseFlowchartDocument(source);
       if (!parsed.model) return parsed;
       const scene = layoutFlowchart(parsed.model);
       if (operation === 'layout') return { status: 'ok', scene };
-      return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene) };
+      return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette) };
     }
   }
   return { status: 'unimplemented', code: 'ASRAI_NOT_IMPLEMENTED' };

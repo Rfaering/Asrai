@@ -1,4 +1,8 @@
-const edgeColor = '#475569';
+const defaultPalette = {
+  primaryColor: '#eff6ff',
+  primaryBorderColor: '#31577d',
+  lineColor: '#475569',
+};
 const arrowId = 'asrai-arrow';
 const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\r': '&#13;' };
 
@@ -14,10 +18,10 @@ function labelSize(label, width, preferred) {
   return Math.min(preferred, width / Math.max(1, label.length));
 }
 
-function renderNode({ id, label, shape }, { x, y, width, height }) {
+function renderNode({ id, label, shape }, { x, y, width, height }, palette) {
   const centerX = x + width / 2;
   const centerY = y + height / 2;
-  const presentation = 'data-node-shape="true" fill="#eff6ff" stroke="#31577d" stroke-width="1.5"';
+  const presentation = `data-node-shape="true" fill="${palette.primaryColor}" stroke="${palette.primaryBorderColor}" stroke-width="1.5"`;
   let outline;
   if (shape === 'diamond') {
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
@@ -26,8 +30,9 @@ function renderNode({ id, label, shape }, { x, y, width, height }) {
     outline = `<rect ${presentation} x="${x}" y="${y}" width="${width}" height="${height}"${rounding}/>`;
   }
   const fontSize = labelSize(label, shape === 'diamond' ? width / 2 : width - 16, 14);
+  const textColor = palette.primaryTextColor ? ` fill="${palette.primaryTextColor}"` : '';
   const text = label
-    ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"`)
+    ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${textColor}`)
     : '';
   return `<g data-node-id="${id}">${outline}${text}</g>`;
 }
@@ -50,26 +55,27 @@ function renderEdgeLabel(label, endpoints, points, canvasWidth) {
   return renderLabel(label, `${endpoints} x="${x + (right ? 6 : -6)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="central" font-size="${fontSize}"`);
 }
 
-function renderEdge({ source, target, points }, { label, directed }, canvasWidth) {
+function renderEdge({ source, target, points }, { label, directed }, canvasWidth, lineColor) {
   const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
   const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
   const marker = directed ? ` marker-end="url(#${arrowId})"` : '';
   const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
-  return `<path ${endpoints} d="${path}" fill="none" stroke="${edgeColor}" stroke-width="1.5" stroke-linejoin="round"${marker}/>${text}`;
+  return `<path ${endpoints} d="${path}" fill="none" stroke="${lineColor}" stroke-width="1.5" stroke-linejoin="round"${marker}/>${text}`;
 }
 
-export function renderFlowchart(model, scene) {
+export function renderFlowchart(model, scene, overrides) {
   const { width, height } = scene;
+  const palette = { ...defaultPalette, ...overrides };
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
-  const edges = scene.edges.map((edge, index) => renderEdge(edge, model.edges[index], width));
-  const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index]));
+  const edges = scene.edges.map((edge, index) => renderEdge(edge, model.edges[index], width, palette.lineColor));
+  const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index], palette));
   const subgraphs = (model.subgraphs ?? []).map(({ id, label }, index) => {
     const { x, y, width, height } = scene.subgraphs[index];
     const text = renderLabel(label, `x="${x + 16}" y="${y + 22}" font-size="${labelSize(label, width - 32, 14)}"`);
     return `<g data-subgraph-id="${id}"><rect data-subgraph-shape="true" x="${x}" y="${y}" width="${width}" height="${height}" fill="none" stroke="#64748b" stroke-width="1.5"/>${text}</g>`;
   });
   const marker = model.edges.some(({ directed }) => directed)
-    ? `<defs><marker id="${arrowId}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${edgeColor}"/></marker></defs>`
+    ? `<defs><marker id="${arrowId}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${palette.lineColor}"/></marker></defs>`
     : '';
 
   return [
