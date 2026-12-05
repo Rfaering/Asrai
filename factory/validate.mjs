@@ -1,6 +1,6 @@
 import { operationFor } from '../evaluation/lib/operations.mjs';
 
-export function validateBacklog(document,fixtures,accepted) {
+export function validateBacklog(document,fixtures,accepted,frameCases=[]) {
   const errors=[];
   if(document.schemaVersion!==1 || !Array.isArray(document.capabilities))return ['invalid capability document'];
   const caps=document.capabilities,byId=new Map(caps.map(c=>[c.id,c]));
@@ -19,8 +19,9 @@ export function validateBacklog(document,fixtures,accepted) {
     if(c.specification==='specified' && !c.acceptanceCriteria?.length)errors.push(`${c.id} has no executable acceptance`);
     if(c.specification==='deferred' && c.acceptanceCriteria?.length)errors.push(`${c.id} is deferred with acceptance criteria`);
     for(const dep of c.dependencies??[])if(!byId.has(dep)||dep===c.id)errors.push(`${c.id} invalid dependency ${dep}`);
-    for(const id of c.referenceBehaviour?.fixtures??[])if(!fixtures.some(f=>f.id===id))errors.push(`${c.id} unknown fixture ${id}`);
+    for(const id of c.referenceBehaviour?.fixtures??[])if(!fixtures.some(f=>f.id===id)&&!frameCases.some(f=>f.id===id&&f.capability===c.id))errors.push(`${c.id} unknown fixture ${id}`);
     const expected=fixtures.flatMap(f=>f.checks.filter(k=>k.capability===c.id).map(k=>`${f.id}:${k.operation}`));
+    if(c.specification==='specified')expected.push(...frameCases.filter(f=>f.capability===c.id).map(f=>`${f.id}:renderFrame`));
     for(const criterion of expected)if(!c.acceptanceCriteria?.includes(criterion))errors.push(`${c.id} missing criterion ${criterion}`);
     for(const criterion of c.acceptanceCriteria??[])if(!expected.includes(criterion) && !['generated:statement-permutations','generated:alpha-renaming','generated:whitespace-invariance'].includes(criterion))errors.push(`${c.id} unknown criterion ${criterion}`);
     if(acceptedIds.has(c.id) && c.dependencies?.some(d=>!acceptedIds.has(d)))errors.push(`${c.id} accepted before its dependencies`);
@@ -33,6 +34,10 @@ export function validateBacklog(document,fixtures,accepted) {
     if(ids.has(f.id))errors.push('duplicate fixture id');ids.add(f.id);
     if(typeof f.source!=='string'||typeof f.oracle?.accepted!=='boolean'||!Array.isArray(f.checks))errors.push(`invalid fixture ${f.id}`);
     for(const check of f.checks??[])if(byId.get(check.capability)?.specification!=='specified'||!operationFor(check.operation)||!check.expected)errors.push(`invalid fixture check ${f.id}`);
+  }
+  for(const f of frameCases) {
+    if(ids.has(f.id))errors.push(`duplicate fixture id ${f.id}`);ids.add(f.id);
+    if(!byId.get(f.capability)?.referenceBehaviour?.fixtures?.includes(f.id))errors.push(`unregistered frame fixture ${f.id}`);
   }
   return errors;
 }

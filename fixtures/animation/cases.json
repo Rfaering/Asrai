@@ -61,7 +61,8 @@
           "review"
         ]
       }
-    ]
+    ],
+    "capability": "FC016"
   },
   {
     "id": "independent-node-activation",
@@ -120,6 +121,380 @@
           "merged"
         ]
       }
+    ],
+    "capability": "FC016"
+  },
+  {
+    "id": "storyboard-node-states",
+    "capability": "FC016",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  at 0ms activate issue\n  at 1000ms complete issue\n  at 2000ms activate review\n  at 3000ms complete review\n  at 3000ms complete merged\n}",
+    "baselineSource": "flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "issue",
+          "label": "Issue",
+          "shape": "rect"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rect"
+        },
+        {
+          "id": "merged",
+          "label": "Merged",
+          "shape": "rect"
+        }
+      ],
+      "edges": [
+        {
+          "source": "issue",
+          "target": "review",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "merged",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {
+        "timestampMs": 0,
+        "activeNodes": [
+          "issue"
+        ]
+      },
+      {
+        "timestampMs": 999,
+        "activeNodes": [
+          "issue"
+        ]
+      },
+      {
+        "timestampMs": 1000,
+        "activeNodes": [],
+        "completedNodes": [
+          "issue"
+        ]
+      },
+      {
+        "timestampMs": 1999,
+        "activeNodes": [],
+        "completedNodes": [
+          "issue"
+        ]
+      },
+      {
+        "timestampMs": 2000,
+        "activeNodes": [
+          "review"
+        ],
+        "completedNodes": [
+          "issue"
+        ]
+      },
+      {
+        "timestampMs": 3000,
+        "activeNodes": [],
+        "completedNodes": [
+          "issue",
+          "review",
+          "merged"
+        ]
+      },
+      {
+        "timestampMs": 3500,
+        "activeNodes": [],
+        "completedNodes": [
+          "issue",
+          "review",
+          "merged"
+        ]
+      }
     ]
+  },
+  {
+    "id": "source-order-node-state",
+    "capability": "FC016",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  at 200ms activate review\n  at 100ms activate review\n  at 100ms complete review\n}",
+    "baselineSource": "flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "issue",
+          "label": "Issue",
+          "shape": "rect"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rect"
+        },
+        {
+          "id": "merged",
+          "label": "Merged",
+          "shape": "rect"
+        }
+      ],
+      "edges": [
+        {
+          "source": "issue",
+          "target": "review",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "merged",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {
+        "timestampMs": 99,
+        "activeNodes": []
+      },
+      {
+        "timestampMs": 100,
+        "activeNodes": [],
+        "completedNodes": [
+          "review"
+        ]
+      },
+      {
+        "timestampMs": 199,
+        "activeNodes": [],
+        "completedNodes": [
+          "review"
+        ]
+      },
+      {
+        "timestampMs": 200,
+        "activeNodes": [
+          "review"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "issue-review-marker",
+    "capability": "FC017",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  move issue -> review from 500ms to 1500ms\n}",
+    "baselineSource": "flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "issue",
+          "label": "Issue",
+          "shape": "rect"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rect"
+        },
+        {
+          "id": "merged",
+          "label": "Merged",
+          "shape": "rect"
+        }
+      ],
+      "edges": [
+        {
+          "source": "issue",
+          "target": "review",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "merged",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {
+        "timestampMs": 0,
+        "activeNodes": []
+      },
+      {
+        "timestampMs": 499,
+        "activeNodes": []
+      },
+      {
+        "timestampMs": 500,
+        "activeNodes": [],
+        "marker": {
+          "source": "issue",
+          "target": "review",
+          "progress": 0
+        }
+      },
+      {
+        "timestampMs": 1000,
+        "activeNodes": [],
+        "marker": {
+          "source": "issue",
+          "target": "review",
+          "progress": 0.5
+        }
+      },
+      {
+        "timestampMs": 1499,
+        "activeNodes": [],
+        "marker": {
+          "source": "issue",
+          "target": "review",
+          "progress": 0.999
+        }
+      },
+      {
+        "timestampMs": 1500,
+        "activeNodes": []
+      },
+      {
+        "timestampMs": 2000,
+        "activeNodes": []
+      }
+    ]
+  },
+  {
+    "id": "authored-storyboard",
+    "capability": "FC018",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  at 0ms activate issue\n  at 1000ms complete issue\n  move issue -> review from 500ms to 1500ms\n  at 2000ms activate review\n  at 3000ms complete review\n  at 3000ms complete merged\n}",
+    "baselineSource": "flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "issue",
+          "label": "Issue",
+          "shape": "rect"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rect"
+        },
+        {
+          "id": "merged",
+          "label": "Merged",
+          "shape": "rect"
+        }
+      ],
+      "edges": [
+        {
+          "source": "issue",
+          "target": "review",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "merged",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {
+        "timestampMs": 0,
+        "activeNodes": [
+          "issue"
+        ]
+      },
+      {
+        "timestampMs": 1000,
+        "activeNodes": [],
+        "completedNodes": [
+          "issue"
+        ],
+        "marker": {
+          "source": "issue",
+          "target": "review",
+          "progress": 0.5
+        }
+      },
+      {
+        "timestampMs": 2000,
+        "activeNodes": [
+          "review"
+        ],
+        "completedNodes": [
+          "issue"
+        ]
+      },
+      {
+        "timestampMs": 3000,
+        "activeNodes": [],
+        "completedNodes": [
+          "issue",
+          "review",
+          "merged"
+        ]
+      },
+      {
+        "timestampMs": 1000,
+        "activeNodes": [],
+        "completedNodes": [
+          "issue"
+        ],
+        "marker": {
+          "source": "issue",
+          "target": "review",
+          "progress": 0.5
+        }
+      }
+    ]
+  },
+  {
+    "id": "storyboard-unknown-node",
+    "capability": "FC018",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  at 2000ms activate missing\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 5,
+      "column": 22
+    }
+  },
+  {
+    "id": "storyboard-ambiguous-edge",
+    "capability": "FC018",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n  issue --> review\n\nanimation {\n  move issue -> review from 500ms to 1500ms\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 6,
+      "column": 8
+    }
+  },
+  {
+    "id": "storyboard-missing-edge",
+    "capability": "FC018",
+    "source": "animated-flowchart LR\n  issue[Issue] --> review[Review] --> merged[Merged]\n\nanimation {\n  move merged -> issue from 500ms to 1500ms\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 5,
+      "column": 8
+    }
   }
 ]

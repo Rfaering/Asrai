@@ -42,13 +42,12 @@ export async function evaluate({ candidate = root, capability, suite, output = '
       const phases = await engine.runCase({ ...fixture, checks }, policy);
       results.push(...Object.values(phases).flatMap((phase) => phase.checks));
     }
-    if (suite === 'animation') {
-      for (const fixture of await readFrameCases()) {
-        const { caseId, samples } = await engine.runFrameCase(fixture, policy);
-        results.push(...samples.map(({ timestampMs, activeNodes, outcome, failures }) => ({
-          caseId, operation: 'renderFrame', timestampMs, activeNodes, outcome, failures,
-        })));
-      }
+    for (const fixture of await readFrameCases()) {
+      if (suite !== 'animation' && !ids.has(fixture.capability)) continue;
+      const { caseId, samples } = await engine.runFrameCase(fixture, policy);
+      results.push(...samples.map(({ result, ...sample }) => ({
+        caseId, capability: fixture.capability, operation: 'renderFrame', ...sample,
+      })));
     }
   } finally {
     await engine.close();
