@@ -59,6 +59,28 @@ test('shared engine accepts measured SVG and rejects false SVG independently of 
     assert.ok(result.checks.every(({outcome})=>outcome==='pass'),JSON.stringify(result.checks));
   }
 
+  const themeInput = fixtures.find(({ id }) => id === 'theme-full');
+  const paletteCase = {
+    ...themeInput,
+    checks: [{
+      capability: 'FC015',
+      operation: 'render',
+      expected: { ...fixture.checks[0].expected, palette: { nodeText: '#143D37' }, baselineSource: fixture.source },
+    }],
+  };
+  const recolored = svg.replaceAll('fill="white"', 'fill="#143d37"');
+  const paletteResult = async (coloredSvg, coloredScene = scene) => {
+    await mock(svg, { [themeInput.id]: { render: { status: 'ok', scene: coloredScene, svg: coloredSvg } } });
+    const report = await engine.runPhase(paletteCase, 'render', policy);
+    return report.checks[0];
+  };
+  const palettePass = await paletteResult(recolored);
+  assert.equal(palettePass.outcome, 'pass', JSON.stringify(palettePass.failures));
+  const resized = await paletteResult(recolored.replaceAll('240', '260'), { ...scene, width: 260 });
+  assert.deepEqual(resized.failures, ['palette changed geometry']);
+  const retitled = await paletteResult(recolored.replace('Test-only evaluator mock', 'Different accessible title'));
+  assert.deepEqual(retitled.failures, ['palette changed accessible text']);
+
   const subgraphFixture = fixtures.find(({ id }) => id === 'subgraph-semicolon');
   const groupScene = {
     width: 240, height: 100,

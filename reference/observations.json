@@ -7,9 +7,9 @@
   "platform": "win32",
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
-  "fixturesSha256": "b7e516224bdffaae71f56a332dbade3ba4930e4b6be93cff77927f2a42d57663",
-  "adapterSha256": "fe4e9b470cfd0c69b0c9e3d219df81d4f7016235e86cf3373358833a59e6f787",
-  "cliSha256": "47a06f5cfba5e0ee3219570250f9b08cdc24b3896c5101c6ccf0c4d60139b034",
+  "fixturesSha256": "091a9942a52da0f721e7e45464ecaf3a035b0d888bb05162123a535aab63c30b",
+  "adapterSha256": "a69b49aabb96f073c4a787320fc910d20ceb72e15822b4bb18ef6839277ea6be",
+  "cliSha256": "0ba21eb94c3a6bf184f91e19598668a0a989fd7c9ce388a3cbf1ce5c42e0c754",
   "failures": 0,
   "observations": [
     {
@@ -996,6 +996,596 @@
           }
         ]
       },
+      "failures": []
+    },
+    {
+      "id": "theme-defaults",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 542.8515625 133",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "palette": {
+          "nodeFill": [
+            "rgb(236, 236, 255)",
+            "rgb(236, 236, 255)",
+            "rgb(236, 236, 255)"
+          ],
+          "nodeBorder": [
+            "rgb(147, 112, 219)",
+            "rgb(147, 112, 219)",
+            "rgb(147, 112, 219)"
+          ],
+          "nodeText": [
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)"
+          ],
+          "connector": [
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)"
+          ],
+          "arrowhead": [
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)"
+          ],
+          "edgeText": [
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)"
+          ],
+          "groupBorder": [
+            "rgb(170, 170, 51)"
+          ],
+          "groupText": [
+            "rgb(51, 51, 51)"
+          ]
+        },
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "780e4e0841171ff4bdf7b4fe8b03a52454e31a9c490ee8b78a3a0a435ab91203",
+      "failures": []
+    },
+    {
+      "id": "theme-full",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 542.8515625 133",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "palette": {
+          "nodeFill": [
+            "rgb(232, 244, 241)",
+            "rgb(232, 244, 241)",
+            "rgb(232, 244, 241)"
+          ],
+          "nodeBorder": [
+            "rgb(36, 106, 96)",
+            "rgb(36, 106, 96)",
+            "rgb(36, 106, 96)"
+          ],
+          "nodeText": [
+            "rgb(20, 61, 55)",
+            "rgb(20, 61, 55)",
+            "rgb(20, 61, 55)"
+          ],
+          "connector": [
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)"
+          ],
+          "arrowhead": [
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)"
+          ],
+          "edgeText": [
+            "rgb(20, 61, 55)",
+            "rgb(20, 61, 55)"
+          ],
+          "groupBorder": [
+            "rgb(225, 225, 225)"
+          ],
+          "groupText": [
+            "rgb(3, 6, 5)"
+          ]
+        },
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "48430a2d6c0e07047e0dd0587918fb91785e5ebc2d5abc1862af78ca510ffd15",
+      "failures": []
+    },
+    {
+      "id": "theme-partial",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 542.8515625 133",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "palette": {
+          "nodeFill": [
+            "rgb(255, 244, 221)",
+            "rgb(255, 244, 221)",
+            "rgb(255, 244, 221)"
+          ],
+          "nodeBorder": [
+            "rgb(238, 222, 187)",
+            "rgb(238, 222, 187)",
+            "rgb(238, 222, 187)"
+          ],
+          "nodeText": [
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)"
+          ],
+          "connector": [
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)"
+          ],
+          "arrowhead": [
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)",
+            "rgb(84, 115, 110)"
+          ],
+          "edgeText": [
+            "rgb(51, 51, 51)",
+            "rgb(51, 51, 51)"
+          ],
+          "groupBorder": [
+            "rgb(207, 219, 243)"
+          ],
+          "groupText": [
+            "rgb(9, 6, 0)"
+          ]
+        },
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "93d5395c49539d40de5955394394457c6f3d6bfd59e650129de1b00b963e4367",
+      "failures": []
+    },
+    {
+      "id": "theme-base-only",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 542.8515625 133",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "a6b12fe3ac18e320693e85680cc1c32167f606e522f999681946318f4842039b",
+      "failures": []
+    },
+    {
+      "id": "theme-invalid-color",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "theme-unknown-key",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "theme-unsupported-name",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "theme-missing-base",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "theme-duplicate-key",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "theme-unclosed",
+      "accepted": false,
       "failures": []
     }
   ]

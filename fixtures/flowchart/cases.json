@@ -1716,5 +1716,790 @@
       }
     ],
     "compatibilityNote": "FC014 requires unique subgraph IDs."
+  },
+  {
+    "id": "theme-defaults",
+    "title": "Default paints on the theme comparison flowchart",
+    "source": "flowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": true,
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "palette": {
+        "nodeFill": "#ECECFF",
+        "nodeBorder": "#9370DB",
+        "nodeText": "#333333",
+        "connector": "#333333",
+        "arrowhead": "#333333",
+        "edgeText": "#333333",
+        "groupBorder": "#AAAA33",
+        "groupText": "#333333"
+      }
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "render",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {
+                "id": "issue",
+                "label": "Issue",
+                "shape": "rect"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "shape": "rect"
+              },
+              {
+                "id": "merged",
+                "label": "Merged",
+                "shape": "rect"
+              }
+            ],
+            "edges": [
+              {
+                "source": "issue",
+                "target": "review",
+                "label": "Ready",
+                "directed": true
+              },
+              {
+                "source": "review",
+                "target": "merged",
+                "label": "",
+                "directed": false
+              }
+            ],
+            "subgraphs": [
+              {
+                "id": "Intake",
+                "label": "Intake",
+                "parentId": null,
+                "nodeIds": [
+                  "issue"
+                ]
+              }
+            ]
+          },
+          "palette": {
+            "nodeFill": "#EFF6FF",
+            "nodeBorder": "#31577D",
+            "nodeText": "#172B44",
+            "connector": "#475569",
+            "arrowhead": "#475569",
+            "edgeText": "#172B44",
+            "groupBorder": "#64748B",
+            "groupText": "#172B44"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-full",
+    "title": "Apply four diagram-wide colors without changing geometry",
+    "source": "---\nconfig:\n  theme: base\n  themeVariables:\n    primaryColor: \"#E8F4F1\"\n    primaryBorderColor: \"#246A60\"\n    primaryTextColor: \"#143D37\"\n    lineColor: \"#54736E\"\n---\nflowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": true,
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "palette": {
+        "nodeFill": "#E8F4F1",
+        "nodeBorder": "#246A60",
+        "nodeText": "#143D37",
+        "connector": "#54736E",
+        "arrowhead": "#54736E",
+        "edgeText": "#143D37",
+        "groupBorder": "#E1E1E1",
+        "groupText": "#030605"
+      }
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "validate",
+        "expected": {
+          "accepted": true
+        }
+      },
+      {
+        "capability": "FC015",
+        "operation": "parse",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {
+                "id": "issue",
+                "label": "Issue",
+                "shape": "rect"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "shape": "rect"
+              },
+              {
+                "id": "merged",
+                "label": "Merged",
+                "shape": "rect"
+              }
+            ],
+            "edges": [
+              {
+                "source": "issue",
+                "target": "review",
+                "label": "Ready",
+                "directed": true
+              },
+              {
+                "source": "review",
+                "target": "merged",
+                "label": "",
+                "directed": false
+              }
+            ],
+            "subgraphs": [
+              {
+                "id": "Intake",
+                "label": "Intake",
+                "parentId": null,
+                "nodeIds": [
+                  "issue"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "capability": "FC015",
+        "operation": "layout",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {
+                "id": "issue",
+                "label": "Issue",
+                "shape": "rect"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "shape": "rect"
+              },
+              {
+                "id": "merged",
+                "label": "Merged",
+                "shape": "rect"
+              }
+            ],
+            "edges": [
+              {
+                "source": "issue",
+                "target": "review",
+                "label": "Ready",
+                "directed": true
+              },
+              {
+                "source": "review",
+                "target": "merged",
+                "label": "",
+                "directed": false
+              }
+            ],
+            "subgraphs": [
+              {
+                "id": "Intake",
+                "label": "Intake",
+                "parentId": null,
+                "nodeIds": [
+                  "issue"
+                ]
+              }
+            ]
+          },
+          "baselineSource": "flowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]"
+        }
+      },
+      {
+        "capability": "FC015",
+        "operation": "render",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {
+                "id": "issue",
+                "label": "Issue",
+                "shape": "rect"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "shape": "rect"
+              },
+              {
+                "id": "merged",
+                "label": "Merged",
+                "shape": "rect"
+              }
+            ],
+            "edges": [
+              {
+                "source": "issue",
+                "target": "review",
+                "label": "Ready",
+                "directed": true
+              },
+              {
+                "source": "review",
+                "target": "merged",
+                "label": "",
+                "directed": false
+              }
+            ],
+            "subgraphs": [
+              {
+                "id": "Intake",
+                "label": "Intake",
+                "parentId": null,
+                "nodeIds": [
+                  "issue"
+                ]
+              }
+            ]
+          },
+          "palette": {
+            "nodeFill": "#E8F4F1",
+            "nodeBorder": "#246A60",
+            "nodeText": "#143D37",
+            "connector": "#54736E",
+            "arrowhead": "#54736E",
+            "edgeText": "#172B44",
+            "groupBorder": "#64748B",
+            "groupText": "#172B44"
+          },
+          "baselineSource": "flowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]"
+        }
+      },
+      {
+        "capability": "FC015",
+        "operation": "determinism",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {
+                "id": "issue",
+                "label": "Issue",
+                "shape": "rect"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "shape": "rect"
+              },
+              {
+                "id": "merged",
+                "label": "Merged",
+                "shape": "rect"
+              }
+            ],
+            "edges": [
+              {
+                "source": "issue",
+                "target": "review",
+                "label": "Ready",
+                "directed": true
+              },
+              {
+                "source": "review",
+                "target": "merged",
+                "label": "",
+                "directed": false
+              }
+            ],
+            "subgraphs": [
+              {
+                "id": "Intake",
+                "label": "Intake",
+                "parentId": null,
+                "nodeIds": [
+                  "issue"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-partial",
+    "title": "Keep omitted colors at the Asrai defaults",
+    "source": "---\r\nconfig:\r\n  themeVariables:\r\n    lineColor: '#54736e'\r\n  theme: base\r\n---\r\nflowchart LR\r\nsubgraph Intake [Intake]\r\n  issue[Issue]\r\nend\r\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": true,
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      },
+      "palette": {
+        "nodeFill": "#FFF4DD",
+        "nodeBorder": "#EEDEBB",
+        "nodeText": "#333333",
+        "connector": "#54736E",
+        "arrowhead": "#54736E",
+        "edgeText": "#333333",
+        "groupBorder": "#CFDBF3",
+        "groupText": "#090600"
+      }
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "validate",
+        "expected": {
+          "accepted": true
+        }
+      },
+      {
+        "capability": "FC015",
+        "operation": "render",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {
+                "id": "issue",
+                "label": "Issue",
+                "shape": "rect"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "shape": "rect"
+              },
+              {
+                "id": "merged",
+                "label": "Merged",
+                "shape": "rect"
+              }
+            ],
+            "edges": [
+              {
+                "source": "issue",
+                "target": "review",
+                "label": "Ready",
+                "directed": true
+              },
+              {
+                "source": "review",
+                "target": "merged",
+                "label": "",
+                "directed": false
+              }
+            ],
+            "subgraphs": [
+              {
+                "id": "Intake",
+                "label": "Intake",
+                "parentId": null,
+                "nodeIds": [
+                  "issue"
+                ]
+              }
+            ]
+          },
+          "palette": {
+            "nodeFill": "#EFF6FF",
+            "nodeBorder": "#31577D",
+            "nodeText": "#172B44",
+            "connector": "#54736E",
+            "arrowhead": "#54736E",
+            "edgeText": "#172B44",
+            "groupBorder": "#64748B",
+            "groupText": "#172B44"
+          },
+          "baselineSource": "flowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]"
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-base-only",
+    "title": "An explicit base theme with no overrides uses Asrai defaults",
+    "source": "---\nconfig:\n  theme: base\n---\nflowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": true,
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "shape": "rect"
+          },
+          {
+            "id": "review",
+            "label": "Review",
+            "shape": "rect"
+          },
+          {
+            "id": "merged",
+            "label": "Merged",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "issue",
+            "target": "review",
+            "label": "Ready",
+            "directed": true
+          },
+          {
+            "source": "review",
+            "target": "merged",
+            "label": "",
+            "directed": false
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Intake",
+            "label": "Intake",
+            "parentId": null,
+            "nodeIds": [
+              "issue"
+            ]
+          }
+        ]
+      }
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "render",
+        "expected": {
+          "model": {
+            "type": "flowchart",
+            "direction": "LR",
+            "nodes": [
+              {
+                "id": "issue",
+                "label": "Issue",
+                "shape": "rect"
+              },
+              {
+                "id": "review",
+                "label": "Review",
+                "shape": "rect"
+              },
+              {
+                "id": "merged",
+                "label": "Merged",
+                "shape": "rect"
+              }
+            ],
+            "edges": [
+              {
+                "source": "issue",
+                "target": "review",
+                "label": "Ready",
+                "directed": true
+              },
+              {
+                "source": "review",
+                "target": "merged",
+                "label": "",
+                "directed": false
+              }
+            ],
+            "subgraphs": [
+              {
+                "id": "Intake",
+                "label": "Intake",
+                "parentId": null,
+                "nodeIds": [
+                  "issue"
+                ]
+              }
+            ]
+          },
+          "palette": {
+            "nodeFill": "#EFF6FF",
+            "nodeBorder": "#31577D",
+            "nodeText": "#172B44",
+            "connector": "#475569",
+            "arrowhead": "#475569",
+            "edgeText": "#172B44",
+            "groupBorder": "#64748B",
+            "groupText": "#172B44"
+          },
+          "baselineSource": "flowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]"
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-invalid-color",
+    "title": "Reject a shorthand hex color",
+    "source": "---\nconfig:\n  theme: base\n  themeVariables:\n    lineColor: \"#abc\"\n---\nflowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_SYNTAX",
+          "diagnosticLine": 5,
+          "diagnosticColumn": 16
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-unknown-key",
+    "title": "Identify an unrecognized palette key",
+    "source": "---\nconfig:\n  theme: base\n  themeVariables:\n    primaryColour: \"#E8F4F1\"\n---\nflowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_UNSUPPORTED",
+          "diagnosticLine": 5,
+          "diagnosticColumn": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-unsupported-name",
+    "title": "Identify an unsupported theme name",
+    "source": "---\nconfig:\n  theme: dark\n---\nflowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_UNSUPPORTED",
+          "diagnosticLine": 3,
+          "diagnosticColumn": 10
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-missing-base",
+    "title": "Require explicit per-diagram selection of the base theme",
+    "source": "---\nconfig:\n  themeVariables:\n    lineColor: \"#54736E\"\n---\nflowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": true
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_SYNTAX",
+          "diagnosticLine": 2,
+          "diagnosticColumn": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-duplicate-key",
+    "title": "Reject duplicate palette keys",
+    "source": "---\nconfig:\n  theme: base\n  themeVariables:\n    lineColor: \"#54736E\"\n    lineColor: \"#246A60\"\n---\nflowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": false
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_SYNTAX",
+          "diagnosticLine": 6,
+          "diagnosticColumn": 5
+        }
+      }
+    ]
+  },
+  {
+    "id": "theme-unclosed",
+    "title": "Identify frontmatter missing its closing delimiter",
+    "source": "---\nconfig:\n  theme: base\nflowchart LR\nsubgraph Intake [Intake]\n  issue[Issue]\nend\nissue -->|Ready| review[Review] --- merged[Merged]",
+    "oracle": {
+      "accepted": false
+    },
+    "checks": [
+      {
+        "capability": "FC015",
+        "operation": "validate",
+        "expected": {
+          "accepted": false,
+          "diagnosticCode": "ASRAI_SYNTAX",
+          "diagnosticLine": 1,
+          "diagnosticColumn": 1
+        }
+      }
+    ]
   }
 ]

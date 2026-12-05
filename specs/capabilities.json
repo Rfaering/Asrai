@@ -359,17 +359,44 @@
       "id": "FC015",
       "priority": 15,
       "milestone": "later",
-      "description": "Discover and specify a small style/theme configuration",
+      "description": "Apply a per-diagram palette to static flowchart nodes and connectors",
       "referenceBehaviour": {
         "version": "11.17.2",
-        "source": "docs/reference-discovery.md",
-        "fixtures": []
+        "source": "docs/discoveries/fc015-flowchart-palette.md",
+        "fixtures": [
+          "theme-defaults",
+          "theme-full",
+          "theme-partial",
+          "theme-base-only",
+          "theme-invalid-color",
+          "theme-unknown-key",
+          "theme-unsupported-name",
+          "theme-missing-base",
+          "theme-duplicate-key",
+          "theme-unclosed"
+        ]
       },
       "dependencies": [
         "FC013"
       ],
-      "acceptanceCriteria": [],
-      "specification": "deferred"
+      "acceptanceCriteria": [
+        "theme-defaults:render",
+        "theme-full:validate",
+        "theme-full:parse",
+        "theme-full:layout",
+        "theme-full:render",
+        "theme-full:determinism",
+        "theme-partial:validate",
+        "theme-partial:render",
+        "theme-base-only:render",
+        "theme-invalid-color:validate",
+        "theme-unknown-key:validate",
+        "theme-unsupported-name:validate",
+        "theme-missing-base:validate",
+        "theme-duplicate-key:validate",
+        "theme-unclosed:validate"
+      ],
+      "specification": "specified"
     }
   ]
 }

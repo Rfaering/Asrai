@@ -30,9 +30,10 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
   assert.ok(validateBacklog(original, fixtures, [...testAccepted, 'FC007']).length);
   const backlog={ capabilities:original.capabilities, accepted:new Set(testAccepted) };
   assert.equal(nextCapability(backlog).id, 'FC006');
-  for (const [id, stage] of [['FC005','accepted'],['FC006','ready'],['FC007','blocked'],['FC015','deferred']]) {
+  for (const [id, stage] of [['FC005','accepted'],['FC006','ready'],['FC007','blocked']]) {
     assert.equal(capabilityStage(backlog.capabilities.find((c)=>c.id===id),backlog.accepted),stage);
   }
+  assert.equal(capabilityStage({ id: 'FC999', specification: 'deferred', dependencies: [] }, backlog.accepted), 'deferred');
 });
 test('capability selection includes dependencies and all accepted regressions',()=>{
   const caps=[
