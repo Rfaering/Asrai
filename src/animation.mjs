@@ -5,6 +5,7 @@ const animatedHeader = /^([ \t]*)animated-(flowchart[ \t]+[A-Z]+[ \t]*)$/;
 const animationStart = /^[ \t]*animation[ \t]+\{[ \t]*$/;
 const animationEnd = /^[ \t]*\}[ \t]*$/;
 const eventLine = /^[ \t]*at[ \t]+([0-9]+)ms[ \t]+(activate|complete)[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*$/d;
+const moveLine = /^[ \t]*move[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+->[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+from[ \t]+([0-9]+)ms[ \t]+to[ \t]+([0-9]+)ms[ \t]*$/d;
 
 export function parseAnimationDocument(source) {
   const lines = source.split(/\r?\n/);
@@ -25,18 +26,44 @@ export function parseAnimationDocument(source) {
 
   const nodeIds = new Set(parsed.model.nodes.map(({ id }) => id));
   const events = [];
+  let movement;
   for (let index = start + 1; index < lines.length; index++) {
     const line = lines[index];
     if (blankLine.test(line)) continue;
     if (animationEnd.test(line)) {
-      if (!events.length) return reject(index + 1, column(index), 'Expected a timed node event.');
+      if (!events.length && !movement) return reject(index + 1, column(index), 'Expected an animation statement.');
       const trailing = lines.findIndex((entry, after) => after > index && !blankLine.test(entry));
       if (trailing !== -1) return reject(trailing + 1, column(trailing), 'Unexpected content after the animation block.');
-      return { ...parsed, events };
+      return { ...parsed, events, movement };
+    }
+
+    const move = moveLine.exec(line);
+    if (move) {
+      if (movement) return reject(index + 1, column(index), 'Only one marker movement is supported.', 'ASRAI_UNSUPPORTED');
+      const [, from, to, startTime, endTime] = move;
+      const startMs = Number(startTime);
+      const endMs = Number(endTime);
+      if (!Number.isSafeInteger(startMs)) {
+        return reject(index + 1, move.indices[3][0] + 1, 'Milliseconds must be a nonnegative safe integer.');
+      }
+      if (!Number.isSafeInteger(endMs)) {
+        return reject(index + 1, move.indices[4][0] + 1, 'Milliseconds must be a nonnegative safe integer.');
+      }
+      if (endMs <= startMs) {
+        return reject(index + 1, move.indices[4][0] + 1, 'The end time must follow the start time.');
+      }
+      const selectorColumn = move.indices[1][0] + 1;
+      const matchesEdge = ({ source, target, directed }) => directed && source === from && target === to;
+      const edgeIndex = parsed.model.edges.findIndex(matchesEdge);
+      if (edgeIndex === -1 || edgeIndex !== parsed.model.edges.findLastIndex(matchesEdge)) {
+        return reject(index + 1, selectorColumn, 'A marker movement must select one directed edge.');
+      }
+      movement = { edgeIndex, startMs, endMs, line: index + 1, column: selectorColumn };
+      continue;
     }
 
     const event = eventLine.exec(line);
-    if (!event) return reject(index + 1, column(index), 'Expected at <time>ms followed by activate or complete and a node ID.');
+    if (!event) return reject(index + 1, column(index), 'Expected a timed node event or a marker movement.');
     const [, time, action, id] = event;
     const timeMs = Number(time);
     if (!Number.isSafeInteger(timeMs)) {
@@ -58,4 +85,16 @@ export function sampleNodeStates(events, timestampMs) {
     }
   }
   return new Map(Array.from(latest, ([id, { state }]) => [id, state]));
+}
+
+export function sampleEdgeMarker({ startMs, endMs }, { source, target, points }, timestampMs) {
+  if (timestampMs < startMs || timestampMs >= endMs) return;
+  const [start, end] = points;
+  const progress = (timestampMs - startMs) / (endMs - startMs);
+  return {
+    source,
+    target,
+    x: start.x + (end.x - start.x) * progress,
+    y: start.y + (end.y - start.y) * progress,
+  };
 }

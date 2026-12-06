@@ -72,7 +72,7 @@ function renderEdge({ source, target, points }, { label, directed }, canvasWidth
   return `<path ${endpoints} d="${path}" fill="none" stroke="${lineColor}" stroke-width="1.5" stroke-linejoin="round"${marker}/>${text}`;
 }
 
-export function renderFlowchart(model, scene, overrides, nodeStates) {
+export function renderFlowchart(model, scene, overrides, { nodeStates, edgeMarker } = {}) {
   const { width, height } = scene;
   const palette = { ...defaultPalette, ...overrides };
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
@@ -86,6 +86,9 @@ export function renderFlowchart(model, scene, overrides, nodeStates) {
   const marker = model.edges.some(({ directed }) => directed)
     ? `<defs><marker id="${arrowId}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${palette.lineColor}"/></marker></defs>`
     : '';
+  const movingMarker = edgeMarker
+    ? `<circle data-animation-marker="true" data-edge-source="${edgeMarker.source}" data-edge-target="${edgeMarker.target}" cx="${edgeMarker.x}" cy="${edgeMarker.y}" r="5" fill="#1d4ed8"/>`
+    : '';
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" role="img" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="sans-serif" fill="#172b44">`,
@@ -95,6 +98,7 @@ export function renderFlowchart(model, scene, overrides, nodeStates) {
     ...subgraphs,
     ...edges,
     ...nodes,
+    movingMarker,
     '</svg>',
   ].filter(Boolean).join('\n');
 }
