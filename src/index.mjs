@@ -1,3 +1,4 @@
+import { parseAnimationDocument, sampleNodeStates } from './animation.mjs';
 import { parseFlowchart, parseFlowchartDocument, validateFlowchart } from './flowchart.mjs';
 import { layoutFlowchart } from './layout.mjs';
 import { renderFlowchart } from './render.mjs';
@@ -12,6 +13,18 @@ export async function execute(request) {
     if (operation === 'parse') {
       if (typeof source !== 'string') throw new TypeError('Parse source must be a string');
       return parseFlowchart(source);
+    }
+    if (operation === 'renderFrame') {
+      const { timestampMs } = request;
+      if (typeof source !== 'string') throw new TypeError('Frame source must be a string');
+      if (!Number.isSafeInteger(timestampMs) || timestampMs < 0) {
+        throw new TypeError('Frame timestampMs must be a nonnegative safe integer');
+      }
+      const parsed = parseAnimationDocument(source);
+      if (!parsed.model) return parsed;
+      const scene = layoutFlowchart(parsed.model);
+      const nodeStates = sampleNodeStates(parsed.events, timestampMs);
+      return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette, nodeStates) };
     }
     if (operation === 'layout' || operation === 'render') {
       if (typeof source !== 'string') {
