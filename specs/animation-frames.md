@@ -45,4 +45,4 @@ node --test reference/tests/animation.test.mjs
 
 The browser-backed test uses controlled adapter responses to prove that the shared evaluator accepts the expected frames and detects incorrect ones. These frame cases are Asrai-authored. The pinned Mermaid oracle covers the separate static fixtures.
 
-The [shared storyboard specification](animation-storyboard.md) adds completion, marker movement, source diagnostics, and explorer playback. [Issue #40](https://github.com/Rfaering/Asrai/issues/40) tracks fixed-time inspection and evidence capture before the first product capability enters the queue.
+The [shared storyboard specification](animation-storyboard.md) adds completion, marker movement, source diagnostics, and explorer playback. The explorer provides fixed-time inspection and evidence capture for the first product capability. [Issue #40](https://github.com/Rfaering/Asrai/issues/40)

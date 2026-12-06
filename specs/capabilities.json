@@ -416,8 +416,13 @@
       "dependencies": [
         "FC012"
       ],
-      "acceptanceCriteria": [],
-      "specification": "deferred"
+      "acceptanceCriteria": [
+        "review-activation:renderFrame",
+        "independent-node-activation:renderFrame",
+        "storyboard-node-states:renderFrame",
+        "source-order-node-state:renderFrame"
+      ],
+      "specification": "specified"
     },
     {
       "id": "FC017",
@@ -434,8 +439,10 @@
       "dependencies": [
         "FC016"
       ],
-      "acceptanceCriteria": [],
-      "specification": "deferred"
+      "acceptanceCriteria": [
+        "issue-review-marker:renderFrame"
+      ],
+      "specification": "specified"
     },
     {
       "id": "FC018",
@@ -455,8 +462,13 @@
       "dependencies": [
         "FC017"
       ],
-      "acceptanceCriteria": [],
-      "specification": "deferred"
+      "acceptanceCriteria": [
+        "authored-storyboard:renderFrame",
+        "storyboard-unknown-node:renderFrame",
+        "storyboard-ambiguous-edge:renderFrame",
+        "storyboard-missing-edge:renderFrame"
+      ],
+      "specification": "specified"
     }
   ]
 }

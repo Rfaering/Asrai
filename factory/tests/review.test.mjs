@@ -69,3 +69,28 @@ test('explorer evidence groups checks by displayed case and phase and requires a
   }]);
   assert.throws(() => explorerEvidence({ ...report, summary: { failed: 1 } }), /passing report/);
 });
+
+test('animation evidence captures each fixed time once and requires passing regressions', () => {
+  const frame = (timestampMs) => ({ caseId: 'review-activation', operation: 'renderFrame', timestampMs, outcome: 'pass' });
+  const regression = { caseId: 'edge-label', capability: 'FC010', operation: 'render', outcome: 'pass' };
+  const report = {
+    requestedCapability: null, suite: 'animation', summary: { failed: 0 },
+    results: [regression, frame(2000), frame(1999), frame(2000)],
+  };
+  assert.deepEqual(explorerEvidence(report), [2000, 1999].map((time) => ({
+    caseId: `frame-review-activation-${time}ms`, phase: 'renderFrame',
+    path: `docs/reviews/animation/frame-review-activation-${time}ms-renderFrame.png`, operations: ['renderFrame'],
+  })));
+  assert.throws(() => explorerEvidence({ ...report, results: [{ ...regression, outcome: 'fail' }, frame(2000)] }), /passing report/);
+  for (const time of [undefined, -1, 2000.5, '2000']) {
+    assert.throws(() => explorerEvidence({ ...report, results: [frame(time)] }), /Invalid explorer case or phase/);
+  }
+  const feature = { requestedCapability: 'FC016', summary: { failed: 0 } };
+  const activation = { ...frame(2000), capability: 'FC016' };
+  assert.deepEqual(explorerEvidence({
+    ...feature, results: [regression, { ...frame(0), capability: 'FC017' }, activation, activation],
+  }), [{
+    caseId: 'frame-review-activation-2000ms', phase: 'renderFrame',
+    path: 'docs/reviews/FC016/frame-review-activation-2000ms-renderFrame.png', operations: ['renderFrame'],
+  }]);
+});

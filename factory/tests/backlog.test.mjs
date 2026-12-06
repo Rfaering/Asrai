@@ -13,6 +13,9 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
   const frames = await readFrameCases();
   assert.deepEqual(validateBacklog(original,fixtures,accepted,frames),[]);
   assert.deepEqual(validateBacklog(original,[...fixtures,{ id:'exploratory', source:'flowchart TB\nA', oracle:{accepted:true}, checks:[] }],accepted,frames),[]);
+  const frameInStaticFixture = structuredClone(fixtures);
+  frameInStaticFixture[0].checks[0].operation = 'renderFrame';
+  assert.ok(validateBacklog(original, frameInStaticFixture, accepted, frames).includes(`invalid fixture check ${fixtures[0].id}`));
   const changes = [
     b => b.capabilities[0].dependencies.push('FC013'),
     b => b.capabilities[0].referenceBehaviour.fixtures.push('missing'),
@@ -37,21 +40,20 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
   }
   assert.equal(capabilityStage({ id: 'FC999', specification: 'deferred', dependencies: [] }, backlog.accepted), 'deferred');
 });
-test('animation issues retain FC titles and become ready in dependency order after evidence is enabled', async () => {
+test('specified animation issues retain FC titles and become ready in accepted dependency order', async () => {
   const document = await json('specs/capabilities.json');
   const fixtures = await json('fixtures/flowchart/cases.json');
   const frames = await readFrameCases();
-  const accepted = new Set(document.capabilities.filter(({ milestone }) => milestone !== 'flowchart-animation-v1').map(({ id }) => id));
   const animation = document.capabilities.filter(({ milestone }) => milestone === 'flowchart-animation-v1');
+  const accepted = new Set((await json(acceptedPath)).filter((id) => !animation.some((capability) => capability.id === id)));
   const { issues } = await json('factory/github-issues.json');
   assert.deepEqual(animation.map(({ id }) => [id, issues[id]]), [['FC016', 38], ['FC017', 39], ['FC018', 43]]);
+  assert.deepEqual(animation.map(({ dependencies }) => dependencies), [['FC012'], ['FC016'], ['FC017']]);
   for (const capability of animation) {
-    assert.equal(capabilityStage(capability, accepted), 'deferred');
-    assert.throws(() => selectedIds({ capabilities: document.capabilities, accepted }, capability.id));
-    capability.specification = 'specified';
-    capability.acceptanceCriteria = frames.filter(({ capability: id }) => id === capability.id)
-      .map(({ id }) => `${id}:renderFrame`);
+    assert.equal(capability.specification, 'specified');
+    assert.deepEqual(capability.acceptanceCriteria, capability.referenceBehaviour.fixtures.map((id) => `${id}:renderFrame`));
   }
+  assert.deepEqual(animation.map((capability) => capabilityStage(capability, accepted)), ['ready', 'blocked', 'blocked']);
   assert.deepEqual(validateBacklog(document, fixtures, [...accepted], frames), []);
   const missingCriterion = structuredClone(document);
   missingCriterion.capabilities.find(({ id }) => id === 'FC017').acceptanceCriteria.pop();

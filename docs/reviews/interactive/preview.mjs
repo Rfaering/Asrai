@@ -5,9 +5,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { root, json } from '../../../evaluation/lib/io.mjs';
-import { readBacklog, readCases } from '../../../evaluation/lib/contract.mjs';
+import { readBacklog, readCases, readFrameCases } from '../../../evaluation/lib/contract.mjs';
 import { candidateDigest } from '../../../evaluation/lib/process.mjs';
-import { productOperations } from '../../../evaluation/lib/operations.mjs';
+import { frameCaseId, productOperations } from '../../../evaluation/lib/operations.mjs';
 import { createEngine } from '../../../evaluation/engine.mjs';
 
 const folder = fileURLToPath(new URL('.', import.meta.url));
@@ -30,12 +30,52 @@ const pages = new Map([
 ]);
 
 async function catalog() {
-  const [{ capabilities }, policy] = await Promise.all([
-    readBacklog(), json('specs/policy.json'),
+  const [{ capabilities }, policy, fixtures] = await Promise.all([
+    readBacklog(), json('specs/policy.json'), readFrameCases(),
   ]);
   const ids = new Set(capabilities.filter(({ specification }) => specification === 'specified').map(({ id }) => id));
   const cases = (await readCases(ids, policy.seed)).map(({ id, source, checks }) => ({ id, source, checks }));
-  return { cases, policy };
+  const frameFixtures = new Map();
+  for (const fixture of fixtures) {
+    const { capability, diagnostic } = fixture;
+    const labels = new Map(fixture.model?.nodes.map(({ id, label }) => [id, label]));
+    for (const { timestampMs, activeNodes, completedNodes = [], marker } of diagnostic ? [diagnostic] : fixture.samples) {
+      const id = frameCaseId(fixture.id, timestampMs);
+      if (frameFixtures.has(id)) continue;
+      if (cases.some((entry) => entry.id === id)) throw new Error(`Duplicate explorer case ${id}.`);
+      frameFixtures.set(id, fixture);
+      const expected = diagnostic ? { diagnostic } : {
+        activeNodes: activeNodes.map((node) => labels.get(node)),
+        completedNodes: completedNodes.map((node) => labels.get(node)),
+        marker,
+      };
+      cases.push({
+        id, source: fixture.source, timestampMs,
+        checks: [{ capability, operation: 'renderFrame', expected }],
+      });
+    }
+  }
+  return { cases, policy, frameFixtures };
+}
+
+const pendingFrames = new Map();
+async function runFrame(fixture, timestampMs, policy, digest) {
+  // Keep the full sample sequence for repeated-response and cross-time checks.
+  const key = JSON.stringify([digest, policy, fixture]);
+  if (!pendingFrames.has(key)) {
+    pendingFrames.set(key, engine.runFrameCase(fixture, policy).finally(() => pendingFrames.delete(key)));
+  }
+  const { samples } = await pendingFrames.get(key);
+  const atTime = samples.filter((sample) => sample.timestampMs === timestampMs);
+  const failures = [...new Set(atTime.flatMap((sample) => sample.failures))];
+  const failed = atTime.find((sample) => sample.outcome === 'fail');
+  const unavailable = atTime.find((sample) => sample.outcome === 'unavailable');
+  const sample = failed ?? unavailable ?? atTime[0];
+  return {
+    result: sample.result,
+    checks: [{ outcome: sample.outcome, failures }],
+    ...(sample.result === undefined ? { error: failures.join('; ') } : {}),
+  };
 }
 
 function send(response, status, body) {
@@ -74,12 +114,19 @@ const server = createServer(async (request, response) => {
     }
 
     if (url.pathname === '/api/run' || url.pathname === '/api/check') {
-      const [{ cases, policy }] = await Promise.all([catalog(), candidateDigest(candidate)]);
+      const [{ cases, policy, frameFixtures }, digest] = await Promise.all([catalog(), candidateDigest(candidate)]);
       const id = url.searchParams.get('case');
       const selected = cases.find((entry) => entry.id === id);
       if (!selected) return send(response, 404, { error: 'That case is no longer in the catalog.' });
 
       const operation = url.searchParams.get('operation');
+      const fixture = frameFixtures.get(id);
+      if (fixture) {
+        const run = url.pathname === '/api/run';
+        if (run && operation !== 'renderFrame') return send(response, 400, { error: 'Select the frame phase for this case.' });
+        const result = await runFrame(fixture, selected.timestampMs, policy, digest);
+        return send(response, 200, run ? result : { results: { renderFrame: result.checks } });
+      }
       if (url.pathname === '/api/run' && !productOperations.has(operation)) {
         return send(response, 400, { error: 'Unknown product operation.' });
       }

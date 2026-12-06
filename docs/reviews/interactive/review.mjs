@@ -71,6 +71,11 @@ function showVerdict(control, entry, phase) {
   control.setAttribute('aria-description', verdictLabels[verdict]);
 }
 
+function caseTags(entry) {
+  if (entry.timestampMs !== undefined) return ['Animation', `${entry.timestampMs} ms`];
+  return [...new Set(entry.checks.map(({ capability }) => capability))];
+}
+
 function showExpectations(selected) {
   const panel = byId('expected');
   panel.replaceChildren();
@@ -92,13 +97,27 @@ function showExpectations(selected) {
     const icon = element('span', undefined, 'verdict-icon');
     drawVerdict(icon, outcome);
     verdict.append(icon, document.createTextNode(verdictLabels[outcome]));
-    group.append(element('h4', `${check.capability} · ${check.operation}`, 'mono'), verdict);
+    group.append(element('h4', `${check.capability ?? 'Animation'} · ${check.operation}`, 'mono'), verdict);
     if (result?.failures.length) {
       const failures = element('ul', undefined, 'expectation-failures');
       for (const failure of result.failures) failures.append(element('li', failure));
       group.append(failures);
     }
-    group.append(json(check.expected));
+    if (check.operation !== 'renderFrame') {
+      group.append(json(check.expected));
+    } else if (check.expected.diagnostic) {
+      const { code, line, column } = check.expected.diagnostic;
+      group.append(element('p', `Expected diagnostic: ${code} (${line}:${column})`));
+    } else {
+      const { activeNodes, completedNodes, marker } = check.expected;
+      group.append(element('p', `Expected active nodes: ${activeNodes.join(', ') || 'None'}`));
+      if (completedNodes.length) {
+        group.append(element('p', `Expected completed nodes: ${completedNodes.join(', ')}`));
+      }
+      if (marker) {
+        group.append(element('p', `Expected marker: ${marker.source} → ${marker.target} at ${marker.progress * 100}%`));
+      }
+    }
     panel.append(group);
   }
 }
@@ -296,7 +315,7 @@ async function runCase(selected) {
 function showList() {
   const list = byId('case-list');
   const query = search.value.trim().toLowerCase();
-  const matches = cases.filter(({ id, checks }) => [id, ...checks.map((check) => check.capability)]
+  const matches = cases.filter((entry) => [entry.id, ...caseTags(entry)]
     .some((part) => part.toLowerCase().includes(query)));
   const focusedId = document.activeElement?.dataset.caseId;
   byId('case-count').textContent = query ? `${matches.length} / ${cases.length}` : String(cases.length);
@@ -309,10 +328,9 @@ function showList() {
     button.type = 'button';
     button.dataset.caseId = entry.id;
     button.setAttribute('aria-pressed', String(entry.id === selectedId));
-    const capabilities = [...new Set(entry.checks.map((check) => check.capability))].join(' · ');
     const label = element('span', undefined, 'case-label');
     const icon = element('span', undefined, 'verdict-icon');
-    label.append(element('strong', entry.id), element('span', capabilities, 'mono'));
+    label.append(element('strong', entry.id), element('span', caseTags(entry).join(' · '), 'mono'));
     button.append(icon, label);
     caseButtons.set(entry.id, button);
     showVerdict(button, entry);
@@ -338,10 +356,14 @@ function showList() {
 
 function showSelection(updateUrl = false) {
   const selected = cases.find((entry) => entry.id === selectedId);
+  const isFrame = selected?.timestampMs !== undefined;
+  if (isFrame) operation = 'renderFrame';
+  else if (operation === 'renderFrame') operation = 'validate';
   byId('case-heading').textContent = selected?.id ?? 'Select a test case';
   byId('source').textContent = selected ? selected.source || '(empty source)' : '';
-  byId('case-meta').textContent = selected ? [...new Set(selected.checks.map((check) => check.capability))].join(' · ') : '';
+  byId('case-meta').textContent = selected ? caseTags(selected).join(' · ') : '';
   for (const button of phases) {
+    button.hidden = (button.dataset.operation === 'renderFrame') !== isFrame;
     button.setAttribute('aria-pressed', String(button.dataset.operation === operation));
     showVerdict(button, selected, button.dataset.operation);
   }
