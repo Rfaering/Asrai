@@ -99,11 +99,11 @@ export async function observe(browser, source, config, { render=false, recordPal
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false }={}) {
+export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress }={}) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
-    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame})=>{
+    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame,markerProgress})=>{
       const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
       const failures=[];
       if (doc.querySelector('parsererror') || doc.documentElement.localName!=='svg' || doc.documentElement.namespaceURI!=='http://www.w3.org/2000/svg') return {failures:['invalid SVG XML']};
@@ -111,6 +111,10 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       const attributes=new Set(['xmlns','id','role','aria-labelledby','aria-label','data-node-id','data-node-shape','data-edge-source','data-edge-target','viewBox','width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','d','points','transform','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','opacity','fill-opacity','stroke-opacity','font-family','font-size','font-weight','text-anchor','dominant-baseline','dx','dy','marker-start','marker-mid','marker-end','markerWidth','markerHeight','refX','refY','orient','markerUnits','preserveAspectRatio']);
       attributes.add('data-subgraph-id');
       attributes.add('data-subgraph-shape');
+      if (recordFrame) {
+        attributes.add('data-completion-node-id');
+        attributes.add('data-animation-marker');
+      }
       for (const el of doc.querySelectorAll('*')) {
         if (!allowed.has(el.localName)) failures.push('unsafe or unsupported SVG element');
         for (const attr of el.attributes) {
@@ -127,8 +131,8 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       };
       const painted=color=>color!=='none' && !/^rgba\(.*,[ ]*0\)$/.test(color);
       const matrixFor=el=>svgElement.getCTM().inverse().multiply(el.getCTM());
-      const bounds=el=>{
-        const b=el.getBBox(),matrix=matrixFor(el);
+      const bounds=(el,matrix=matrixFor(el))=>{
+        const b=el.getBBox();
         const points=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(matrix));
         const x=Math.min(...points.map(p=>p.x)),y=Math.min(...points.map(p=>p.y));
         return {x,y,width:Math.max(...points.map(p=>p.x))-x,height:Math.max(...points.map(p=>p.y))-y};
@@ -162,12 +166,13 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
           nodePaint.push({ id: group.getAttribute('data-node-id'), fill, stroke });
           if (fill === null && stroke === null) failures.push('SVG node paint is invisible');
         }
-        const texts=[...group.querySelectorAll('text')];
+        const texts=[...group.querySelectorAll(recordFrame ? 'text:not([data-completion-node-id])' : 'text')];
         for(const text of texts){const t=bounds(text);if(!visible(text)||getComputedStyle(text).fill==='none')failures.push('SVG label is invisible');if(t.x<b.x-2||t.y<b.y-2||t.x+t.width>b.x+b.width+2||t.y+t.height>b.y+b.height+2)failures.push('SVG label outside node bounds');}
         return {id:group.getAttribute('data-node-id'),...b,label:texts.map(t=>t.textContent).join('')};
       });
       const arrowhead = [];
       const edgePaths = [];
+      const markerTargets = [];
       const edges=[...svgElement.querySelectorAll('path[data-edge-source][data-edge-target]')].map(path=>{
         const matrix=matrixFor(path),length=path.getTotalLength();
         const start=path.getPointAtLength(0).matrixTransform(matrix),end=path.getPointAtLength(length).matrixTransform(matrix);
@@ -175,10 +180,16 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
         const marker=/^url\(#([A-Za-z_][\w.-]*)\)$/.exec(path.getAttribute('marker-end')??'');
         const markerElement=marker?svgElement.querySelector(`[id="${marker[1]}"]`):null;
         if (recordFrame) {
+          const source = path.getAttribute('data-edge-source');
+          const target = path.getAttribute('data-edge-target');
           edgePaths.push({
-            source: path.getAttribute('data-edge-source'), target: path.getAttribute('data-edge-target'),
+            source, target,
             data: path.getAttribute('d'), matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f],
           });
+          if (markerProgress !== undefined && markerElement?.localName === 'marker') {
+            const point = path.getPointAtLength(length * markerProgress).matrixTransform(matrix);
+            markerTargets.push({ source, target, x: point.x, y: point.y });
+          }
         }
         if (recordPalette && markerElement?.localName === 'marker') {
           const shapes = [...markerElement.querySelectorAll('path, polygon, polyline, line, rect, circle, ellipse')];
@@ -218,6 +229,52 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
         if(b.x<0||b.y<0||b.x+b.width>viewBox.width||b.y+b.height>viewBox.height)failures.push('SVG text outside canvas');
       }
       const result = {failures:[...new Set(failures)],text:[...svgElement.querySelectorAll('text')].map(t=>t.textContent).join('\n'),edgeLabels,scene:{width:viewBox.width,height:viewBox.height,nodes,edges,...(subgraphs.length?{subgraphs}:{})}};
+      if (recordFrame) {
+        const completedNodes = [];
+        for (const mark of svgElement.querySelectorAll('[data-completion-node-id]')) {
+          const id = mark.getAttribute('data-completion-node-id');
+          const node = nodes.find((entry) => entry.id === id);
+          if (mark.localName !== 'text' || mark.parentElement?.getAttribute('data-node-id') !== id ||
+              mark.closest('defs,marker') || !node) {
+            failures.push(`invalid visible completion checkmark for ${id}`);
+            continue;
+          }
+          const box = bounds(mark);
+          const style = getComputedStyle(mark);
+          if (mark.textContent.trim() !== '✓' || !visible(mark) || !visibleColor(style.fill) ||
+              Number(style.fillOpacity) <= 0 || box.width <= 0 || box.height <= 0 ||
+              box.x < node.x || box.y < node.y || box.x + box.width > node.x + node.width ||
+              box.y + box.height > node.y + node.height) {
+            failures.push(`invalid visible completion checkmark for ${id}`);
+          }
+          completedNodes.push(id);
+        }
+        const markers = [];
+        for (const marker of svgElement.querySelectorAll('[data-animation-marker]')) {
+          const style = getComputedStyle(marker);
+          if (!marker.matches('circle[data-animation-marker="true"]') || marker.closest('defs,marker') ||
+              !visible(marker) || !visibleColor(style.fill) || Number(style.fillOpacity) <= 0 ||
+              marker.r.baseVal.value <= 0) {
+            failures.push('invalid visible animation marker');
+            continue;
+          }
+          const matrix = matrixFor(marker);
+          const { width, height } = bounds(marker, matrix);
+          // A diagonal line can have positive bounds along both axes.
+          const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
+          if (!Number.isFinite(determinant) || determinant === 0 ||
+              !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+            failures.push('invalid visible animation marker');
+            continue;
+          }
+          const center = new DOMPoint(marker.cx.baseVal.value, marker.cy.baseVal.value).matrixTransform(matrix);
+          markers.push({
+            source: marker.getAttribute('data-edge-source'), target: marker.getAttribute('data-edge-target'),
+            x: center.x, y: center.y,
+          });
+        }
+        Object.assign(result, { nodePaint, edgePaths, completedNodes, markers, markerTargets, failures: [...new Set(failures)] });
+      }
       if (recordPalette) {
         const colors = (selector, property) => [...svgElement.querySelectorAll(selector)].map((shape) => getComputedStyle(shape)[property]);
         result.palette = {
@@ -231,10 +288,9 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
           groupText: colors('g[data-subgraph-id] > text', 'fill'),
         };
       }
-      if (recordFrame) Object.assign(result, { nodePaint, edgePaths });
       if (recordPalette || recordFrame) result.title = svgElement.querySelector(':scope > title')?.textContent;
       return result;
-    },{svg,recordPalette,recordFrame}));
+    },{svg,recordPalette,recordFrame,markerProgress}));
     return inspected;
   } finally { await page.close(); }
 }

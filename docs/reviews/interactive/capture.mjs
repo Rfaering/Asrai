@@ -43,13 +43,14 @@ try {
     await page.goto(`/?${fragment}#${fragment}`);
     await page.getByRole('heading', { name: caseId, exact: true }).waitFor();
     const filter = page.getByRole('searchbox', { name: 'Filter cases' });
-    await filter.fill(checkGroup);
+    await filter.fill(phase === 'renderFrame' ? 'Animation' : checkGroup);
     await filter.blur();
     const selectedPhase = page.locator(`button[data-operation="${phase}"][aria-pressed="true"]`);
     await selectedPhase.waitFor();
     labels.set(phase, (await selectedPhase.innerText()).trim());
     for (const operation of operations) {
-      const check = page.locator('#expected .expectation-group').filter({
+      const group = page.locator('#expected .expectation-group');
+      const check = phase === 'renderFrame' ? group : group.filter({
         has: page.getByRole('heading', { name: `${checkGroup} · ${operation}`, exact: true }),
       });
       await check.getByText('Matches expectation', { exact: true }).waitFor();
@@ -57,7 +58,8 @@ try {
     const status = page.locator('#run-status');
     await status.filter({ hasText: /^(Accepted|Rejected|Completed)$/ }).waitFor();
     const diagram = page.locator('#response img');
-    if (phase === 'renderFrame' || await diagram.count()) {
+    const rejected = await status.textContent() === 'Rejected';
+    if (!rejected && (phase === 'renderFrame' || await diagram.count())) {
       await page.waitForFunction(() => document.querySelector('#response img')?.naturalWidth > 0);
     }
     await page.screenshot({ path: resolve(scratch, path), fullPage: true, animations: 'disabled' });

@@ -58,12 +58,31 @@ function directionDiffers(scene, check) {
   return !{ LR: a.x < b.x, RL: a.x > b.x, TB: a.y < b.y, BT: a.y > b.y }[direction];
 }
 
-function compareFrame(baseline, frame, activeNodes, activePaint) {
+function compareFrame(baseline, frame, { activeNodes, completedNodes = [], marker }, activePaint) {
   const failures = [];
   if (!isDeepStrictEqual(frame.actual.scene, baseline.actual.scene)) failures.push('frame scene geometry differs from static render');
   if (!isDeepStrictEqual(frame.drawing.scene, baseline.drawing.scene) ||
       !isDeepStrictEqual(frame.drawing.edgePaths, baseline.drawing.edgePaths)) failures.push('drawn frame geometry differs from static render');
   if (frame.drawing.title !== baseline.drawing.title) failures.push('frame accessible title differs from static render');
+  if (!isDeepStrictEqual([...frame.drawing.completedNodes].sort(), [...completedNodes].sort())) {
+    failures.push('drawn completion checkmarks differ from expected node states');
+  }
+  const [drawnMarker] = frame.drawing.markers;
+  if (!marker) {
+    if (drawnMarker) failures.push('unexpected animation marker');
+  } else {
+    const sameEdge = ({ source, target }) => source === marker.source && target === marker.target;
+    const targets = frame.drawing.markerTargets.filter(sameEdge);
+    if (frame.drawing.markers.length !== 1 || !sameEdge(drawnMarker) || targets.length !== 1) {
+      failures.push('expected one marker on the specified directed edge');
+    } else {
+      const [{ x, y }] = targets;
+      if (![x, y, drawnMarker.x, drawnMarker.y].every(Number.isFinite) ||
+          Math.hypot(drawnMarker.x - x, drawnMarker.y - y) > 1) {
+        failures.push('drawn marker is outside its expected position');
+      }
+    }
+  }
   const paintByNode = new Map(frame.drawing.nodePaint.map(({ id, ...paint }) => [id, paint]));
   for (const { id, ...inactive } of baseline.drawing.nodePaint) {
     const paint = paintByNode.get(id);
@@ -97,16 +116,25 @@ export function createEngine(candidate) {
     return inspectSvg(await browser, svg, options);
   }
 
-  async function runFrameCase({ id, source, baselineSource, model, samples }, policy) {
-    const request = async (input) => {
+  async function runFrameCase({ id, source, baselineSource, model, samples, diagnostic }, policy) {
+    const request = async (input, { diagnostic: expectedDiagnostic, marker } = {}) => {
       try {
         const { actual, output } = await candidateExchange(adapter, { protocolVersion: 1, ...input }, {
           timeoutMs: policy.candidateTimeoutMs, maxBytes: policy.maxOutputBytes, seed: policy.seed,
         });
+        if (expectedDiagnostic) {
+          const { code, line, column } = expectedDiagnostic;
+          const failures = compareResponse(actual, {
+            operation: 'validate',
+            expected: { accepted: false, diagnosticCode: code, diagnosticLine: line, diagnosticColumn: column },
+          });
+          if (actual?.svg !== undefined || actual?.scene !== undefined) failures.push('rejected frame must omit scene and SVG');
+          return { actual, failures };
+        }
         const failures = compareResponse(actual, { operation: input.operation });
         if (failures.length) return { actual, output, failures };
         if (typeof actual.svg !== 'string') return { actual, output, failures: ['missing SVG'] };
-        const drawing = await inspect(actual.svg, { recordFrame: true });
+        const drawing = await inspect(actual.svg, { recordFrame: true, markerProgress: marker?.progress });
         failures.push(...geometryFailures(actual.scene, model), ...svgFailures(actual, model, drawing));
         if (!drawing.failures.length && !drawing.title?.trim()) failures.push('SVG needs a nonempty diagram title');
         return { actual, output, drawing, failures };
@@ -114,19 +142,29 @@ export function createEngine(candidate) {
         return { failures: [error.message], unavailable: true };
       }
     };
+    if (diagnostic) {
+      const { timestampMs } = diagnostic;
+      const { actual, failures, unavailable } = await request({ operation: 'renderFrame', source, timestampMs }, { diagnostic });
+      const outcome = unavailable ? 'unavailable' : failures.length ? 'fail' : 'pass';
+      return { caseId: id, samples: [{ timestampMs, diagnostic, result: actual, outcome, failures }] };
+    }
     const baseline = await request({ operation: 'render', source: baselineSource });
+    if (baseline.drawing?.completedNodes?.length || baseline.drawing?.markers?.length) {
+      baseline.failures.push('unexpected animation decorations in static render');
+    }
     const results = [];
     const activePaint = new Map();
     const outputByTime = new Map();
-    for (const { timestampMs, activeNodes } of samples) {
-      const frame = await request({ operation: 'renderFrame', source, timestampMs });
+    for (const sample of samples) {
+      const { timestampMs } = sample;
+      const frame = await request({ operation: 'renderFrame', source, timestampMs }, sample);
       const failures = [...baseline.failures.map((failure) => `static baseline: ${failure}`), ...frame.failures];
-      if (!failures.length) failures.push(...compareFrame(baseline, frame, activeNodes, activePaint));
+      if (!failures.length) failures.push(...compareFrame(baseline, frame, sample, activePaint));
       const earlier = outputByTime.get(timestampMs);
       if (earlier && frame.output && !earlier.equals(frame.output)) failures.push('repeated timestamp response bytes differ');
       if (!earlier && frame.output) outputByTime.set(timestampMs, frame.output);
       const outcome = baseline.unavailable || frame.unavailable ? 'unavailable' : failures.length ? 'fail' : 'pass';
-      results.push({ timestampMs, activeNodes, result: frame.actual, outcome, failures });
+      results.push({ ...sample, result: frame.actual, outcome, failures });
     }
     return { caseId: id, samples: results };
   }

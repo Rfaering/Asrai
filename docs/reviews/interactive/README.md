@@ -12,7 +12,7 @@ A check mark means all expectations for that case or phase match. A cross means 
 
 The catalog includes authored fixtures and seeded cases for specified features, including work in progress. The page checks for changes every two seconds while visible. Changes to trusted fixture data or candidate source appear without a rebuild. Restart the server after changing the evaluator or case generator code. **Refresh now** reruns the selected phase immediately.
 
-Filter by **Animation** to inspect the fixture-defined times in the **Frame** phase. The case header shows the selected time in milliseconds. The output shows the returned SVG, and the expectations pane lists the expected active nodes and the shared evaluator's verdict. For example, [Review at 1999 ms](http://127.0.0.1:4173/#case=frame-review-activation-1999ms&phase=renderFrame) has no active nodes. [Review at 2000 ms](http://127.0.0.1:4173/#case=frame-review-activation-2000ms&phase=renderFrame) expects Review to be active. A timestamp that the fixture samples more than once appears as one case and includes the checks from every occurrence.
+Filter by **Animation** to inspect the fixture-defined times in the **Frame** phase. The case header shows the selected time in milliseconds. The output shows the returned SVG or rejection diagnostic. The expectations pane shows the expected frame state or diagnostic and the shared evaluator's verdict. For example, [Review at 1999 ms](http://127.0.0.1:4173/#case=frame-review-activation-1999ms&phase=renderFrame) has no active nodes. [Review at 2000 ms](http://127.0.0.1:4173/#case=frame-review-activation-2000ms&phase=renderFrame) expects Review to be active. A timestamp that the fixture samples more than once appears as one case and includes the checks from every occurrence.
 
 The explorer reads fixtures, policy and generated cases from the checkout that starts it. Run it there and point it to a separate product worktree for trusted review. For ordinary local development it defaults to the same checkout.
 
@@ -24,7 +24,7 @@ The server binds to loopback and uses the shared evaluation engine. It runs the 
 
 Feature PRs use the same explorer to capture the related cases after trusted evaluation passes. The capture command checks the candidate and contract digests before opening the site, waits for the visible checks to match, and prints the table and screenshot links for the PR. [Feature PR workflow](../../github-workflow.md#generate-pull-request-evidence)
 
-To capture fixed-time frames, evaluate the animation suite from the trusted checkout and pass its report to the same capture command. Capture writes a screenshot per fixture and timestamp under `docs/reviews/animation/` in the candidate checkout.
+To capture all fixed-time frames, evaluate the animation suite from the trusted checkout and pass its report to the same capture command. The suite writes a screenshot per fixture and timestamp under `docs/reviews/animation/` in the candidate checkout. For a feature PR, evaluate the selected capability with `--capability FC016` and pass that report to capture. Feature screenshots go under the corresponding capability directory, such as `docs/reviews/FC016/`.
 
 ```sh
 npm run evaluate -- --suite animation --candidate "/path/to/candidate"
@@ -41,4 +41,4 @@ node docs/reviews/interactive/verify.mjs
 
 The browser check covers desktop and mobile views, live candidate updates, Layout and SVG, and consistency with the engine. It verifies that the candidate cannot replace the explorer’s fixtures, policy or generator.
 
-The browser check also uses a test candidate to show Review inactive at 1999 ms, active at 2000 ms, and visibly failing when it stays inactive at 2000 ms. It runs the animation suite with accepted regressions and exercises standard capture against the passing report. The two passing captures, the mismatch screenshot, and the report are saved under `artifacts/explorer-frames/`.
+The browser check also uses a test candidate to show Review inactive at 1999 ms, active at 2000 ms, and visibly failing when it stays inactive at 2000 ms. It checks a structured source rejection and exercises standard capture with passing reports for the full animation suite and FC016. The two passing boundary captures, the mismatch screenshot, and the reports are saved under `artifacts/explorer-frames/`.

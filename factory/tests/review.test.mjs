@@ -85,4 +85,12 @@ test('animation evidence captures each fixed time once and requires passing regr
   for (const time of [undefined, -1, 2000.5, '2000']) {
     assert.throws(() => explorerEvidence({ ...report, results: [frame(time)] }), /Invalid explorer case or phase/);
   }
+  const feature = { requestedCapability: 'FC016', summary: { failed: 0 } };
+  const activation = { ...frame(2000), capability: 'FC016' };
+  assert.deepEqual(explorerEvidence({
+    ...feature, results: [regression, { ...frame(0), capability: 'FC017' }, activation, activation],
+  }), [{
+    caseId: 'frame-review-activation-2000ms', phase: 'renderFrame',
+    path: 'docs/reviews/FC016/frame-review-activation-2000ms-renderFrame.png', operations: ['renderFrame'],
+  }]);
 });

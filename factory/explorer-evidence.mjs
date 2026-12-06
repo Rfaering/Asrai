@@ -12,16 +12,17 @@ export function explorerEvidence(report) {
   for (const row of report.results) {
     const { caseId, operation, timestampMs } = row;
     if (animation ? operation !== 'renderFrame' : row.capability !== capability) continue;
-    const phase = animation ? operation : operationFor(operation);
+    const frame = operation === 'renderFrame';
+    const phase = frame ? operation : operationFor(operation);
     if (typeof caseId !== 'string' || !/^[a-z0-9-]+$/.test(caseId) || !phase ||
-        (animation && (!Number.isSafeInteger(timestampMs) || timestampMs < 0))) {
+        (frame && (!Number.isSafeInteger(timestampMs) || timestampMs < 0))) {
       throw new Error('Invalid explorer case or phase.');
     }
-    const id = animation ? frameCaseId(caseId, timestampMs) : caseId;
+    const id = frame ? frameCaseId(caseId, timestampMs) : caseId;
     const path = `docs/reviews/${animation ? 'animation' : capability}/${id}-${phase}.png`;
     if (!cases.has(path)) cases.set(path, { caseId: id, phase, path, operations: [] });
     const { operations } = cases.get(path);
-    if (!animation || !operations.includes(operation)) operations.push(operation);
+    if (!frame || !operations.includes(operation)) operations.push(operation);
   }
   if (!cases.size) throw new Error('No related checks in the report.');
   return [...cases.values()];

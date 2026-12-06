@@ -37,15 +37,21 @@ async function catalog() {
   const cases = (await readCases(ids, policy.seed)).map(({ id, source, checks }) => ({ id, source, checks }));
   const frameFixtures = new Map();
   for (const fixture of fixtures) {
-    const labels = new Map(fixture.model.nodes.map(({ id, label }) => [id, label]));
-    for (const { timestampMs, activeNodes } of fixture.samples) {
+    const { capability, diagnostic } = fixture;
+    const labels = new Map(fixture.model?.nodes.map(({ id, label }) => [id, label]));
+    for (const { timestampMs, activeNodes, completedNodes = [], marker } of diagnostic ? [diagnostic] : fixture.samples) {
       const id = frameCaseId(fixture.id, timestampMs);
       if (frameFixtures.has(id)) continue;
       if (cases.some((entry) => entry.id === id)) throw new Error(`Duplicate explorer case ${id}.`);
       frameFixtures.set(id, fixture);
+      const expected = diagnostic ? { diagnostic } : {
+        activeNodes: activeNodes.map((node) => labels.get(node)),
+        completedNodes: completedNodes.map((node) => labels.get(node)),
+        marker,
+      };
       cases.push({
         id, source: fixture.source, timestampMs,
-        checks: [{ operation: 'renderFrame', expected: activeNodes.map((node) => labels.get(node)) }],
+        checks: [{ capability, operation: 'renderFrame', expected }],
       });
     }
   }

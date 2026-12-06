@@ -397,6 +397,78 @@
         "theme-unclosed:validate"
       ],
       "specification": "specified"
+    },
+    {
+      "id": "FC016",
+      "priority": 16,
+      "milestone": "flowchart-animation-v1",
+      "description": "Render timestamped flowchart node states",
+      "referenceBehaviour": {
+        "version": "Asrai animation v1",
+        "source": "specs/animation-storyboard.md",
+        "fixtures": [
+          "review-activation",
+          "independent-node-activation",
+          "storyboard-node-states",
+          "source-order-node-state"
+        ]
+      },
+      "dependencies": [
+        "FC012"
+      ],
+      "acceptanceCriteria": [
+        "review-activation:renderFrame",
+        "independent-node-activation:renderFrame",
+        "storyboard-node-states:renderFrame",
+        "source-order-node-state:renderFrame"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC017",
+      "priority": 17,
+      "milestone": "flowchart-animation-v1",
+      "description": "Move a marker along one flowchart edge",
+      "referenceBehaviour": {
+        "version": "Asrai animation v1",
+        "source": "specs/animation-storyboard.md",
+        "fixtures": [
+          "issue-review-marker"
+        ]
+      },
+      "dependencies": [
+        "FC016"
+      ],
+      "acceptanceCriteria": [
+        "issue-review-marker:renderFrame"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC018",
+      "priority": 18,
+      "milestone": "flowchart-animation-v1",
+      "description": "Render a complete animation storyboard from source",
+      "referenceBehaviour": {
+        "version": "Asrai animation v1",
+        "source": "specs/animation-storyboard.md",
+        "fixtures": [
+          "authored-storyboard",
+          "storyboard-unknown-node",
+          "storyboard-ambiguous-edge",
+          "storyboard-missing-edge"
+        ]
+      },
+      "dependencies": [
+        "FC017"
+      ],
+      "acceptanceCriteria": [
+        "authored-storyboard:renderFrame",
+        "storyboard-unknown-node:renderFrame",
+        "storyboard-ambiguous-edge:renderFrame",
+        "storyboard-missing-edge:renderFrame"
+      ],
+      "specification": "specified"
     }
   ]
 }

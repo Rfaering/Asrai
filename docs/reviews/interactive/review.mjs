@@ -103,9 +103,21 @@ function showExpectations(selected) {
       for (const failure of result.failures) failures.append(element('li', failure));
       group.append(failures);
     }
-    group.append(check.operation === 'renderFrame'
-      ? element('p', `Expected active nodes: ${check.expected.join(', ') || 'None'}`)
-      : json(check.expected));
+    if (check.operation !== 'renderFrame') {
+      group.append(json(check.expected));
+    } else if (check.expected.diagnostic) {
+      const { code, line, column } = check.expected.diagnostic;
+      group.append(element('p', `Expected diagnostic: ${code} (${line}:${column})`));
+    } else {
+      const { activeNodes, completedNodes, marker } = check.expected;
+      group.append(element('p', `Expected active nodes: ${activeNodes.join(', ') || 'None'}`));
+      if (completedNodes.length) {
+        group.append(element('p', `Expected completed nodes: ${completedNodes.join(', ')}`));
+      }
+      if (marker) {
+        group.append(element('p', `Expected marker: ${marker.source} → ${marker.target} at ${marker.progress * 100}%`));
+      }
+    }
     panel.append(group);
   }
 }
