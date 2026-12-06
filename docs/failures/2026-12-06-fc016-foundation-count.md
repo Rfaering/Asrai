@@ -1,0 +1,7 @@
+# FC016 acceptance exposed an incomplete foundation check count
+
+At feature PR head `2f69a05`, `node --test evaluation/tests/runner.test.mjs` failed in GitHub's Ubuntu foundation job and reproduced locally on Windows with Node 24.13.1. The input was the existing test adapter, which returns `unimplemented` for every request, with `FC016` appended to the trusted acceptance list. The test expected 105 failures and received 123. Trusted feature evaluation with the real adapter passed all 123 checks. [Foundation failure](https://github.com/Rfaering/Asrai/actions/runs/47674123388/job/146159821474)
+
+The test counted only static expectations. The evaluator correctly included 18 frame results from four FC016 cases, including a repeated timestamp used to check determinism. The separate factory correction counts the expected rows from the trusted frame fixtures as well as the static fixtures and still requires every row to fail for the unimplemented adapter. This is a factory test failure. [Factory issue](https://github.com/Rfaering/Asrai/issues/58)
+
+The factory correction passed 64 foundation tests with the accepted IDs on `main`. The product review used the pinned Mermaid 11.17.2 reference for static cases and authored assertions for frames. The product source SHA-256 was `4ada997bf49a1b95126e2f04bc8ac4a2008ff3e11513f406abc42029cdec744b` and the trusted contract SHA-256 was `4f8a3f4f40445538fce71a81a21a01033ae386ed772acee87128748e408edcf0`.

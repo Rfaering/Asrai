@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { evaluate, selectedIds } from '../run.mjs';
 import { json } from '../lib/io.mjs';
-import { readBacklog, readCases } from '../lib/contract.mjs';
+import { readBacklog, readCases, readFrameCases } from '../lib/contract.mjs';
 import { createEngine } from '../engine.mjs';
 import { candidateDigest } from '../lib/process.mjs';
 
@@ -22,7 +22,10 @@ test('evaluation uses trusted fixtures, policy, generator and acceptance state',
   const policy = await json('specs/policy.json');
   const ids = selectedIds(await readBacklog(), 'FC001');
   const fixtures = await readCases(ids, policy.seed);
-  const total = fixtures.flatMap(({ checks }) => checks.filter(({ capability }) => ids.has(capability))).length;
+  const staticChecks = fixtures.flatMap(({ checks }) => checks.filter(({ capability }) => ids.has(capability)));
+  const frameChecks = (await readFrameCases()).filter(({ capability }) => ids.has(capability))
+    .reduce((count, { samples, diagnostic }) => count + (diagnostic ? 1 : samples.length), 0);
+  const total = staticChecks.length + frameChecks;
   const report = await evaluate({ capability: 'FC001', candidate, output: resolve(candidate, 'out') });
   assert.deepEqual(report.summary, { total, passed: 0, failed: total });
   assert.ok(report.results.every(({ failures }) => failures.includes('unimplemented')));
