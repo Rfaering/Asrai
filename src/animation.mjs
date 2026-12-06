@@ -4,7 +4,7 @@ const blankLine = /^[ \t]*$/;
 const animatedHeader = /^([ \t]*)animated-(flowchart[ \t]+[A-Z]+[ \t]*)$/;
 const animationStart = /^[ \t]*animation[ \t]+\{[ \t]*$/;
 const animationEnd = /^[ \t]*\}[ \t]*$/;
-const eventLine = /^[ \t]*at[ \t]+([0-9]+)ms[ \t]+(activate)[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*$/d;
+const eventLine = /^[ \t]*at[ \t]+([0-9]+)ms[ \t]+(activate|complete)[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*$/d;
 
 export function parseAnimationDocument(source) {
   const lines = source.split(/\r?\n/);
@@ -36,14 +36,14 @@ export function parseAnimationDocument(source) {
     }
 
     const event = eventLine.exec(line);
-    if (!event) return reject(index + 1, column(index), 'Expected at <time>ms activate <node-id>.');
+    if (!event) return reject(index + 1, column(index), 'Expected at <time>ms followed by activate or complete and a node ID.');
     const [, time, action, id] = event;
     const timeMs = Number(time);
     if (!Number.isSafeInteger(timeMs)) {
       return reject(index + 1, event.indices[1][0] + 1, 'Milliseconds must be a nonnegative safe integer.');
     }
     if (!nodeIds.has(id)) return reject(index + 1, event.indices[3][0] + 1, 'Unknown node in timed event.');
-    events.push({ id, timeMs, action });
+    events.push({ id, timeMs, state: action === 'activate' ? 'active' : 'complete' });
   }
   return reject(lines.length, lines.at(-1).length + 1, 'Expected } to close the animation block.');
 }
@@ -52,9 +52,10 @@ export function sampleNodeStates(events, timestampMs) {
   const latest = new Map();
   for (const event of events) {
     const previous = latest.get(event.id);
+    // Events are in source order, so equality replaces an earlier event at the same time.
     if (event.timeMs <= timestampMs && (!previous || event.timeMs >= previous.timeMs)) {
       latest.set(event.id, event);
     }
   }
-  return new Map(Array.from(latest, ([id, { action }]) => [id, action]));
+  return new Map(Array.from(latest, ([id, { state }]) => [id, state]));
 }

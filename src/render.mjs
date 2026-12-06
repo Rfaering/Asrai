@@ -3,8 +3,10 @@ const defaultPalette = {
   primaryBorderColor: '#31577d',
   lineColor: '#475569',
 };
-const activeFill = '#fde68a';
-const activeStroke = '#92400e';
+const activePaint = {
+  primaryColor: '#fde68a',
+  primaryBorderColor: '#92400e',
+};
 const arrowId = 'asrai-arrow';
 const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\r': '&#13;' };
 
@@ -23,9 +25,8 @@ function labelSize(label, width, preferred) {
 function renderNode({ id, label, shape }, { x, y, width, height }, palette, state) {
   const centerX = x + width / 2;
   const centerY = y + height / 2;
-  const fill = state === 'activate' ? activeFill : palette.primaryColor;
-  const stroke = state === 'activate' ? activeStroke : palette.primaryBorderColor;
-  const presentation = `data-node-shape="true" fill="${fill}" stroke="${stroke}" stroke-width="1.5"`;
+  const { primaryColor, primaryBorderColor } = state === 'active' ? activePaint : palette;
+  const presentation = `data-node-shape="true" fill="${primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
   let outline;
   if (shape === 'diamond') {
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
@@ -38,7 +39,11 @@ function renderNode({ id, label, shape }, { x, y, width, height }, palette, stat
   const text = label
     ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${textColor}`)
     : '';
-  return `<g data-node-id="${id}">${outline}${text}</g>`;
+  // Use the center of the upper half to clear the label and the sloped sides of diamonds.
+  const completion = state === 'complete'
+    ? renderLabel('✓', `data-completion-node-id="${id}" x="${centerX}" y="${y + height / 4}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#166534"`)
+    : '';
+  return `<g data-node-id="${id}">${outline}${text}${completion}</g>`;
 }
 
 function renderEdgeLabel(label, endpoints, points, canvasWidth) {
