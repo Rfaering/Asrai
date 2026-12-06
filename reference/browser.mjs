@@ -131,8 +131,8 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       };
       const painted=color=>color!=='none' && !/^rgba\(.*,[ ]*0\)$/.test(color);
       const matrixFor=el=>svgElement.getCTM().inverse().multiply(el.getCTM());
-      const bounds=el=>{
-        const b=el.getBBox(),matrix=matrixFor(el);
+      const bounds=(el,matrix=matrixFor(el))=>{
+        const b=el.getBBox();
         const points=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(matrix));
         const x=Math.min(...points.map(p=>p.x)),y=Math.min(...points.map(p=>p.y));
         return {x,y,width:Math.max(...points.map(p=>p.x))-x,height:Math.max(...points.map(p=>p.y))-y};
@@ -258,7 +258,16 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
             failures.push('invalid visible animation marker');
             continue;
           }
-          const center = new DOMPoint(marker.cx.baseVal.value, marker.cy.baseVal.value).matrixTransform(matrixFor(marker));
+          const matrix = matrixFor(marker);
+          const { width, height } = bounds(marker, matrix);
+          // A diagonal line can have positive bounds along both axes.
+          const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
+          if (!Number.isFinite(determinant) || determinant === 0 ||
+              !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+            failures.push('invalid visible animation marker');
+            continue;
+          }
+          const center = new DOMPoint(marker.cx.baseVal.value, marker.cy.baseVal.value).matrixTransform(matrix);
           markers.push({
             source: marker.getAttribute('data-edge-source'), target: marker.getAttribute('data-edge-target'),
             x: center.x, y: center.y,

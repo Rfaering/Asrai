@@ -99,10 +99,24 @@ test('storyboard evaluator measures drawn completion, marker position, and sourc
   const completion = responses['storyboard-node-states'][1000];
   const hidden = { ...completion, svg: completion.svg.replace('data-completion-node-id="issue"', 'data-completion-node-id="issue" opacity="0"') };
   const full = responses['authored-storyboard'][1000];
+  const midpoint = (start.x + end.x) / 2;
+  const markerFrame = responses['issue-review-marker'][1000];
+  function transformMarker(horizontal, vertical, rotation = 0) {
+    const transform = `translate(${midpoint} ${start.y}) rotate(${rotation}) scale(${horizontal} ${vertical}) translate(${-midpoint} ${-start.y})`;
+    return { ...markerFrame, svg: markerFrame.svg.replace('<circle data-animation-marker', `<circle transform="${transform}" data-animation-marker`) };
+  }
+  const transformed = await run('issue-review-marker', { 1000: transformMarker(2, 0.5, 45) });
+  const transformedSample = transformed.find(({ timestampMs }) => timestampMs === 1000);
+  assert.equal(transformedSample.outcome, 'pass', JSON.stringify(transformedSample.failures));
+
   const incorrect = [
     ['storyboard-node-states', 1000, hidden, 'invalid visible completion checkmark for issue'],
     ['storyboard-node-states', 1000, baseline, 'drawn completion checkmarks differ from expected node states'],
     ['issue-review-marker', 1000, draw({ x: start.x }), 'drawn marker is outside its expected position'],
+    ['issue-review-marker', 1000, transformMarker(0, 0), 'invalid visible animation marker'],
+    ['issue-review-marker', 1000, transformMarker(0, 1), 'invalid visible animation marker'],
+    ['issue-review-marker', 1000, transformMarker(1, 0), 'invalid visible animation marker'],
+    ['issue-review-marker', 1000, transformMarker(0, 1, 45), 'invalid visible animation marker'],
     ['issue-review-marker', 1500, draw({ x: end.x }), 'unexpected animation marker'],
     ['authored-storyboard', 1000, { ...full, svg: full.svg.replace(/<circle data-animation-marker[^>]*\/>/, '') }, 'expected one marker on the specified directed edge'],
     ['storyboard-ambiguous-edge', 0, rejected(6, 17), 'diagnostic column differs'],

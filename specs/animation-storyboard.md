@@ -37,7 +37,7 @@ The [animation fixtures](../fixtures/animation/cases.json) cover inclusive activ
 
 `move <source-id> -> <target-id> from <start>ms to <end>ms` selects one directed edge by its case-sensitive source and target node IDs. This increment supports one marker on one straight edge in a document. Times use the frame format's nonnegative whole milliseconds and the start precedes the end. The marker is present from the start up to, but excluding, the end. The fraction along the rendered edge is `(timestamp - start) / (end - start)`.
 
-Draw a visible filled circle with `data-animation-marker="true"`, `data-edge-source`, and `data-edge-target`. The evaluator compares its center with the corresponding point on the drawn edge, with a tolerance of one SVG user unit. The scene and edge path match the static baseline. The fixtures sample the start, midpoint, just before the end, and times outside the interval. [Marker issue #39](https://github.com/Rfaering/Asrai/issues/39)
+Draw a visible filled circle with `data-animation-marker="true"`, `data-edge-source`, and `data-edge-target`. After transforms, it must enclose a positive area and its measured width and height in SVG user units must both be finite and positive. The evaluator compares its center with the corresponding point on the drawn edge, with a tolerance of one SVG user unit. The scene and edge path match the static baseline. The fixtures sample the start, midpoint, just before the end, and times outside the interval. [Marker issue #39](https://github.com/Rfaering/Asrai/issues/39)
 
 ## FC018 · Authored storyboard
 
