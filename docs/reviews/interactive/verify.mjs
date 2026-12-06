@@ -5,6 +5,7 @@ import { chromium } from '../../../reference/node_modules/playwright/index.mjs';
 import { json, root } from '../../../evaluation/lib/io.mjs';
 import { createEngine } from '../../../evaluation/engine.mjs';
 import { serve } from './serve.mjs';
+import { verifyFrames } from './verify-frames.mjs';
 
 const artifacts = resolve(root, 'artifacts');
 await mkdir(artifacts, { recursive: true });
@@ -121,6 +122,7 @@ console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg }
   await live.locator('#response svg > text').filter({ hasText: /^Work queue$/ }).waitFor();
   await live.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
   console.log('Asrai explorer passed desktop, mobile, live updates, contract isolation and shared verdict checks.');
+  await verifyFrames(browser, scratch);
 } finally {
   await browser.close();
   await Promise.all(servers.map(({ stop }) => stop()));

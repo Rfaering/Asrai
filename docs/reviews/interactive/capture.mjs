@@ -17,8 +17,9 @@ if (await realpath(candidate) === await realpath(root)) {
   throw new Error('Capture from a trusted checkout separate from the candidate product.');
 }
 const report = await json(resolve(opts.report));
-const capability = report.requestedCapability;
 const cases = explorerEvidence(report);
+const directory = report.suite === 'animation' ? 'animation' : report.requestedCapability;
+const checkGroup = directory === 'animation' ? 'Animation' : directory;
 async function verifyInputs() {
   const [manifest, backlog, source] = await Promise.all([verifyAcceptance(), readBacklog(), candidateDigest(candidate)]);
   if (contractDigest(manifest, backlog.accepted) !== report.contractSha256) {
@@ -42,26 +43,28 @@ try {
     await page.goto(`/?${fragment}#${fragment}`);
     await page.getByRole('heading', { name: caseId, exact: true }).waitFor();
     const filter = page.getByRole('searchbox', { name: 'Filter cases' });
-    await filter.fill(capability);
+    await filter.fill(checkGroup);
     await filter.blur();
     const selectedPhase = page.locator(`button[data-operation="${phase}"][aria-pressed="true"]`);
     await selectedPhase.waitFor();
     labels.set(phase, (await selectedPhase.innerText()).trim());
     for (const operation of operations) {
       const check = page.locator('#expected .expectation-group').filter({
-        has: page.getByRole('heading', { name: `${capability} · ${operation}`, exact: true }),
+        has: page.getByRole('heading', { name: `${checkGroup} · ${operation}`, exact: true }),
       });
       await check.getByText('Matches expectation', { exact: true }).waitFor();
     }
     const status = page.locator('#run-status');
     await status.filter({ hasText: /^(Accepted|Rejected|Completed)$/ }).waitFor();
     const diagram = page.locator('#response img');
-    if (await diagram.count()) await page.waitForFunction(() => document.querySelector('#response img')?.naturalWidth > 0);
+    if (phase === 'renderFrame' || await diagram.count()) {
+      await page.waitForFunction(() => document.querySelector('#response img')?.naturalWidth > 0);
+    }
     await page.screenshot({ path: resolve(scratch, path), fullPage: true, animations: 'disabled' });
   }
   await verifyInputs();
   let targetDir = candidate;
-  for (const part of ['docs', 'reviews', capability]) {
+  for (const part of ['docs', 'reviews', directory]) {
     targetDir = resolve(targetDir, part);
     await mkdir(targetDir).catch((error) => { if (error.code !== 'EEXIST') throw error; });
     if (!(await lstat(targetDir)).isDirectory()) throw new Error(`Expected a regular screenshot directory: ${targetDir}`);
@@ -88,7 +91,7 @@ const results = cases.flatMap(({ caseId, phase, operations }) => operations.map(
   `| \`${caseId}\` | ${labels.get(phase)} | \`${operation}\` | Pass |`));
 console.log(`## Related tests
 
-${results.length} feature checks passed. The trusted evaluation passed ${report.summary.passed}/${report.summary.total} checks including dependency and accepted regressions.
+${results.length} explorer checks captured. The trusted evaluation passed ${report.summary.passed}/${report.summary.total} checks including accepted regressions.
 
 | Case | Explorer phase | Check | Result |
 | --- | --- | --- | --- |

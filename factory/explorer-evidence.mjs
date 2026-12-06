@@ -1,19 +1,26 @@
-import { operationFor } from '../evaluation/lib/operations.mjs';
+import { frameCaseId, operationFor } from '../evaluation/lib/operations.mjs';
 
 export function explorerEvidence(report) {
   const capability = report.requestedCapability;
-  if (!/^FC\d{3}$/.test(capability) || report.summary?.failed !== 0 || !Array.isArray(report.results)
+  const animation = report.suite === 'animation' && capability === null;
+  if ((!animation && !/^FC\d{3}$/.test(capability)) || report.summary?.failed !== 0 || !Array.isArray(report.results)
     || report.results.some(({ outcome }) => outcome !== 'pass')) {
-    throw new Error('Explorer evidence requires a passing report for one capability.');
+    throw new Error('Explorer evidence requires a passing report for one capability or the animation suite.');
   }
   const cases = new Map();
-  for (const row of report.results.filter((row) => row.capability === capability)) {
-    const { caseId, operation } = row;
+  for (const row of report.results) {
+    const { caseId, operation, timestampMs } = row;
+    if (animation ? operation !== 'renderFrame' : row.capability !== capability) continue;
     const phase = operationFor(operation);
-    if (!/^[a-z0-9-]+$/.test(caseId) || !phase) throw new Error('Invalid explorer case or phase.');
-    const path = `docs/reviews/${capability}/${caseId}-${phase}.png`;
-    if (!cases.has(path)) cases.set(path, { caseId, phase, path, operations: [] });
-    cases.get(path).operations.push(operation);
+    if (typeof caseId !== 'string' || !/^[a-z0-9-]+$/.test(caseId) || !phase ||
+        (phase === 'renderFrame' && (!animation || !Number.isSafeInteger(timestampMs) || timestampMs < 0))) {
+      throw new Error('Invalid explorer case or phase.');
+    }
+    const id = animation ? frameCaseId(caseId, timestampMs) : caseId;
+    const path = `docs/reviews/${animation ? 'animation' : capability}/${id}-${phase}.png`;
+    if (!cases.has(path)) cases.set(path, { caseId: id, phase, path, operations: [] });
+    const { operations } = cases.get(path);
+    if (!operations.includes(operation)) operations.push(operation);
   }
   if (!cases.size) throw new Error('No related checks in the report.');
   return [...cases.values()];
