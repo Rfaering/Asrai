@@ -3,6 +3,10 @@ const defaultPalette = {
   primaryBorderColor: '#31577d',
   lineColor: '#475569',
 };
+const activePaint = {
+  primaryColor: '#fde68a',
+  primaryBorderColor: '#92400e',
+};
 const arrowId = 'asrai-arrow';
 const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\r': '&#13;' };
 
@@ -18,10 +22,11 @@ function labelSize(label, width, preferred) {
   return Math.min(preferred, width / Math.max(1, label.length));
 }
 
-function renderNode({ id, label, shape }, { x, y, width, height }, palette) {
+function renderNode({ id, label, shape }, { x, y, width, height }, palette, state) {
   const centerX = x + width / 2;
   const centerY = y + height / 2;
-  const presentation = `data-node-shape="true" fill="${palette.primaryColor}" stroke="${palette.primaryBorderColor}" stroke-width="1.5"`;
+  const { primaryColor, primaryBorderColor } = state === 'active' ? activePaint : palette;
+  const presentation = `data-node-shape="true" fill="${primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
   let outline;
   if (shape === 'diamond') {
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
@@ -34,7 +39,11 @@ function renderNode({ id, label, shape }, { x, y, width, height }, palette) {
   const text = label
     ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${textColor}`)
     : '';
-  return `<g data-node-id="${id}">${outline}${text}</g>`;
+  // Use the center of the upper half to clear the label and the sloped sides of diamonds.
+  const completion = state === 'complete'
+    ? renderLabel('✓', `data-completion-node-id="${id}" x="${centerX}" y="${y + height / 4}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#166534"`)
+    : '';
+  return `<g data-node-id="${id}">${outline}${text}${completion}</g>`;
 }
 
 function renderEdgeLabel(label, endpoints, points, canvasWidth) {
@@ -63,12 +72,12 @@ function renderEdge({ source, target, points }, { label, directed }, canvasWidth
   return `<path ${endpoints} d="${path}" fill="none" stroke="${lineColor}" stroke-width="1.5" stroke-linejoin="round"${marker}/>${text}`;
 }
 
-export function renderFlowchart(model, scene, overrides) {
+export function renderFlowchart(model, scene, overrides, nodeStates) {
   const { width, height } = scene;
   const palette = { ...defaultPalette, ...overrides };
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
   const edges = scene.edges.map((edge, index) => renderEdge(edge, model.edges[index], width, palette.lineColor));
-  const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index], palette));
+  const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index], palette, nodeStates?.get(node.id)));
   const subgraphs = (model.subgraphs ?? []).map(({ id, label }, index) => {
     const { x, y, width, height } = scene.subgraphs[index];
     const text = renderLabel(label, `x="${x + 16}" y="${y + 22}" font-size="${labelSize(label, width - 32, 14)}"`);
