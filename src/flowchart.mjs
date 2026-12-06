@@ -18,7 +18,7 @@ const frontmatterKeys = [
 ];
 const quotedColor = /^(["'])(#[0-9a-fA-F]{6})\1$/;
 
-function reject(line, column, message, code = 'ASRAI_SYNTAX') {
+export function reject(line, column, message, code = 'ASRAI_SYNTAX') {
   return {
     status: 'ok',
     accepted: false,
