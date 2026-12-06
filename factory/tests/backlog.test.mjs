@@ -11,6 +11,9 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
   const accepted = await json(acceptedPath);
   assert.deepEqual(validateBacklog(original,fixtures,accepted),[]);
   assert.deepEqual(validateBacklog(original,[...fixtures,{ id:'exploratory', source:'flowchart TB\nA', oracle:{accepted:true}, checks:[] }],accepted),[]);
+  const frameInStaticFixture = structuredClone(fixtures);
+  frameInStaticFixture[0].checks[0].operation = 'renderFrame';
+  assert.ok(validateBacklog(original, frameInStaticFixture, accepted).includes(`invalid fixture check ${fixtures[0].id}`));
   const changes = [
     b => b.capabilities[0].dependencies.push('FC013'),
     b => b.capabilities[0].referenceBehaviour.fixtures.push('missing'),
