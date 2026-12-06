@@ -11,4 +11,6 @@ const checkOperations = new Map([
 export const productOperations = new Set(checkOperations.values());
 export const operationFor = (checkOperation) => checkOperations.get(checkOperation);
 export const checksFor = (checks, operation) => checks.filter((check) =>
-  operation === undefined || operationFor(check.operation) === operation);
+  operation === undefined || (operation === 'renderFrame' ? check.operation === operation : operationFor(check.operation) === operation));
+
+export const frameCaseId = (caseId, timestampMs) => `frame-${caseId}-${timestampMs}ms`;
