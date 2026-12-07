@@ -55,8 +55,11 @@ export function parseAnimationDocument(source) {
       const selectorColumn = move.indices[1][0] + 1;
       const matchesEdge = ({ source, target, directed }) => directed && source === from && target === to;
       const edgeIndex = parsed.model.edges.findIndex(matchesEdge);
-      if (edgeIndex === -1 || edgeIndex !== parsed.model.edges.findLastIndex(matchesEdge)) {
-        return reject(index + 1, selectorColumn, 'A marker movement must select one directed edge.');
+      if (edgeIndex === -1) {
+        return reject(index + 1, selectorColumn, `No directed edge matches ${from} -> ${to}.`);
+      }
+      if (edgeIndex !== parsed.model.edges.findLastIndex(matchesEdge)) {
+        return reject(index + 1, selectorColumn, `Multiple directed edges match ${from} -> ${to}.`);
       }
       movement = { edgeIndex, startMs, endMs, line: index + 1, column: selectorColumn };
       continue;
@@ -69,7 +72,7 @@ export function parseAnimationDocument(source) {
     if (!Number.isSafeInteger(timeMs)) {
       return reject(index + 1, event.indices[1][0] + 1, 'Milliseconds must be a nonnegative safe integer.');
     }
-    if (!nodeIds.has(id)) return reject(index + 1, event.indices[3][0] + 1, 'Unknown node in timed event.');
+    if (!nodeIds.has(id)) return reject(index + 1, event.indices[3][0] + 1, `Unknown node '${id}' in timed event.`);
     events.push({ id, timeMs, state: action === 'activate' ? 'active' : 'complete' });
   }
   return reject(lines.length, lines.at(-1).length + 1, 'Expected } to close the animation block.');
