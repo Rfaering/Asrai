@@ -9,6 +9,7 @@
     ".github/ISSUE_TEMPLATE/feature.yml": "d74cdf5e73d3622b9450dc28211ecc5fa9bb432b620c77b0f0f7cea3a7e58173",
     ".github/pull_request_template.md": "b348ea21c36f7ded3a62e63aed7155e46539e8e669d055dfbae4c160aa289664",
     ".github/workflows/factory.yml": "104ec8bdeddd401bb27e656d8b2a411fb75c250510e1fb4ca8d5f41257d3a68e",
+    ".github/workflows/website.yml": "c15a77743b4fdf1850d978c052487ae971c0c041cb5eb96f7e12817ee027b4d5",
     ".node-version": "abf6cea6017aff42b7303297002f9b8b545bfef087361299a4d0db872607fa87",
     ".npmrc": "cde76ca04e048c3eba070a2c0dfcf5b723cf6014eab177157096b924f24ec4ca",
     "AGENTS.md": "56b1c28f16a754b8821a3f11e046bd1c73c5fea544d516a7112c848ed82e8a7d",
