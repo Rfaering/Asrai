@@ -4,6 +4,58 @@ import { execute } from '../src/index.mjs';
 
 const frame = (source, timestampMs) => execute({ protocolVersion: 1, operation: 'renderFrame', source, timestampMs });
 
+test('composes active paint, completion marks and a moving marker in an authored storyboard', async () => {
+  const graph = 'Intake[Received] --> Review[In review] --> Publish[Published]';
+  const source = `animated-flowchart LR
+${graph}
+animation {
+  at 0ms activate Intake
+  at 200ms complete Intake
+  move Review -> Publish from 100ms to 300ms
+  at 150ms activate Review
+  at 300ms complete Review
+  at 300ms complete Publish
+}`;
+  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+  const middle = await frame(source, 200);
+  const reviewShape = /<g data-node-id="Review"><rect [^>]+>/;
+  assert.notEqual(middle.svg.match(reviewShape)?.[0], baseline.svg.match(reviewShape)?.[0]);
+  assert.match(middle.svg, /data-completion-node-id="Intake"/);
+  assert.doesNotMatch(middle.svg, /data-completion-node-id="(?:Review|Publish)"/);
+  assert.match(middle.svg, /data-animation-marker="true" data-edge-source="Review" data-edge-target="Publish"/);
+  assert.deepEqual(middle.scene, baseline.scene);
+
+  const final = await frame(source, 300);
+  assert.equal(final.svg.match(reviewShape)?.[0], baseline.svg.match(reviewShape)?.[0]);
+  const completed = [...final.svg.matchAll(/data-completion-node-id="([^"]+)"/g)].map(([, id]) => id);
+  assert.deepEqual(completed, ['Intake', 'Review', 'Publish']);
+  assert.doesNotMatch(final.svg, /data-animation-marker/);
+  assert.deepEqual(final.scene, baseline.scene);
+  assert.deepEqual(await frame(source, 200), middle);
+});
+
+test('diagnoses unresolved storyboard references at the authored token without rendering a partial frame', async () => {
+  const graph = 'Intake --> Review; Intake --> Review; Review --> Publish';
+  const cases = [
+    ['  at 400ms activate Missing', 21, /Unknown node 'Missing'/],
+    ['\tat 400ms complete Missing', 20, /Unknown node 'Missing'/],
+    ['  move Publish -> Intake from 100ms to 400ms', 8, /No directed edge matches Publish -> Intake/],
+    ['  move Intake -> Review from 100ms to 400ms', 8, /Multiple directed edges match Intake -> Review/],
+  ];
+  for (const [statement, column, expectedMessage] of cases) {
+    const source = `animated-flowchart LR\r\n${graph}\r\nanimation {\r\n  at 0ms activate Intake\r\n${statement}\r\n}`;
+    const response = await frame(source, 0);
+    assert.equal(response.status, 'ok', source);
+    assert.equal(response.accepted, false, source);
+    assert.equal('scene' in response, false, source);
+    assert.equal('svg' in response, false, source);
+    assert.equal(response.diagnostics.length, 1, source);
+    const { message, ...location } = response.diagnostics[0];
+    assert.match(message, expectedMessage);
+    assert.deepEqual(location, { code: 'ASRAI_SYNTAX', severity: 'error', line: 5, column });
+  }
+});
+
 test('samples an inclusive activation boundary without changing the graph or remembering earlier requests', async () => {
   const graph = '  open("Open & ready") -->|next| review{In review}';
   const source = `\r\n\tanimated-flowchart\tTD  \r\n${graph}\r\n\r\n animation\t{\r\n\tat\t2000ms\tactivate\treview  \r\n }\r\n`;
