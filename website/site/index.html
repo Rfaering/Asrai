@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Follow an issue through review to merge with Asrai’s flowchart animation extension.">
+  <title>Asrai — See how a process unfolds</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./playback.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page-width masthead-inner">
+      <a class="wordmark" href="./">
+        <span class="wordmark-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+        Asrai
+      </a>
+      <a class="repository" href="https://github.com/Rfaering/Asrai">GitHub</a>
+    </div>
+  </header>
+
+  <main class="page-width">
+    <div class="intro">
+      <h1><span>See how a</span> <span>process unfolds</span></h1>
+      <p>Asrai adds motion to familiar flowcharts. Follow an issue as it moves into review and reaches merge.</p>
+    </div>
+
+    <section class="demo" aria-labelledby="example-title">
+      <header class="demo-header">
+        <h2 id="example-title">Issue workflow</h2>
+      </header>
+      <div class="canvas" role="img" aria-label="Issue leads to Review, which leads to Merged.">
+        <div id="diagram" aria-hidden="true">
+          <!-- STATIC_DIAGRAM -->
+        </div>
+      </div>
+      <div class="transport">
+        <button id="play" class="play" type="button" disabled>
+          <span class="play-symbol" aria-hidden="true"></span>
+          <span id="play-label">Play</span>
+        </button>
+        <div class="playback-progress">
+          <progress id="progress" max="3000" value="0" aria-label="Playback progress"></progress>
+          <span class="time" aria-hidden="true"><span id="elapsed">0.00</span> / 3.00 s</span>
+        </div>
+        <p id="status" role="status">Playback needs JavaScript</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-width footer">
+    <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/flowchart-core.md">Flowchart syntax</a>
+    <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/animation-storyboard.md">Animation extension</a>
+  </footer>
+</body>
+</html>
