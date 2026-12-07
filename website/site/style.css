@@ -14,6 +14,7 @@
   --stage: #12241d;
   --canvas: #182b23;
   --stage-rule: #43584c;
+  --progress-track: #60776a;
   --stage-text: #f3f6eb;
   --stage-quiet: #bdccbf;
   --signal: #dcfc75;
@@ -179,11 +180,11 @@ progress {
   height: .24rem;
   border: 0;
   border-radius: 1rem;
-  background-color: var(--stage-rule);
+  background-color: var(--progress-track);
   color: var(--signal);
   overflow: hidden;
 }
-progress::-webkit-progress-bar { background-color: var(--stage-rule); }
+progress::-webkit-progress-bar { background-color: var(--progress-track); }
 progress::-webkit-progress-value { background-color: var(--signal); }
 progress::-moz-progress-bar { background-color: var(--signal); }
 .time {
@@ -218,4 +219,14 @@ progress::-moz-progress-bar { background-color: var(--signal); }
   .play { min-width: 5.2rem; }
   .playback-progress { gap: .5rem; }
   #status { grid-column: 1 / -1; min-width: 0; text-align: start; }
+}
+
+@media (width > 55rem) and (height <= 49rem) {
+  .intro { padding-block: clamp(2.5rem, 8vh, 4rem) 2rem; }
+  .canvas { min-height: clamp(11.25rem, 29vh, 14rem); }
+}
+
+@media (width <= 55rem) and (height <= 42rem) {
+  .intro { padding-block: 1.65rem 1.3rem; gap: .9rem; }
+  .canvas { min-height: 8.25rem; }
 }

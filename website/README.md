@@ -27,7 +27,7 @@ npm exec --prefix website -- playwright install chromium
 npm test --prefix website
 ```
 
-The test command rebuilds and serves the production output at a repository-style path. Chromium checks the initial static graph, verifies the bytes of the engine modules requested by the page against the pin, and exercises Play and Replay through the exact 1000, 2000, and 3000 ms frames. It also checks the no-script fallback and mobile playback on the browser clock. Set `WEBSITE_SCREENSHOTS=artifacts/website` in the environment to capture the desktop, mobile, midpoint, activation, and completion screenshots. Paths are relative to `website/`. The Actions run uploads these as `homepage-browser-evidence`.
+The test command rebuilds and serves the production output at a repository-style path. Chromium checks the initial static graph, verifies the bytes of the engine modules requested by the page against the pin, and exercises Play and Replay through the exact 1000, 2000, and 3000 ms frames. It also checks the no-script fallback, Play visibility at short viewport sizes, and mobile playback on the browser clock. Set `WEBSITE_SCREENSHOTS=artifacts/website` in the environment to capture the desktop, mobile, midpoint, activation, and completion screenshots. Paths are relative to `website/`. The Actions run uploads these as `homepage-browser-evidence`.
 
 ## Deploy
 

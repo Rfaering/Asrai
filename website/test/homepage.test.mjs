@@ -55,6 +55,21 @@ test('homepage loads a static, navigable example without JavaScript', async t =>
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
 
+test('Play is in view on arrival at short laptop and phone sizes', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 320, height: 568 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto(url);
+    await page.evaluate(() => document.fonts.ready);
+    const play = page.getByRole('button', { name: 'Play', exact: true });
+    const bounds = await play.boundingBox();
+    assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height,
+      `Play should fit within the initial viewport at ${viewport.width}×${viewport.height}`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  }
+});
+
 test('Play and replay render the exact midpoint, activation and completion from the pinned engine', async t => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   t.after(() => page.close());
