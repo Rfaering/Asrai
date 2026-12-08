@@ -45,7 +45,10 @@ test('specified animation issues retain FC titles and become ready in accepted d
   const fixtures = await json('fixtures/flowchart/cases.json');
   const frames = await readFrameCases();
   const animation = document.capabilities.filter(({ milestone }) => milestone === 'flowchart-animation-v1');
-  const accepted = new Set((await json(acceptedPath)).filter((id) => !animation.some((capability) => capability.id === id)));
+  // Model the acceptance state immediately before the first animation capability.
+  const accepted = new Set(document.capabilities
+    .filter(({ priority }) => priority < animation[0].priority)
+    .map(({ id }) => id));
   const { issues } = await json('factory/github-issues.json');
   assert.deepEqual(animation.map(({ id }) => [id, issues[id]]), [['FC016', 38], ['FC017', 39], ['FC018', 43]]);
   assert.deepEqual(animation.map(({ dependencies }) => dependencies), [['FC012'], ['FC016'], ['FC017']]);
