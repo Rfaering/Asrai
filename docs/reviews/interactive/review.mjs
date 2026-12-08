@@ -109,18 +109,31 @@ function showExpectations(selected) {
       const { code, line, column } = check.expected.diagnostic;
       group.append(element('p', `Expected diagnostic: ${code} (${line}:${column})`));
     } else {
-      const { activeNodes, completedNodes, marker } = check.expected;
-      group.append(element('p', `Expected active nodes: ${activeNodes.join(', ') || 'None'}`));
+      const { activeNodes, completedNodes, marker, nodePaint, drawnChecks, sameAsTimestampMs } = check.expected;
+      if (activeNodes.length || !nodePaint) group.append(element('p', `Expected active nodes: ${activeNodes.join(', ') || 'None'}`));
       if (completedNodes.length) {
         group.append(element('p', `Expected completed nodes: ${completedNodes.join(', ')}`));
       }
       if (marker) {
-        group.append(element('p', `Expected marker: ${marker.source} → ${marker.target} at ${marker.progress * 100}%`));
+        const route = `${marker.source} → ${marker.target}`;
+        const detail = marker.handoff
+          ? `${percent(marker.handoff.eased)} ${marker.handoff.phase === 'emerge' ? 'emergence' : 'of eased travel'}`
+          : percent(marker.progress);
+        group.append(element('p', `Expected marker: ${route} at ${detail}`));
       }
+      for (const [id, { fill, stroke }] of Object.entries(nodePaint ?? {})) {
+        group.append(element('p', `Expected ${id} paint: fill ${fill}, stroke ${stroke}`));
+      }
+      for (const [id, progress] of Object.entries(drawnChecks ?? {})) {
+        group.append(element('p', `Expected ${id} check: ${percent(progress)} drawn`));
+      }
+      if (sameAsTimestampMs !== undefined) group.append(element('p', `Expected hold from ${sameAsTimestampMs} ms`));
     }
     panel.append(group);
   }
 }
+
+const percent = (fraction) => `${Number((fraction * 100).toFixed(3))}%`;
 
 function storeVerdicts(entry, results, fromDisplayedRun = false) {
   const previous = verdicts.get(entry.id);

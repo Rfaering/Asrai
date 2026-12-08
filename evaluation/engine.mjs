@@ -5,6 +5,7 @@ import { compareResponse } from './lib/compare.mjs';
 import { geometryFailures, qualityMetrics } from './lib/geometry.mjs';
 import { checksFor, operationFor, productOperations } from './lib/operations.mjs';
 import { paletteFailures } from './lib/palette.mjs';
+import { drawnCheckFailures, handoffMarkerFailures, sampledPaintMatches } from './lib/frame-motion.mjs';
 
 function edgeValues(edges, property) {
   return edges.map((edge) => JSON.stringify([edge.source, edge.target, edge[property]])).sort();
@@ -58,7 +59,7 @@ function directionDiffers(scene, check) {
   return !{ LR: a.x < b.x, RL: a.x > b.x, TB: a.y < b.y, BT: a.y > b.y }[direction];
 }
 
-function compareFrame(baseline, frame, { activeNodes, completedNodes = [], marker }, activePaint) {
+function compareFrame(baseline, frame, { activeNodes, completedNodes = [], marker, nodePaint = {}, drawnChecks }, activePaint) {
   const failures = [];
   if (!isDeepStrictEqual(frame.actual.scene, baseline.actual.scene)) failures.push('frame scene geometry differs from static render');
   if (!isDeepStrictEqual(frame.drawing.scene, baseline.drawing.scene) ||
@@ -67,25 +68,36 @@ function compareFrame(baseline, frame, { activeNodes, completedNodes = [], marke
   if (!isDeepStrictEqual([...frame.drawing.completedNodes].sort(), [...completedNodes].sort())) {
     failures.push('drawn completion checkmarks differ from expected node states');
   }
+  failures.push(...drawnCheckFailures(frame.drawing, drawnChecks));
   const [drawnMarker] = frame.drawing.markers;
   if (!marker) {
     if (drawnMarker) failures.push('unexpected animation marker');
   } else {
     const sameEdge = ({ source, target }) => source === marker.source && target === marker.target;
-    const targets = frame.drawing.markerTargets.filter(sameEdge);
-    if (frame.drawing.markers.length !== 1 || !sameEdge(drawnMarker) || targets.length !== 1) {
-      failures.push('expected one marker on the specified directed edge');
+    if (marker.handoff) {
+      failures.push(...handoffMarkerFailures(frame.drawing, frame.actual.scene, marker, drawnMarker, sameEdge));
     } else {
-      const [{ x, y }] = targets;
-      if (![x, y, drawnMarker.x, drawnMarker.y].every(Number.isFinite) ||
-          Math.hypot(drawnMarker.x - x, drawnMarker.y - y) > 1) {
-        failures.push('drawn marker is outside its expected position');
+      const targets = frame.drawing.markerTargets.filter(sameEdge);
+      if (frame.drawing.markers.length !== 1 || !sameEdge(drawnMarker) || targets.length !== 1) {
+        failures.push('expected one marker on the specified directed edge');
+      } else {
+        const [{ x, y }] = targets;
+        if (![x, y, drawnMarker.x, drawnMarker.y].every(Number.isFinite) ||
+            Math.hypot(drawnMarker.x - x, drawnMarker.y - y) > 1) {
+          failures.push('drawn marker is outside its expected position');
+        }
       }
     }
   }
   const paintByNode = new Map(frame.drawing.nodePaint.map(({ id, ...paint }) => [id, paint]));
   for (const { id, ...inactive } of baseline.drawing.nodePaint) {
     const paint = paintByNode.get(id);
+    if (Object.hasOwn(nodePaint, id)) {
+      if (!sampledPaintMatches(frame.drawing, id, paint, nodePaint[id])) {
+        failures.push(`node ${id} paint differs from its expected sampled colors`);
+      }
+      continue;
+    }
     if (!activeNodes.includes(id)) {
       if (!isDeepStrictEqual(paint, inactive)) failures.push(`node ${id} must retain its inactive paint`);
       continue;
@@ -149,19 +161,23 @@ export function createEngine(candidate) {
       return { caseId: id, samples: [{ timestampMs, diagnostic, result: actual, outcome, failures }] };
     }
     const baseline = await request({ operation: 'render', source: baselineSource });
-    if (baseline.drawing?.completedNodes?.length || baseline.drawing?.markers?.length) {
+    if (baseline.drawing?.completedNodes?.length || baseline.drawing?.drawnChecks?.length || baseline.drawing?.markers?.length) {
       baseline.failures.push('unexpected animation decorations in static render');
     }
     const results = [];
     const activePaint = new Map();
     const outputByTime = new Map();
     for (const sample of samples) {
-      const { timestampMs } = sample;
+      const { timestampMs, sameAsTimestampMs } = sample;
       const frame = await request({ operation: 'renderFrame', source, timestampMs }, sample);
       const failures = [...baseline.failures.map((failure) => `static baseline: ${failure}`), ...frame.failures];
       if (!failures.length) failures.push(...compareFrame(baseline, frame, sample, activePaint));
       const earlier = outputByTime.get(timestampMs);
       if (earlier && frame.output && !earlier.equals(frame.output)) failures.push('repeated timestamp response bytes differ');
+      if (sameAsTimestampMs !== undefined) {
+        const held = outputByTime.get(sameAsTimestampMs);
+        if (!held || !frame.output?.equals(held)) failures.push('held frame response bytes differ');
+      }
       if (!earlier && frame.output) outputByTime.set(timestampMs, frame.output);
       const outcome = baseline.unavailable || frame.unavailable ? 'unavailable' : failures.length ? 'fail' : 'pass';
       results.push({ ...sample, result: frame.actual, outcome, failures });

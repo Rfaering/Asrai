@@ -39,7 +39,8 @@ async function catalog() {
   for (const fixture of fixtures) {
     const { capability, diagnostic } = fixture;
     const labels = new Map(fixture.model?.nodes.map(({ id, label }) => [id, label]));
-    for (const { timestampMs, activeNodes, completedNodes = [], marker } of diagnostic ? [diagnostic] : fixture.samples) {
+    for (const { timestampMs, activeNodes, completedNodes = [], marker, nodePaint, drawnChecks, sameAsTimestampMs }
+      of diagnostic ? [diagnostic] : fixture.samples) {
       const id = frameCaseId(fixture.id, timestampMs);
       if (frameFixtures.has(id)) continue;
       if (cases.some((entry) => entry.id === id)) throw new Error(`Duplicate explorer case ${id}.`);
@@ -47,7 +48,7 @@ async function catalog() {
       const expected = diagnostic ? { diagnostic } : {
         activeNodes: activeNodes.map((node) => labels.get(node)),
         completedNodes: completedNodes.map((node) => labels.get(node)),
-        marker,
+        marker, nodePaint, drawnChecks, sameAsTimestampMs,
       };
       cases.push({
         id, source: fixture.source, timestampMs,
@@ -58,14 +59,26 @@ async function catalog() {
   return { cases, policy, frameFixtures };
 }
 
-const pendingFrames = new Map();
+const frameRuns = new Map();
 async function runFrame(fixture, timestampMs, policy, digest) {
   // Keep the full sample sequence for repeated-response and cross-time checks.
   const key = JSON.stringify([digest, policy, fixture]);
-  if (!pendingFrames.has(key)) {
-    pendingFrames.set(key, engine.runFrameCase(fixture, policy).finally(() => pendingFrames.delete(key)));
+  let run = frameRuns.get(fixture.id);
+  if (run?.key !== key) {
+    const release = () => {
+      if (frameRuns.get(fixture.id) === run) frameRuns.delete(fixture.id);
+    };
+    const result = engine.runFrameCase(fixture, policy).then(async (report) => {
+      if (report.samples.some(sample => sample.outcome === 'unavailable') || await candidateDigest(candidate) !== digest) release();
+      return report;
+    }).catch(error => {
+      release();
+      throw error;
+    });
+    run = { key, result };
+    frameRuns.set(fixture.id, run);
   }
-  const { samples } = await pendingFrames.get(key);
+  const { samples } = await run.result;
   const atTime = samples.filter((sample) => sample.timestampMs === timestampMs);
   const failures = [...new Set(atTime.flatMap((sample) => sample.failures))];
   const failed = atTime.find((sample) => sample.outcome === 'fail');

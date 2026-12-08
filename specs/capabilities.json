@@ -469,6 +469,76 @@
         "storyboard-missing-edge:renderFrame"
       ],
       "specification": "specified"
+    },
+    {
+      "id": "FC019",
+      "priority": 19,
+      "milestone": "flowchart-animation-v2",
+      "description": "Ease flowchart node activation and completion",
+      "referenceBehaviour": {
+        "version": "Asrai animation v2",
+        "source": "specs/animation-handoffs.md",
+        "fixtures": [
+          "timed-node-boundaries",
+          "timed-check-node-shapes",
+          "timed-node-zero-duration",
+          "timed-node-invalid-duration",
+          "timed-node-overflow",
+          "timed-node-unknown",
+          "timed-node-overlap",
+          "timed-node-tie"
+        ]
+      },
+      "dependencies": [
+        "FC018"
+      ],
+      "acceptanceCriteria": [
+        "timed-node-boundaries:renderFrame",
+        "timed-check-node-shapes:renderFrame",
+        "timed-node-zero-duration:renderFrame",
+        "timed-node-invalid-duration:renderFrame",
+        "timed-node-overflow:renderFrame",
+        "timed-node-unknown:renderFrame",
+        "timed-node-overlap:renderFrame",
+        "timed-node-tie:renderFrame"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC020",
+      "priority": 20,
+      "milestone": "flowchart-animation-v2",
+      "description": "Ease a marker through sequential flowchart handoffs",
+      "referenceBehaviour": {
+        "version": "Asrai animation v2",
+        "source": "specs/animation-handoffs.md",
+        "fixtures": [
+          "eased-handoff-marker",
+          "adjacent-handoffs",
+          "handoff-overlap",
+          "handoff-mixed-modes",
+          "handoff-unsupported-route",
+          "handoff-bent-route",
+          "handoff-missing-edge",
+          "handoff-ambiguous-edge",
+          "composed-eased-storyboard"
+        ]
+      },
+      "dependencies": [
+        "FC019"
+      ],
+      "acceptanceCriteria": [
+        "eased-handoff-marker:renderFrame",
+        "adjacent-handoffs:renderFrame",
+        "handoff-overlap:renderFrame",
+        "handoff-mixed-modes:renderFrame",
+        "handoff-unsupported-route:renderFrame",
+        "handoff-bent-route:renderFrame",
+        "handoff-missing-edge:renderFrame",
+        "handoff-ambiguous-edge:renderFrame",
+        "composed-eased-storyboard:renderFrame"
+      ],
+      "specification": "specified"
     }
   ]
 }
