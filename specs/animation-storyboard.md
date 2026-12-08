@@ -1,5 +1,7 @@
 # Flowchart animation storyboard
 
+The opt-in duration and handoff extensions are specified in [Timed node transitions and sequential handoffs](animation-handoffs.md).
+
 The [frame contract](animation-frames.md) defines the animated document and the `renderFrame` request. This specification extends that contract from one activation to the Issue → Review → Merged storyboard. It also defines how the explorer inspects and plays those frames.
 
 ## Worked source

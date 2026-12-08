@@ -129,6 +129,13 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
         for(let current=el;current&&current!==document.body;current=current.parentElement){const style=getComputedStyle(current);if(style.display==='none'||style.visibility==='hidden'||Number(style.opacity)===0)return false;}
         return true;
       };
+      const opacityOf = (element) => {
+        let opacity = 1;
+        for (let current = element; current && current !== document.body; current = current.parentElement) {
+          opacity *= Number(getComputedStyle(current).opacity);
+        }
+        return opacity;
+      };
       const painted=color=>color!=='none' && !/^rgba\(.*,[ ]*0\)$/.test(color);
       const matrixFor=el=>svgElement.getCTM().inverse().multiply(el.getCTM());
       const bounds=(el,matrix=matrixFor(el))=>{
@@ -138,6 +145,8 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
         return {x,y,width:Math.max(...points.map(p=>p.x))-x,height:Math.max(...points.map(p=>p.y))-y};
       };
       const nodePaint = [];
+      const nodeOpacities = [];
+      const labelBounds = [];
       let colorContext;
       if (recordFrame) {
         const canvas = document.createElement('canvas');
@@ -164,10 +173,14 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
           const stroke = Number(style.strokeOpacity) > 0 && Number.parseFloat(style.strokeWidth) > 0
             ? visibleColor(style.stroke) : null;
           nodePaint.push({ id: group.getAttribute('data-node-id'), fill, stroke });
+          const opacity = opacityOf(shape);
+          nodeOpacities.push({ id: group.getAttribute('data-node-id'), fill: opacity * Number(style.fillOpacity),
+            stroke: opacity * Number(style.strokeOpacity) });
           if (fill === null && stroke === null) failures.push('SVG node paint is invisible');
         }
         const texts=[...group.querySelectorAll(recordFrame ? 'text:not([data-completion-node-id])' : 'text')];
         for(const text of texts){const t=bounds(text);if(!visible(text)||getComputedStyle(text).fill==='none')failures.push('SVG label is invisible');if(t.x<b.x-2||t.y<b.y-2||t.x+t.width>b.x+b.width+2||t.y+t.height>b.y+b.height+2)failures.push('SVG label outside node bounds');}
+        if (recordFrame) labelBounds.push(...texts.map(text => bounds(text)));
         return {id:group.getAttribute('data-node-id'),...b,label:texts.map(t=>t.textContent).join('')};
       });
       const arrowhead = [];
@@ -175,7 +188,8 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       const markerTargets = [];
       const edges=[...svgElement.querySelectorAll('path[data-edge-source][data-edge-target]')].map(path=>{
         const matrix=matrixFor(path),length=path.getTotalLength();
-        const start=path.getPointAtLength(0).matrixTransform(matrix),end=path.getPointAtLength(length).matrixTransform(matrix);
+        const first=path.getPointAtLength(0),last=path.getPointAtLength(length);
+        const start=first.matrixTransform(matrix),end=last.matrixTransform(matrix);
         if(!visible(path)||getComputedStyle(path).stroke==='none'||Number.parseFloat(getComputedStyle(path).strokeWidth)<=0)failures.push('SVG edge is invisible');
         const marker=/^url\(#([A-Za-z_][\w.-]*)\)$/.exec(path.getAttribute('marker-end')??'');
         const markerElement=marker?svgElement.querySelector(`[id="${marker[1]}"]`):null;
@@ -185,6 +199,7 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
           edgePaths.push({
             source, target,
             data: path.getAttribute('d'), matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f],
+            straight: Math.abs(length - Math.hypot(last.x - first.x, last.y - first.y)) <= 0.01,
           });
           if (markerProgress !== undefined && markerElement?.localName === 'marker') {
             const point = path.getPointAtLength(length * markerProgress).matrixTransform(matrix);
@@ -230,18 +245,50 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       }
       const result = {failures:[...new Set(failures)],text:[...svgElement.querySelectorAll('text')].map(t=>t.textContent).join('\n'),edgeLabels,scene:{width:viewBox.width,height:viewBox.height,nodes,edges,...(subgraphs.length?{subgraphs}:{})}};
       if (recordFrame) {
+        const uniformScale = ({ a, b, c, d }) => {
+          const scale = Math.hypot(a, b);
+          const limit = 1e-6 * scale;
+          return Number.isFinite(scale) && scale > 0 && Math.abs(Math.hypot(c, d) - scale) <= limit &&
+            Math.abs((a * c + b * d) / scale) <= limit ? scale : 0;
+        };
+        const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width &&
+          a.y < b.y + b.height && b.y < a.y + a.height;
+        const paintsBefore = (first, last) => Boolean(first?.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const nodeShapes = [...svgElement.querySelectorAll('[data-node-shape]')];
         const completedNodes = [];
+        const drawnChecks = [];
         for (const mark of svgElement.querySelectorAll('[data-completion-node-id]')) {
           const id = mark.getAttribute('data-completion-node-id');
           const node = nodes.find((entry) => entry.id === id);
-          if (mark.localName !== 'text' || mark.parentElement?.getAttribute('data-node-id') !== id ||
+          if (mark.parentElement?.getAttribute('data-node-id') !== id ||
               mark.closest('defs,marker') || !node) {
             failures.push(`invalid visible completion checkmark for ${id}`);
             continue;
           }
           const box = bounds(mark);
           const style = getComputedStyle(mark);
-          if (mark.textContent.trim() !== '✓' || !visible(mark) || !visibleColor(style.fill) ||
+          if (mark.localName === 'path') {
+            const matrix = matrixFor(mark);
+            const scale = uniformScale(matrix);
+            const length = mark.getTotalLength();
+            const strokeWidth = Number.parseFloat(style.strokeWidth) * scale;
+            const pad = strokeWidth / 2;
+            if (!visible(mark) || style.fill !== 'none' || visibleColor(style.stroke) !== '22,101,52,255' ||
+                !paintsBefore(mark.parentElement.querySelector('[data-node-shape]'), mark) ||
+                Number(style.strokeOpacity) * opacityOf(mark) !== 1 || style.strokeLinecap !== 'round' || style.strokeLinejoin !== 'round' ||
+                style.strokeDasharray !== 'none' || !scale || Math.abs(strokeWidth - 2) > 0.25 ||
+                !Number.isFinite(length) || length <= 0 || box.x - pad < node.x || box.y - pad < node.y ||
+                box.x + box.width + pad > node.x + node.width || box.y + box.height + pad > node.y + node.height) {
+              failures.push(`invalid visible drawn check for ${id}`);
+            }
+            const points = [0, 0.25, 0.5, 0.75, 1].map(fraction => {
+              const { x, y } = mark.getPointAtLength(length * fraction).matrixTransform(matrix);
+              return { x, y };
+            });
+            drawnChecks.push({ id, length: length * scale, points });
+            continue;
+          }
+          if (mark.localName !== 'text' || mark.textContent.trim() !== '✓' || !visible(mark) || !visibleColor(style.fill) ||
               Number(style.fillOpacity) <= 0 || box.width <= 0 || box.height <= 0 ||
               box.x < node.x || box.y < node.y || box.x + box.width > node.x + node.width ||
               box.y + box.height > node.y + node.height) {
@@ -259,7 +306,8 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
             continue;
           }
           const matrix = matrixFor(marker);
-          const { width, height } = bounds(marker, matrix);
+          const box = bounds(marker, matrix);
+          const { width, height } = box;
           // A diagonal line can have positive bounds along both axes.
           const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
           if (!Number.isFinite(determinant) || determinant === 0 ||
@@ -268,12 +316,18 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
             continue;
           }
           const center = new DOMPoint(marker.cx.baseVal.value, marker.cy.baseVal.value).matrixTransform(matrix);
+          const radius = marker.r.baseVal.value * uniformScale(matrix);
+          const circleBounds = { x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2 };
           markers.push({
             source: marker.getAttribute('data-edge-source'), target: marker.getAttribute('data-edge-target'),
-            x: center.x, y: center.y,
+            x: center.x, y: center.y, radius,
+            opaque: Number(style.fillOpacity) * opacityOf(marker) === 1 && visibleColor(style.fill)?.endsWith(',255'),
+            aboveNodes: nodeShapes.every(shape => paintsBefore(shape, marker)),
+            clearsLabels: !labelBounds.some(label => overlaps(label, circleBounds)),
           });
         }
-        Object.assign(result, { nodePaint, edgePaths, completedNodes, markers, markerTargets, failures: [...new Set(failures)] });
+        Object.assign(result, { nodePaint, nodeOpacities, edgePaths, completedNodes, drawnChecks, markers, markerTargets,
+          failures: [...new Set(failures)] });
       }
       if (recordPalette) {
         const colors = (selector, property) => [...svgElement.querySelectorAll(selector)].map((shape) => getComputedStyle(shape)[property]);

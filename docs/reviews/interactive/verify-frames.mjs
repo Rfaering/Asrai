@@ -16,6 +16,7 @@ export async function verifyFrames(browser, scratch) {
   const fixtures = await readFrameCases();
   const candidate = resolve(scratch, 'frames');
   await cp(resolve(root, 'src'), resolve(candidate, 'src'), { recursive: true });
+  await copyFile(resolve(root, 'reference/tests/frame-responses.mjs'), resolve(candidate, 'src/frame-responses.mjs'));
   const setup = resolve(candidate, 'src/frames.json');
   const setupFrames = (wrongAtBoundary) => writeFile(setup, JSON.stringify({ wrongAtBoundary, fixtures }));
   await setupFrames(false);
@@ -23,6 +24,7 @@ export async function verifyFrames(browser, scratch) {
   await writeFile(resolve(candidate, 'src/adapter.mjs'), `
 import { readFile } from 'node:fs/promises';
 import { execute } from './index.mjs';
+import { fixtureFrame } from './frame-responses.mjs';
 process.stdin.setEncoding('utf8');
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
@@ -46,28 +48,7 @@ if (operation !== 'renderFrame') {
     if (!sample) throw new Error('Expected a timestamp from the fixture.');
     const frame = await execute({ ...request, source: fixture.baselineSource, operation: 'render' });
     const wrong = wrongAtBoundary && timestampMs === 2000 && fixture.id === 'review-activation';
-    for (const id of wrong ? [] : sample.activeNodes) {
-      frame.svg = frame.svg.replace(new RegExp('(<g data-node-id="' + id + '"><rect[^>]*?)fill="[^"]+"'), '$1fill="#92d1bf"');
-    }
-    for (const id of sample.completedNodes ?? []) {
-      const { x, y, width } = frame.scene.nodes.find((node) => node.id === id);
-      const group = frame.svg.indexOf('<g data-node-id="' + id + '">');
-      const end = frame.svg.indexOf('</g>', group);
-      const mark = '<text data-completion-node-id="' + id + '" x="' + (x + width - 11)
-        + '" y="' + (y + 13) + '" font-size="12">✓</text>';
-      frame.svg = frame.svg.slice(0, end) + mark + frame.svg.slice(end);
-    }
-    if (sample.marker) {
-      const { source, target, progress } = sample.marker;
-      const { points } = frame.scene.edges.find((edge) => edge.source === source && edge.target === target);
-      const [start, end] = [points[0], points.at(-1)];
-      const x = start.x + (end.x - start.x) * progress;
-      const y = start.y + (end.y - start.y) * progress;
-      const marker = '<circle data-animation-marker="true" data-edge-source="' + source
-        + '" data-edge-target="' + target + '" cx="' + x + '" cy="' + y + '" r="4" fill="blue"/>';
-      frame.svg = frame.svg.replace('</svg>', marker + '</svg>');
-    }
-    process.stdout.write(JSON.stringify(frame));
+    process.stdout.write(JSON.stringify(fixtureFrame(frame, wrong ? { ...sample, activeNodes: [] } : sample)));
   }
 }
 `);
@@ -110,6 +91,12 @@ if (operation !== 'renderFrame') {
     await pass.waitFor();
     await page.getByText('Expected diagnostic: ASRAI_SYNTAX (5:22)', { exact: true }).waitFor();
     await page.locator('#response .diagnostics').getByText(/ASRAI_SYNTAX/).waitFor();
+    await page.getByRole('button', { name: /frame-composed-eased-storyboard-3600ms/ }).click();
+    await pass.waitFor();
+    await page.getByText('Expected marker: review → merged at 15.625% of eased travel', { exact: true }).waitFor();
+    await page.getByText('Expected issue check: 100% drawn', { exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector('#response img')?.naturalWidth > 0);
+    await page.screenshot({ path: resolve(root, evidence, 'handoff-review-merged-3600ms.png'), fullPage: true, animations: 'disabled' });
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

@@ -86,6 +86,21 @@ test('capability selection includes dependencies and all accepted regressions',(
   assert.throws(()=>selectedIds(backlog,'missing'));
   assert.throws(()=>selectedIds(backlog,'FC014'));
 });
+test('timed transitions gate sequential handoffs and their composed storyboard', async () => {
+  const { capabilities } = await json('specs/capabilities.json');
+  const accepted = new Set((await json(acceptedPath)).filter(id => id !== 'FC019' && id !== 'FC020'));
+  const { issues } = await json('factory/github-issues.json');
+  const transitions = capabilities.find(capability => capability.id === 'FC019');
+  const handoffs = capabilities.find(capability => capability.id === 'FC020');
+  assert.deepEqual([issues[transitions.id], issues[handoffs.id]], [70, 71]);
+  assert.deepEqual(transitions.dependencies, ['FC018']);
+  assert.deepEqual(handoffs.dependencies, ['FC019']);
+  assert.equal(nextCapability({ capabilities, accepted }).id, 'FC019');
+  assert.equal(capabilityStage(handoffs, accepted), 'blocked');
+  accepted.add('FC019');
+  assert.equal(nextCapability({ capabilities, accepted }).id, 'FC020');
+  assert.ok(handoffs.acceptanceCriteria.includes('composed-eased-storyboard:renderFrame'));
+});
 test('generated properties are deterministic, seed-sensitive and have independent expected models',()=>{
   const ids=new Set(['FC007','FC012']);
   assert.equal(generatedChecks(ids).length,36);

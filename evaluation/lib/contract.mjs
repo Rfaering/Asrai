@@ -28,7 +28,8 @@ export async function readFrameCases() {
     if (diagnostic) {
       const { timestampMs, code, line, column } = diagnostic;
       if (samples !== undefined || !Number.isSafeInteger(timestampMs) || timestampMs < 0 ||
-          code !== 'ASRAI_SYNTAX' || ![line, column].every((n) => Number.isSafeInteger(n) && n > 0)) {
+          !['ASRAI_SYNTAX', 'ASRAI_UNSUPPORTED'].includes(code) ||
+          ![line, column].every((n) => Number.isSafeInteger(n) && n > 0)) {
         throw new Error(`Invalid animation diagnostic expectation in ${id}.`);
       }
       continue;
@@ -38,7 +39,8 @@ export async function readFrameCases() {
     }
     const graph = normalizeModel(model);
     const nodeIds = new Set(graph.nodes.map((node) => node.id));
-    for (const { timestampMs, activeNodes, completedNodes = [], marker } of samples) {
+    const seenTimes = new Set();
+    for (const { timestampMs, activeNodes, completedNodes = [], marker, nodePaint, drawnChecks, sameAsTimestampMs } of samples) {
       if (!Number.isSafeInteger(timestampMs) || timestampMs < 0 || !Array.isArray(activeNodes) ||
           !Array.isArray(completedNodes)) {
         throw new Error(`Invalid frame expectation in ${id} at ${timestampMs} ms.`);
@@ -47,11 +49,34 @@ export async function readFrameCases() {
       if (new Set(states).size !== states.length || states.some((nodeId) => !nodeIds.has(nodeId))) {
         throw new Error(`Invalid node states in ${id} at ${timestampMs} ms.`);
       }
-      if (marker && (!Number.isFinite(marker.progress) || marker.progress < 0 || marker.progress >= 1 ||
-          graph.edges.filter((edge) => edge.directed && edge.source === marker.source && edge.target === marker.target).length !== 1)) {
-        throw new Error(`Invalid marker expectation in ${id} at ${timestampMs} ms.`);
+      if (marker) {
+        const { progress, handoff } = marker;
+        const validPosition = handoff
+          ? progress === undefined && ['emerge', 'travel'].includes(handoff.phase) &&
+            Number.isFinite(handoff.eased) && handoff.eased >= 0 && handoff.eased < 1 &&
+            (handoff.phase !== 'emerge' || handoff.eased > 0)
+          : Number.isFinite(progress) && progress >= 0 && progress < 1;
+        const edges = graph.edges.filter((edge) => edge.directed && edge.source === marker.source && edge.target === marker.target);
+        if (!validPosition || edges.length !== 1) throw new Error(`Invalid marker expectation in ${id} at ${timestampMs} ms.`);
       }
+      if (nodePaint !== undefined && (!isRecord(nodePaint) || Object.entries(nodePaint).some(([nodeId, paint]) =>
+        !nodeIds.has(nodeId) || activeNodes.includes(nodeId) || !isRecord(paint) ||
+        ![paint.fill, paint.stroke].every(color => typeof color === 'string' && /^#[a-f0-9]{6}$/i.test(color))))) {
+        throw new Error(`Invalid sampled paint in ${id} at ${timestampMs} ms.`);
+      }
+      if (drawnChecks !== undefined && (!isRecord(drawnChecks) || Object.entries(drawnChecks).some(([nodeId, progress]) =>
+        !nodeIds.has(nodeId) || states.includes(nodeId) || !Number.isFinite(progress) || progress <= 0 || progress > 1))) {
+        throw new Error(`Invalid drawn check in ${id} at ${timestampMs} ms.`);
+      }
+      if (sameAsTimestampMs !== undefined && (!seenTimes.has(sameAsTimestampMs) || sameAsTimestampMs >= timestampMs)) {
+        throw new Error(`Invalid hold expectation in ${id} at ${timestampMs} ms.`);
+      }
+      seenTimes.add(timestampMs);
     }
   }
   return cases;
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
