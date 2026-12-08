@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Issue → Review handoff</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e6e1d8; color: #182a34; font: 16px system-ui, sans-serif; }
+    main { max-width: 960px; margin: 0 auto; }
+    #frame { aspect-ratio: 16 / 9; background: #f4f0e7; }
+    #frame svg { display: block; width: 100%; height: auto; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; background: #fffdf8; }
+    button, input { font: inherit; }
+    button { min-width: 86px; border: 0; border-radius: 6px; padding: 8px 12px; color: white; background: #0c6356; cursor: pointer; }
+    input[type="range"] { flex: 1 1 110px; min-width: 85px; accent-color: #0c6356; }
+    input[type="number"] { width: 5.2em; padding: 6px; }
+    label { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <main aria-label="Handoff motion preview">
+    <div id="frame"></div>
+    <div class="controls">
+      <button id="play" type="button">Play</button>
+      <input id="scrub" type="range" min="0" step="1" aria-label="Scrub timeline in milliseconds">
+      <label><input id="time" type="number" min="0" step="1" aria-label="Exact timestamp in milliseconds"> ms</label>
+    </div>
+  </main>
+  <script type="module">
+    import { durationMs, renderHandoff } from './handoff.mjs';
+
+    const frame = document.querySelector('#frame');
+    const play = document.querySelector('#play');
+    const scrub = document.querySelector('#scrub');
+    const time = document.querySelector('#time');
+    scrub.max = time.max = durationMs;
+    let current = 0;
+    let animation;
+
+    function show(timestamp) {
+      current = Math.max(0, Math.min(durationMs, Math.round(timestamp)));
+      scrub.value = time.value = current;
+      frame.innerHTML = renderHandoff(current);
+    }
+
+    function pause() {
+      cancelAnimationFrame(animation);
+      animation = undefined;
+      play.textContent = current === durationMs ? 'Replay' : 'Play';
+    }
+
+    function seek(timestamp) {
+      pause();
+      show(timestamp);
+      play.textContent = current === durationMs ? 'Replay' : 'Play';
+    }
+
+    play.addEventListener('click', () => {
+      if (animation !== undefined) return pause();
+      if (current === durationMs) show(0);
+      const start = performance.now() - current;
+      play.textContent = 'Pause';
+      function tick(now) {
+        show(now - start);
+        if (current === durationMs) pause();
+        else animation = requestAnimationFrame(tick);
+      }
+      animation = requestAnimationFrame(tick);
+    });
+    scrub.addEventListener('input', () => seek(scrub.valueAsNumber));
+    time.addEventListener('focus', pause);
+    time.addEventListener('change', () => seek(Number.isFinite(time.valueAsNumber) ? time.valueAsNumber : current));
+    const linkedTime = new URLSearchParams(location.hash.slice(1)).get('t');
+    seek(/^\d+$/.test(linkedTime) ? Number(linkedTime) : 0);
+  </script>
+</body>
+</html>
