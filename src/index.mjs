@@ -28,7 +28,7 @@ export async function execute(request) {
       if (edge && edge.points.length !== 2) {
         return reject(movement.line, movement.column, 'A marker can move only along a straight edge.', 'ASRAI_UNSUPPORTED');
       }
-      const nodeStates = sampleNodeStates(parsed.events, timestampMs);
+      const nodeStates = sampleNodeStates(parsed.timelines, timestampMs);
       const edgeMarker = edge && sampleEdgeMarker(movement, edge, timestampMs);
       return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette, { nodeStates, edgeMarker }) };
     }

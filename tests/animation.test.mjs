@@ -107,6 +107,86 @@ animation {
   assert.deepEqual(await frame(source, 100), completed);
 });
 
+test('inherits the finished paint of touching cues and holds the drawn check until reactivation', async () => {
+  const graph = 'Intake(Start) --> Review{Decide}';
+  const source = `animated-flowchart LR\n${graph}
+animation {
+  at 900ms activate Intake over 100ms
+  at 500ms complete Intake over 200ms
+  at 400ms complete Review over 200ms
+  at 100ms activate Intake over 400ms
+}`;
+  const intakePaint = /data-node-id="Intake"><rect data-node-shape="true" fill="([^"]+)" stroke="([^"]+)"/;
+  const intakeCheck = /<path data-completion-node-id="Intake"[^>]+\/>/;
+  const paint = ({ svg }) => svg.match(intakePaint)?.slice(1);
+  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+
+  const partial = await frame(source, 600);
+  assert.deepEqual(await frame(source, 100), baseline);
+  assert.deepEqual(paint(await frame(source, 500)), ['#fde68a', '#92400e']);
+  assert.doesNotMatch((await frame(source, 501)).svg, intakeCheck);
+  assert.deepEqual(paint(partial), ['#f6eec5', '#624c46']);
+  assert.match(partial.svg, intakeCheck);
+  assert.match(partial.svg, /<path data-completion-node-id="Review"/);
+  assert.deepEqual(partial.scene, baseline.scene);
+
+  const finished = await frame(source, 700);
+  assert.notEqual(finished.svg.match(intakeCheck)?.[0], partial.svg.match(intakeCheck)?.[0]);
+  assert.deepEqual(paint(finished), paint(baseline));
+  assert.deepEqual(await frame(source, 899), finished);
+  const restarted = await frame(source, 900);
+  assert.deepEqual(paint(restarted), paint(baseline));
+  assert.doesNotMatch(restarted.svg, intakeCheck);
+  assert.deepEqual(await frame(source, 600), partial);
+});
+
+test('restarts an existing instant check as a drawn check on timed completion', async () => {
+  const source = `animated-flowchart LR
+  A
+animation {
+  at 100ms complete A
+  at 200ms complete A over 400ms
+}`;
+  assert.match((await frame(source, 199)).svg, /<text data-completion-node-id="A"[^>]+>✓<\/text>/);
+  assert.doesNotMatch((await frame(source, 200)).svg, /data-completion-node-id/);
+  assert.match((await frame(source, 400)).svg, /<path data-completion-node-id="A"/);
+});
+
+test('locates invalid durations and reports the earliest later line of a conflicting pair', async () => {
+  const source = cues => `animated-flowchart LR\r\nA --> B\r\nanimation {\r\n${cues}\r\n}`;
+  const cases = [
+    ['\tat\t20ms\tactivate\tA\tover\t2.5ms', 4, 26],
+    ['  at 20ms complete A over 20 ms', 4, 27],
+    ['  at 20ms complete A over 9007199254740992ms', 4, 27],
+    ['  at 20ms complete A over', 4, 26],
+    [
+      '  at 50ms activate A over 500ms\r\n\tat 400ms complete A\r\n  at 100ms complete A\r\n  at 50ms complete A',
+      5,
+      2,
+    ],
+    ['  at 200ms complete A\r\n  at 200ms activate A over 500ms', 5, 3],
+  ];
+  for (const [cues, line, column] of cases) {
+    const response = await frame(source(cues), 0);
+    assert.equal(response.accepted, false, cues);
+    const { message, ...location } = response.diagnostics[0];
+    assert.ok(message, cues);
+    assert.deepEqual(location, { code: 'ASRAI_SYNTAX', severity: 'error', line, column }, cues);
+  }
+});
+
+test('rounds sRGB bytes exactly for safe-integer durations near a half-byte boundary', async () => {
+  const source = `animated-flowchart LR
+  A
+animation {
+  at 0ms activate A over ${Number.MAX_SAFE_INTEGER}ms
+}`;
+  const { svg } = await frame(source, 1_022_194_862_866_950);
+  assert.match(svg, /data-node-shape="true" fill="#eff5fb" stroke="#345679"/);
+  const end = await frame(source, Number.MAX_SAFE_INTEGER);
+  assert.match(end.svg, /data-node-shape="true" fill="#fde68a" stroke="#92400e"/);
+});
+
 test('returns source locations for invalid animation documents and rejects invalid sample timestamps', async () => {
   const graph = '\r\nanimated-flowchart LR\r\n  A --> B\r\n';
   const cases = [
