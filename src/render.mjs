@@ -7,6 +7,7 @@ const activePaint = {
   primaryColor: '#fde68a',
   primaryBorderColor: '#92400e',
 };
+const completionColor = '#166534';
 const arrowId = 'asrai-arrow';
 const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\r': '&#13;' };
 
@@ -22,10 +23,45 @@ function labelSize(label, width, preferred) {
   return Math.min(preferred, width / Math.max(1, label.length));
 }
 
-function renderNode({ id, label, shape }, { x, y, width, height }, palette, state) {
+function interpolateColor(from, to, { numerator, denominator }) {
+  if (from === to || numerator === denominator) return to;
+  if (numerator === 0n) return from;
+  let color = '#';
+  for (const index of [1, 3, 5]) {
+    const start = BigInt(`0x${from.slice(index, index + 2)}`);
+    const end = BigInt(`0x${to.slice(index, index + 2)}`);
+    const channel = start * (denominator - numerator) + end * numerator;
+    color += ((channel + denominator / 2n) / denominator).toString(16).padStart(2, '0');
+  }
+  return color;
+}
+
+function renderTimedCheck(id, centerX, centerY, { numerator, denominator }) {
+  // Both diagonals cover one x unit per y unit, so length is their x distance times √2.
+  // Compare length to 0.05 exactly by squaring both sides. The full span is 10.25 / 0.05 = 205.
+  const scaledProgress = 205n * numerator;
+  if (2n * scaledProgress ** 2n < denominator ** 2n) return '';
+  const progress = Number(numerator) / Number(denominator);
+  const distance = (3.5 + 6.75) * progress;
+
+  const first = Math.min(distance, 3.5);
+  let path = `M${centerX - 5} ${centerY} l${first} ${first}`;
+  if (distance > first) {
+    const second = distance - first;
+    path += ` ${second} ${-second}`;
+  }
+  return `<path data-completion-node-id="${id}" d="${path}" fill="none" stroke="${completionColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+function renderNode({ id, label, shape }, { x, y, width, height }, palette, { state, previousState, progress } = {}) {
   const centerX = x + width / 2;
   const centerY = y + height / 2;
-  const { primaryColor, primaryBorderColor } = state === 'active' ? activePaint : palette;
+  let { primaryColor, primaryBorderColor } = state === 'active' ? activePaint : palette;
+  if (progress) {
+    const previousPaint = previousState === 'active' ? activePaint : palette;
+    primaryColor = interpolateColor(previousPaint.primaryColor, primaryColor, progress);
+    primaryBorderColor = interpolateColor(previousPaint.primaryBorderColor, primaryBorderColor, progress);
+  }
   const presentation = `data-node-shape="true" fill="${primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
   let outline;
   if (shape === 'diamond') {
@@ -40,9 +76,12 @@ function renderNode({ id, label, shape }, { x, y, width, height }, palette, stat
     ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${textColor}`)
     : '';
   // Use the center of the upper half to clear the label and the sloped sides of diamonds.
-  const completion = state === 'complete'
-    ? renderLabel('✓', `data-completion-node-id="${id}" x="${centerX}" y="${y + height / 4}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#166534"`)
-    : '';
+  let completion = '';
+  if (state === 'complete') {
+    completion = progress
+      ? renderTimedCheck(id, centerX, y + height / 4 - 1.5, progress)
+      : renderLabel('✓', `data-completion-node-id="${id}" x="${centerX}" y="${y + height / 4}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="${completionColor}"`);
+  }
   return `<g data-node-id="${id}">${outline}${text}${completion}</g>`;
 }
 
