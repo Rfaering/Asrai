@@ -1,5 +1,5 @@
-import { parseAnimationDocument, sampleEdgeMarker, sampleNodeStates } from './animation.mjs';
-import { parseFlowchart, parseFlowchartDocument, reject, validateFlowchart } from './flowchart.mjs';
+import { parseAnimationDocument, sampleEdgeMarker, sampleNodeStates, validateMovementRoutes } from './animation.mjs';
+import { parseFlowchart, parseFlowchartDocument, validateFlowchart } from './flowchart.mjs';
 import { layoutFlowchart } from './layout.mjs';
 import { renderFlowchart } from './render.mjs';
 
@@ -23,13 +23,10 @@ export async function execute(request) {
       const parsed = parseAnimationDocument(source);
       if (!parsed.model) return parsed;
       const scene = layoutFlowchart(parsed.model);
-      const { movement } = parsed;
-      const edge = movement && scene.edges[movement.edgeIndex];
-      if (edge && edge.points.length !== 2) {
-        return reject(movement.line, movement.column, 'A marker can move only along a straight edge.', 'ASRAI_UNSUPPORTED');
-      }
+      const invalidRoute = validateMovementRoutes(parsed.movements, parsed.model, scene);
+      if (invalidRoute) return invalidRoute;
       const nodeStates = sampleNodeStates(parsed.timelines, timestampMs);
-      const edgeMarker = edge && sampleEdgeMarker(movement, edge, timestampMs);
+      const edgeMarker = sampleEdgeMarker(parsed.movements, scene, timestampMs);
       return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette, { nodeStates, edgeMarker }) };
     }
     if (operation === 'layout' || operation === 'render') {
