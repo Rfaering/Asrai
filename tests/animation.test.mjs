@@ -281,3 +281,67 @@ test('rejects invalid marker movements even when the marker would be outside the
     assert.deepEqual(diagnostic, { code, severity: 'error', line, column }, source);
   }
 });
+
+test('samples adjacent handoffs in time order and docks each marker inside the receiving node', async () => {
+  const graph = 'A(Alpha) --> B(Beta) --> C(Gamma)';
+  const source = `animated-flowchart LR\r\n${graph}\r\nanimation {\r\n  move B -> C from 1300ms to 2500ms with handoff\r\n\tmove A -> B from 100ms to 1300ms\twith\thandoff\r\n}`;
+  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+  const markerPattern = /<circle data-animation-marker="true" data-edge-source="([^"]+)" data-edge-target="([^"]+)" cx="([^"]+)" cy="([^"]+)" r="([^"]+)" [^>]+\/>/g;
+  async function markerAt(time) {
+    const sampled = await frame(source, time);
+    assert.deepEqual(sampled.scene, baseline.scene);
+    const matches = [...sampled.svg.matchAll(markerPattern)];
+    assert.equal(matches.length, 1);
+    const [[markup, from, to, x, y, radius]] = matches;
+    assert.equal(sampled.svg.replace(`${markup}\n`, ''), baseline.svg);
+    return { from, to, x: Number(x), y: Number(y), radius: Number(radius) };
+  }
+
+  for (const time of [99, 100, 101, 1299, 1300, 1301, 2499, 2500]) {
+    assert.deepEqual(await frame(source, time), baseline, `no marker at ${time} ms`);
+  }
+  const [first, second] = baseline.scene.edges;
+  const [start, target] = first.points;
+  const emerging = await markerAt(250);
+  assert.deepEqual(emerging, { from: 'A', to: 'B', x: start.x - 4.5, y: start.y, radius: 1.875 });
+  const atPort = await markerAt(400);
+  assert.deepEqual(atPort, { from: 'A', to: 'B', x: start.x, y: start.y, radius: 3.75 });
+  const docking = await markerAt(1200);
+  assert.ok(docking.x > target.x && docking.x < target.x + 9);
+  assert.ok(docking.radius > 0.05 && docking.radius < atPort.radius);
+  assert.deepEqual(await markerAt(1600), { from: 'B', to: 'C', ...second.points[0], radius: 3.75 });
+  assert.deepEqual(await markerAt(250), emerging);
+});
+
+test('reports the earliest later handoff conflict and validates inactive routes', async () => {
+  const first = '  move A -> B from 400ms to 800ms with handoff';
+  const second = '\tmove B -> C from 500ms to 600ms with handoff';
+  const third = '  move A -> B from 100ms to 700ms with handoff';
+  const cases = [
+    ['A(Alpha) --> B(Beta) --> C(Gamma)', [first, second, third], 'ASRAI_SYNTAX', 5, 2],
+    ['A(Alpha) --> B(Beta) --> C(Gamma)', [first.replace(' with handoff', ''), second], 'ASRAI_UNSUPPORTED', 5, 2],
+    ['A(Alpha) -->|next| B(Beta)', [first], 'ASRAI_UNSUPPORTED', 4, 8],
+    ['A(Alpha) --> B(Beta); A --- B', [first], 'ASRAI_UNSUPPORTED', 4, 8],
+    ['A(Alpha) --> B(Beta) --> C[Gamma]', [first, second.replace('500ms to 600ms', '800ms to 900ms')], 'ASRAI_UNSUPPORTED', 5, 7],
+  ];
+  for (const [graph, movements, code, line, column] of cases) {
+    const source = `animated-flowchart LR\n${graph}\nanimation {\n${movements.join('\n')}\n}`;
+    const response = await frame(source, 0);
+    assert.equal(response.accepted, false, source);
+    assert.equal(response.svg, undefined, source);
+    const [{ message, ...location }] = response.diagnostics;
+    assert.ok(message, source);
+    assert.deepEqual(location, { code, severity: 'error', line, column }, source);
+  }
+});
+
+test('omits a docking marker below the minimum radius even on a maximum-duration handoff', async () => {
+  const source = `animated-flowchart LR
+A(Alpha) --> B(Beta)
+animation {
+  move A -> B from 0ms to ${Number.MAX_SAFE_INTEGER}ms with handoff
+}`;
+  // The radii on either side of the cutoff differ by less than 10⁻¹⁵ SVG units.
+  assert.match((await frame(source, 8_879_641_483_098_572)).svg, /data-animation-marker="true"/);
+  assert.doesNotMatch((await frame(source, 8_879_641_483_098_573)).svg, /data-animation-marker=/);
+});

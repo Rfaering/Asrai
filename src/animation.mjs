@@ -6,11 +6,11 @@ const animationStart = /^[ \t]*animation[ \t]+\{[ \t]*$/;
 const animationEnd = /^[ \t]*\}[ \t]*$/;
 const eventLine = /^[ \t]*at[ \t]+([0-9]+)ms[ \t]+(activate|complete)[ \t]+([A-Za-z_][A-Za-z0-9_]*)(?:[ \t]+(over)(?:[ \t]+([^ \t\r\n][^\r\n]*))?)?[ \t]*$/d;
 const durationToken = /^([0-9]+)ms[ \t]*$/;
-const moveLine = /^[ \t]*move[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+->[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+from[ \t]+([0-9]+)ms[ \t]+to[ \t]+([0-9]+)ms[ \t]*$/d;
+const moveLine = /^[ \t]*move[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+->[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+from[ \t]+([0-9]+)ms[ \t]+to[ \t]+([0-9]+)ms(?:[ \t]+with[ \t]+(handoff))?[ \t]*$/d;
 
 function firstConflictLine(timelines, lastLine) {
   const hasConflict = throughLine => {
-    for (const events of timelines.values()) {
+    for (const events of timelines) {
       let endMs = -1;
       for (const event of events) {
         if (event.line > throughLine) continue;
@@ -32,6 +32,16 @@ function firstConflictLine(timelines, lastLine) {
   return first;
 }
 
+function indexDirectedEdges(edges) {
+  const indexes = new Map();
+  for (const [index, { source, target, directed }] of edges.entries()) {
+    if (!directed) continue;
+    const key = `${source}->${target}`;
+    indexes.set(key, indexes.has(key) ? null : index);
+  }
+  return indexes;
+}
+
 export function parseAnimationDocument(source) {
   const lines = source.split(/\r?\n/);
   const first = lines.findIndex(line => !blankLine.test(line));
@@ -51,29 +61,37 @@ export function parseAnimationDocument(source) {
 
   const nodeIds = new Set(parsed.model.nodes.map(({ id }) => id));
   const timelines = new Map();
-  let movement;
+  const movements = [];
+  let directedEdges;
   for (let index = start + 1; index < lines.length; index++) {
     const line = lines[index];
     if (blankLine.test(line)) continue;
     if (animationEnd.test(line)) {
-      if (!timelines.size && !movement) return reject(index + 1, column(index), 'Expected an animation statement.');
+      if (!timelines.size && !movements.length) return reject(index + 1, column(index), 'Expected an animation statement.');
       const trailing = lines.findIndex((entry, after) => after > index && !blankLine.test(entry));
       if (trailing !== -1) return reject(trailing + 1, column(trailing), 'Unexpected content after the animation block.');
       for (const events of timelines.values()) {
         // Put timed ties first to detect equal starts as overlaps. Instant ties retain source order.
         events.sort((left, right) => left.timeMs - right.timeMs || right.durationMs - left.durationMs);
       }
-      const conflictLine = firstConflictLine(timelines, index);
+      const conflictLine = firstConflictLine([...timelines.values()], index);
       if (conflictLine) {
         return reject(conflictLine, column(conflictLine - 1), 'Node cues on the same timeline must not overlap.');
       }
-      return { ...parsed, timelines, movement };
+      const movementConflict = firstConflictLine([movements.toSorted((left, right) => left.timeMs - right.timeMs)], index);
+      if (movementConflict) {
+        return reject(movementConflict, column(movementConflict - 1), 'Marker handoffs must not overlap.');
+      }
+      return { ...parsed, timelines, movements };
     }
 
     const move = moveLine.exec(line);
     if (move) {
-      if (movement) return reject(index + 1, column(index), 'Only one marker movement is supported.', 'ASRAI_UNSUPPORTED');
-      const [, from, to, startTime, endTime] = move;
+      const [, from, to, startTime, endTime, preset] = move;
+      const handoff = preset === 'handoff';
+      if (movements.length && (!handoff || !movements[0].handoff)) {
+        return reject(index + 1, column(index), 'Multiple marker movements require the handoff preset on every move.', 'ASRAI_UNSUPPORTED');
+      }
       const startMs = Number(startTime);
       const endMs = Number(endTime);
       if (!Number.isSafeInteger(startMs)) {
@@ -86,15 +104,15 @@ export function parseAnimationDocument(source) {
         return reject(index + 1, move.indices[4][0] + 1, 'The end time must follow the start time.');
       }
       const selectorColumn = move.indices[1][0] + 1;
-      const matchesEdge = ({ source, target, directed }) => directed && source === from && target === to;
-      const edgeIndex = parsed.model.edges.findIndex(matchesEdge);
-      if (edgeIndex === -1) {
+      directedEdges ??= indexDirectedEdges(parsed.model.edges);
+      const edgeIndex = directedEdges.get(`${from}->${to}`);
+      if (edgeIndex === undefined) {
         return reject(index + 1, selectorColumn, `No directed edge matches ${from} -> ${to}.`);
       }
-      if (edgeIndex !== parsed.model.edges.findLastIndex(matchesEdge)) {
+      if (edgeIndex === null) {
         return reject(index + 1, selectorColumn, `Multiple directed edges match ${from} -> ${to}.`);
       }
-      movement = { edgeIndex, startMs, endMs, line: index + 1, column: selectorColumn };
+      movements.push({ edgeIndex, timeMs: startMs, durationMs: endMs - startMs, handoff, line: index + 1, column: selectorColumn });
       continue;
     }
 
@@ -121,6 +139,10 @@ export function parseAnimationDocument(source) {
   return reject(lines.length, lines.at(-1).length + 1, 'Expected } to close the animation block.');
 }
 
+function smoothstep(elapsed, duration) {
+  return { numerator: elapsed ** 2n * (3n * duration - 2n * elapsed), denominator: duration ** 3n };
+}
+
 export function sampleNodeStates(timelines, timestampMs) {
   const states = new Map();
   for (const [id, events] of timelines) {
@@ -138,21 +160,79 @@ export function sampleNodeStates(timelines, timestampMs) {
       // Keep smoothstep exact so long durations still round paint at the correct byte boundary.
       const duration = BigInt(latest.durationMs);
       const elapsed = BigInt(Math.min(timestampMs - latest.timeMs, latest.durationMs));
-      progress = { numerator: elapsed ** 2n * (3n * duration - 2n * elapsed), denominator: duration ** 3n };
+      progress = smoothstep(elapsed, duration);
     }
     states.set(id, { state: latest.state, previousState, progress });
   }
   return states;
 }
 
-export function sampleEdgeMarker({ startMs, endMs }, { source, target, points }, timestampMs) {
-  if (timestampMs < startMs || timestampMs >= endMs) return;
+function isHandoffRoute(direction, label, { source, target, points }, nodes) {
+  if (direction !== 'LR' || label || source === target || points.length !== 2) return false;
+  const from = nodes.get(source);
+  const to = nodes.get(target);
   const [start, end] = points;
-  const progress = (timestampMs - startMs) / (endMs - startMs);
-  return {
-    source,
-    target,
-    x: start.x + (end.x - start.x) * progress,
-    y: start.y + (end.y - start.y) * progress,
-  };
+  return [from, to].every(({ shape, width, height }) => shape === 'rounded' && width >= 26 && height >= 16) &&
+    start.x < end.x && start.y === end.y &&
+    start.x === from.x + from.width && start.y === from.y + from.height / 2 &&
+    end.x === to.x && end.y === to.y + to.height / 2;
+}
+
+export function validateMovementRoutes(movements, model, scene) {
+  if (!movements.length) return;
+  const nodes = movements[0].handoff
+    ? new Map(model.nodes.map(({ id, shape }, index) => [id, { ...scene.nodes[index], shape }]))
+    : undefined;
+  for (const { edgeIndex, handoff, line, column } of movements) {
+    const edge = scene.edges[edgeIndex];
+    if (handoff && !isHandoffRoute(model.direction, model.edges[edgeIndex].label, edge, nodes)) {
+      return reject(line, column, 'A handoff requires an unlabelled forward horizontal edge at the center ports of two rounded nodes in an LR graph.', 'ASRAI_UNSUPPORTED');
+    }
+    if (!handoff && edge.points.length !== 2) {
+      return reject(line, column, 'A marker can move only along a straight edge.', 'ASRAI_UNSUPPORTED');
+    }
+  }
+}
+
+function sampleHandoff(length, elapsedMs, durationMs) {
+  const quarterTime = 4n * BigInt(elapsedMs);
+  const duration = BigInt(durationMs);
+  const inset = 9n;
+  const fullRadius = 3.75;
+  // Compare the radius to 0.05 exactly (3.75 / 0.05 = 75) before converting to SVG units.
+  if (quarterTime < duration) {
+    const { numerator, denominator } = smoothstep(quarterTime, duration);
+    if (75n * numerator < denominator) return;
+    const eased = Number(numerator) / Number(denominator);
+    return { offset: -Number(inset) * (1 - eased), radius: fullRadius * eased };
+  }
+
+  const { numerator, denominator } = smoothstep(quarterTime - duration, 3n * duration);
+  // The straight route's ports are on whole SVG units in the layout.
+  const routeLength = BigInt(length);
+  const distance = (routeLength + inset) * numerator;
+  const offset = Number(distance) / Number(denominator);
+  const docking = distance - routeLength * denominator;
+  if (docking <= 0n) return { offset, radius: fullRadius };
+  const insetSquared = (inset * denominator) ** 2n;
+  const radiusFraction = insetSquared - docking ** 2n;
+  if (75n * radiusFraction < insetSquared) return;
+  return { offset, radius: fullRadius * (Number(radiusFraction) / Number(insetSquared)) };
+}
+
+export function sampleEdgeMarker(movements, scene, timestampMs) {
+  const active = movements.find(({ timeMs, durationMs }) => timestampMs >= timeMs && timestampMs - timeMs < durationMs);
+  if (!active) return;
+  const { edgeIndex, timeMs, durationMs, handoff } = active;
+  const { source, target, points } = scene.edges[edgeIndex];
+  const [start, end] = points;
+  const length = end.x - start.x;
+  const elapsedMs = timestampMs - timeMs;
+  if (handoff) {
+    const sample = sampleHandoff(length, elapsedMs, durationMs);
+    if (!sample) return;
+    return { source, target, x: start.x + sample.offset, y: start.y, radius: sample.radius };
+  }
+  const progress = elapsedMs / durationMs;
+  return { source, target, x: start.x + length * progress, y: start.y + (end.y - start.y) * progress, radius: 5 };
 }

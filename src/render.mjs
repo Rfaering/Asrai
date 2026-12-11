@@ -126,7 +126,7 @@ export function renderFlowchart(model, scene, overrides, { nodeStates, edgeMarke
     ? `<defs><marker id="${arrowId}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${palette.lineColor}"/></marker></defs>`
     : '';
   const movingMarker = edgeMarker
-    ? `<circle data-animation-marker="true" data-edge-source="${edgeMarker.source}" data-edge-target="${edgeMarker.target}" cx="${edgeMarker.x}" cy="${edgeMarker.y}" r="5" fill="#1d4ed8"/>`
+    ? `<circle data-animation-marker="true" data-edge-source="${edgeMarker.source}" data-edge-target="${edgeMarker.target}" cx="${edgeMarker.x}" cy="${edgeMarker.y}" r="${edgeMarker.radius}" fill="#1d4ed8"/>`
     : '';
 
   return [
