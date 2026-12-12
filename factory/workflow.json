@@ -1,6 +1,23 @@
 {
   "schemaVersion": 1,
-  "orchestrator": "Select the next specified capability, hand off each role to a separate agent, and keep the owner informed through one feature PR.",
+  "stages": {
+    "explore": {
+      "skill": "asrai-explore",
+      "output": "An observation, example or prototype that answers the owner's question.",
+      "review": "The owner chooses a direction, requests another experiment or parks the idea."
+    },
+    "spec": {
+      "skill": "asrai-spec",
+      "output": "A reviewed specification PR with executable checks and ordered capability issues.",
+      "review": "The owner merges the specification to make the capabilities eligible for selection."
+    },
+    "implement": {
+      "skill": "asrai-next",
+      "output": "One independently reviewed draft feature PR with explorer evidence.",
+      "review": "The owner merges the feature to record acceptance and unlock dependent work."
+    }
+  },
+  "orchestrator": "Check the architecture wiki against merged main on entry and after observing a merge (docs/github-workflow.md). Run the requested stage through its review point. For implementation, select one ready capability and delegate the steps below to separate agents.",
   "steps": [
     {
       "id": "build",

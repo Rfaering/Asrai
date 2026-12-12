@@ -2,11 +2,17 @@
 
 Asrai is an experiment in autonomous software production and an independent diagrams-as-code engine. The README is the product vision. The factory, executable specifications and evidence are the immediate investment. No Mermaid implementation code belongs in product code. Do not claim compatibility without a passing independent report.
 
-## Start here
+## Choose the requested stage
 
-1. Read `specs/flowchart-core.md`, `specs/protocol.md`, `docs/development.md` and `docs/decisions/0001-foundation.md`.
-2. Run `npm ci --ignore-scripts`, `npm run check`, `npm test`, then `npm run factory:next`.
-3. Use the task packet in `.factory/task.json`. Select the lowest-priority-number capability whose dependencies are all accepted. Deferred capabilities have no implementation authorization until separately specified. Do not add diagram types or future product infrastructure.
+Use the [workflow guide](docs/github-workflow.md) for both slash commands and plain-language requests. Start at the requested stage and stop at its review point. Reuse existing issues, studies and PRs.
+
+The orchestrator runs the [architecture check](docs/github-workflow.md#keep-the-architecture-wiki-current) at stage entry and after observing a merge. Include the architecture impact in each PR. Only publish verified changes from merged `main` to the wiki.
+
+- [Explore](.agents/skills/asrai-explore/SKILL.md) (`/asrai-explore`) investigates a question. Give the owner evidence to choose, revise or park a direction. A chat answer can be the entire result.
+- [Specify and break down](.agents/skills/asrai-spec/SKILL.md) (`/asrai-spec`) takes a chosen direction through executable examples, ordered capability issues and independent specification review. Stop at a draft factory PR for the owner.
+- [Implement](.agents/skills/asrai-next/SKILL.md) (`/asrai-next`) runs one ready capability on current `main` through a reviewed draft feature PR. Read `specs/flowchart-core.md`, `specs/protocol.md`, `docs/development.md` and `docs/decisions/0001-foundation.md`. Run `npm ci --ignore-scripts`, `npm run check`, `npm test`, then `npm run factory:next` in the trusted checkout. Use only a freshly selected `.factory/task.json`. If nothing is ready, explain `npm run factory:status` and stop.
+
+Only a specified capability with accepted dependencies can enter implementation. Keep new diagram types and future infrastructure outside product work until separately specified and authorized.
 
 ## Boundaries
 
@@ -16,7 +22,7 @@ Asrai is an experiment in autonomous software production and an independent diag
 - The product adapter is the sole process boundary; stdout contains exactly one JSON response. Never consult acceptance data at runtime. Source order and generated identifiers must be deterministic.
 - Run trusted review and evidence capture from a separate base checkout. It owns the fixtures, policy, accepted IDs, shared evaluator and pinned browser. The candidate contributes only its product source to check execution. The explorer uses the shared engine. Factory and evaluator code must not import the explorer or other documentation modules.
 
-## Workflow and roles
+## Implementation and review
 
 Use GitHub issues for requested outcomes and PRs for the owner's verification. For a product feature, the controlling agent orchestrates separate builder and reviewer subagents, optionally delegates corrections to a fixer, and delegates opening or updating the feature PR to a separate PR author. Follow `factory/workflow.json` and the handoffs in `docs/github-workflow.md`. The reviewer verifies the final candidate using the trusted base after any source correction.
 
@@ -32,7 +38,7 @@ Keep specification, evaluator and factory changes in their own reviewed PRs. The
 - Run `npm run check`, `npm test`, selected-capability evaluation, and accepted regressions. For oracle/spec changes also run `npm run reference:install`, `npm run reference:browser`, `npm run reference:verify` and `node --test reference/tests/*.test.mjs`. Run `node docs/reviews/interactive/verify.mjs` for explorer or shared-engine changes.
 - Correctness gates include acceptance/rejection, canonical semantics, finite bounded geometry, non-overlap, attached paths, safe SVG, labels, deterministic output and process limits. Quality/performance proxies are advisory unless the reviewed policy explicitly makes a budget hard. No pixel-match compatibility claims.
 - Ready for the owner means the reviewer signed off on the candidate, trusted evaluation and regressions passed, and the PR shows the results and remaining limitations. The owner merges to complete the feature.
-- On failure, classify it using `factory/workflow.json`, minimize the input, record the cause/correction and retry. After three attempts without improvement, record the blockage and select independent ready work; do not weaken criteria. Never turn infrastructure failure into a skip/pass.
+- On failure, classify it using `factory/workflow.json`, minimize the input, record the cause/correction and retry. After three attempts without improvement, record the blockage and report the decision needed. Keep the run scoped to one capability. Never weaken criteria or turn infrastructure failure into a skip/pass.
 
 ## Records
 

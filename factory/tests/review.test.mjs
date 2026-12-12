@@ -32,9 +32,27 @@ test('feature review requires the selected capability, acceptance entry, and rev
   ]) assert.ok(validateReview(content, files, policy, backlog).failures.length);
   assert.ok(validateReview(body(), ['src/index.mjs'], policy, backlog).failures.length);
   assert.throws(() => classifyChanges(['src/index.mjs', 'specs/policy.json'], policy.protectedPaths), /separate PRs/);
+  const skill = '.agents/skills/asrai-spec/SKILL.md';
+  assert.equal(classifyChanges([skill], policy.protectedPaths), 'factory');
+  assert.throws(() => classifyChanges(['src/index.mjs', skill], policy.protectedPaths), /separate PRs/);
   assert.throws(() => classifyChanges([acceptedPath], policy.protectedPaths), /must ship/);
   assert.equal(classifyChanges(['docs/reviews/FC001/header-tb-validate.png'], policy.protectedPaths), 'documentation');
   assert.deepEqual(validateReview(body('factory', 'none'), ['.github/ISSUE_TEMPLATE/feature.yml'], policy, backlog).failures, []);
+});
+
+test('every PR explains architecture impact, including when no page needs changing', () => {
+  for (const [kind, cap, files] of [
+    ['implementation', 'FC001', ['src/index.mjs', acceptedPath]],
+    ['factory', 'none', ['factory/workflow.json']],
+    ['documentation', 'none', ['README.md']],
+  ]) {
+    const review = body(kind, cap);
+    const check = replacement => validateReview(review.replace(/## Architecture impact[^#]*/, replacement), files, policy, backlog).failures;
+    for (const incomplete of ['', '## Architecture impact\n<!-- Fill in the affected pages here. -->\n', '## Architecture impact\nTBD\n']) {
+      assert.match(check(incomplete).join('\n'), /Architecture impact/);
+    }
+    assert.deepEqual(check('## Architecture impact\nExisting boundaries and data flow are unchanged.\n'), []);
+  }
 });
 
 test('issue exports preserve criteria, dependencies, provenance and deferred scope', async () => {

@@ -1,6 +1,8 @@
 # Working on Asrai
 
-For the normal issue → agent → readable PR → owner review flow, start with `docs/github-workflow.md`. Commands below are the agent's underlying tools; routine work does not require the owner to operate the terminal.
+Choose [exploration, specification or implementation](github-workflow.md) in Codex. The commands below reproduce the checks behind those entry points.
+
+## Implementation checks
 
 Use Node 24.13.1 (`.node-version`) and npm 11.10.0 (the validated lockfile generator). Commands below work from the repository root in PowerShell or a POSIX shell.
 
@@ -57,11 +59,13 @@ On Linux, Chromium system libraries may be needed: `npm exec --prefix reference 
 | `.github/workflows/` | Foundation/oracle CI and base-owned product acceptance |
 | `artifacts/`, `.factory/` | Ignored local output and task packets |
 
-The workflow describes the agent handoffs in `factory/workflow.json`. `npm run factory:status` shows all capabilities. `factory:next` generates a bounded packet using accepted dependencies. The orchestrator uses the packet to delegate the build, review, corrections if needed, and PR creation in order.
+`factory/workflow.json` maps stages to the repository skills in `.agents/skills/` and describes implementation handoffs. `npm run factory:status` shows the registry. `npm run factory:next` selects one ready implementation and writes `.factory/task.json`. An empty queue clears any previous packet and exits with status 1. Only a successful selection on current `main` starts a build.
 
 ## Specification and evaluator changes
 
-These require their own review. Discover the behaviour, edit authored cases and criteria, verify the oracle, test the evaluator, then run `npm run acceptance:seal` and `npm run check`. Follow the independent role rules in `AGENTS.md`.
+Use `/asrai-spec` for a chosen direction. Update the executable criteria and issue map together. Verify the pinned reference with the four reference commands above. Run `npm run acceptance:seal` after reviewing the protected diff, then `npm run check` and `npm test`. For explorer or shared engine changes also run `node docs/reviews/interactive/verify.mjs`. Show the proposed queue with `npm run factory:status` and test the selector. The owner reviews the proposal before implementation.
+
+## Trusted feature review
 
 Use a separate trusted checkout for feature review and keep reports there. Source digests cover the product source tree. The evaluator rejects symlinks and compares source and contract digests before and after the run.
 

@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Start with the behavior you want and an example. You do not need to design the implementation.
-        The factory will identify the interfaces, dependencies and test cases. One feature PR will show the technical changes, related tests and screenshots from the Asrai test explorer.
+        Describe the idea in your own words. Use /asrai-explore to investigate a question or /asrai-spec to break down a chosen direction.
+        After the specification merges, /asrai-next takes one ready capability through independent review.
   - type: textarea
     id: outcome
     attributes:
@@ -48,8 +48,3 @@ body:
       label: Requested priority
       options: [Normal, High, Later]
       default: 0
-  - type: textarea
-    id: engineering
-    attributes:
-      label: Factory analysis
-      description: Optional for you. The agent records capability ID, affected interfaces, reference behavior, dependencies and executable acceptance here before implementation.
