@@ -2,6 +2,7 @@
 # With a sole owner who also authors agent PRs, review is the owner's deliberate merge decision;
 # GitHub cannot count an author's review as an independent approval.
 /.github/ @Rfaering
+/.agents/skills/ @Rfaering
 /AGENTS.md @Rfaering
 /specs/ @Rfaering
 /fixtures/ @Rfaering

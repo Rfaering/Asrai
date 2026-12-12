@@ -1,8 +1,32 @@
-# Feature pull requests
+# Explore, specify and implement
 
-The owner requests a feature by its GitHub issue. The orchestrator uses `npm run factory:next` to select the lowest-priority-number specified capability with accepted dependencies. It opens one candidate worktree and keeps the owner informed through one feature PR.
+Choose a stage from the Codex slash menu in an Asrai checkout. Each stage ends with a decision for the owner. Start with the work you already have, whether it is a conversation, a GitHub issue, a prototype or an approved specification.
 
-## Agent handoffs
+| Stage | Example request | Owner decision |
+| --- | --- | --- |
+| General exploration | `/asrai-explore How should a handoff feel when it reaches Review?` | Try another version, park it or choose a direction |
+| Spec and breakdown | `/asrai-spec Use the handoff in #68 and define two sequential transfers.` | Review the examples and merge or revise the proposed scope |
+| Implementation | `/asrai-next` | Review one working capability and merge or request changes |
+
+These examples follow a completed study. [Prototype #68](https://github.com/Rfaering/Asrai/pull/68) showed the motion. [Spec PR #72](https://github.com/Rfaering/Asrai/pull/72) split it into two capabilities. [FC019](https://github.com/Rfaering/Asrai/pull/73) added timed node states. Its merge unlocked [FC020](https://github.com/Rfaering/Asrai/pull/76) for sequential marker travel. Replaying the specification request today returns that existing work.
+
+## Explore a question
+
+Compare options or try a small example. Show the observation, tradeoffs and recommendation. A quick answer can stay in chat. Save reusable examples or prototypes under `docs/discoveries/` in a linked documentation PR. A chosen direction can go straight to specification.
+
+## Specify and break down the work
+
+Use the original issue or discovery to explain the desired outcome. Check existing specifications first. If one already covers the request, report its implementation status. For new work, link each implementation issue in one draft factory PR and show the capability IDs, priorities, prerequisites, examples and executable checks. Give each independently verifiable increment one issue. Keep those issues open until their feature PRs merge.
+
+Review the specification independently, including rejection cases and evidence that the checks detect a wrong result. The owner merges the specification PR to put the approved work on `main`. See [development checks](development.md) and [evaluation and trust](evaluation.md).
+
+## Implement one ready capability
+
+The selector chooses the lowest priority number among specified capabilities whose dependencies are accepted on `main`. It reads the [registry](../specs/capabilities.json) and [accepted IDs](../specs/accepted.json). GitHub issues track intent and progress. Website, explorer and factory work stays on its own issues.
+
+Resume a matching PR if it exists. Otherwise use a separate candidate worktree. If the queue is empty, explain blocked dependencies or point to exploration and specification. Stay within the selected stage.
+
+### Agent handoffs
 
 | Step | Agent | Handoff |
 | --- | --- | --- |
@@ -13,7 +37,7 @@ The owner requests a feature by its GitHub issue. The orchestrator uses `npm run
 
 The orchestrator provides the issue, task packet, candidate worktree and trusted base revision at each handoff. For corrections it also provides the review findings. The PR author receives the final passing report and reviewer sign-off. When the trusted contract or candidate source changes, the reviewer checks the new candidate and the PR author refreshes the evidence before asking the owner to merge.
 
-## Generate pull request evidence
+### Generate pull request evidence
 
 1. In a clean checkout of the trusted base, install the pinned reference tools and browser with `npm run reference:install` and `npm run reference:browser`. The reviewer runs this against the committed builder branch:
 
@@ -35,8 +59,8 @@ The orchestrator provides the issue, task packet, candidate worktree and trusted
 
 Changes to the explorer on the trusted base flow into later PR screenshots. CI verifies the links and PNG headers. The reviewer checks that the screenshots show the stated result and that the PR explains the change accurately.
 
-## Factory and specification work
+## Existing work and workflow changes
 
-A deferred capability needs a scoped specification and executable cases before it can enter the product queue. Changes to the contract, evaluator, explorer or factory go in a separate factory PR with a linked issue and concrete evidence. For these PRs, show the relevant tool output, worked examples, or website screenshots. Foundation and oracle checks verify this work. The owner reviews and merges the proposal.
+Keep existing issue numbers, PRs and accepted IDs. Pick up an open question with `/asrai-explore`, a decided outcome with `/asrai-spec`, or a ready capability with `/asrai-next`. Use the current issue stage labels to show progress. If a feature exposes an ambiguous requirement, return the smallest example to exploration or specification and review the contract separately.
 
-The capability registry declares whether each specification is specified or deferred. The factory calculates readiness from that declaration, dependencies and the accepted IDs on main. GitHub issue labels communicate development progress, including `stage:implementing` and `stage:review`. [Evaluation and trust](evaluation.md)
+The [stage definitions](../factory/workflow.json) and [repository skills](../.agents/skills/) are maintained together. To change a handoff, update them in one factory PR with a worked example and verification. The existing npm commands also work from a terminal. The [foundation decisions](decisions/0002-github-workflow.md) describe owner control of merges.

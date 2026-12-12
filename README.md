@@ -4,14 +4,17 @@
 
 Asrai validates and parses a specified subset of flowcharts. Start with the [agent instructions](AGENTS.md), [development guide](docs/development.md) and [live test explorer](docs/reviews/interactive/README.md).
 
-Manage work through [GitHub issues](https://github.com/Rfaering/Asrai/issues) and verify proposals in [pull requests](https://github.com/Rfaering/Asrai/pulls). The [GitHub workflow guide](docs/github-workflow.md) explains the issue forms, PR evidence format, owner review and acceptance boundaries.
+## Working on Asrai
 
-```sh
-npm ci --ignore-scripts
-npm run check
-npm test
-npm run factory:next
-```
+In an Asrai checkout, type `/` in Codex and choose the stage that fits the work. Review each result before moving on.
+
+| Start with | Command | What you review |
+| --- | --- | --- |
+| A question or idea | `/asrai-explore` | An example, experiment or prototype |
+| A chosen direction | `/asrai-spec` | A draft specification PR with executable examples and ordered implementation issues |
+| The ready queue | `/asrai-next` | One draft feature PR with independent checks and screenshots |
+
+You can go straight to a specification when the direction is clear. The owner merges each PR. See the [workflow and worked example](docs/github-workflow.md), [wiki](https://github.com/Rfaering/Asrai/wiki/Factory-Workflow), [issues](https://github.com/Rfaering/Asrai/issues) and [pull requests](https://github.com/Rfaering/Asrai/pulls).
 
 Node 24.13.1 is pinned. The independent Mermaid 11.17.2 reference is installed separately: `npm run reference:install`, `npm run reference:browser`, `npm run reference:verify`.
 

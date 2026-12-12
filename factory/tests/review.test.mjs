@@ -32,6 +32,9 @@ test('feature review requires the selected capability, acceptance entry, and rev
   ]) assert.ok(validateReview(content, files, policy, backlog).failures.length);
   assert.ok(validateReview(body(), ['src/index.mjs'], policy, backlog).failures.length);
   assert.throws(() => classifyChanges(['src/index.mjs', 'specs/policy.json'], policy.protectedPaths), /separate PRs/);
+  const skill = '.agents/skills/asrai-spec/SKILL.md';
+  assert.equal(classifyChanges([skill], policy.protectedPaths), 'factory');
+  assert.throws(() => classifyChanges(['src/index.mjs', skill], policy.protectedPaths), /separate PRs/);
   assert.throws(() => classifyChanges([acceptedPath], policy.protectedPaths), /must ship/);
   assert.equal(classifyChanges(['docs/reviews/FC001/header-tb-validate.png'], policy.protectedPaths), 'documentation');
   assert.deepEqual(validateReview(body('factory', 'none'), ['.github/ISSUE_TEMPLATE/feature.yml'], policy, backlog).failures, []);

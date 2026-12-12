@@ -16,6 +16,7 @@
     "factory/",
     "docs/reviews/interactive/",
     ".github/",
+    ".agents/skills/",
     "AGENTS.md",
     "package.json",
     "package-lock.json",
