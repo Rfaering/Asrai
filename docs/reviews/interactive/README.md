@@ -14,6 +14,14 @@ The catalog includes authored fixtures and seeded cases for specified features, 
 
 Filter by **Animation** to inspect the fixture-defined times in the **Frame** phase. The case header shows the selected time in milliseconds. The output shows the returned SVG or rejection diagnostic. The expectations pane shows the expected frame state or diagnostic and the shared evaluator's verdict. For example, [Review at 1999 ms](http://127.0.0.1:4173/#case=frame-review-activation-1999ms&phase=renderFrame) has no active nodes. [Review at 2000 ms](http://127.0.0.1:4173/#case=frame-review-activation-2000ms&phase=renderFrame) expects Review to be active. A timestamp that the fixture samples more than once appears as one case and includes the checks from every occurrence.
 
+## Play a storyboard
+
+Open [Issue → Review → Merged](http://127.0.0.1:4173/#case=frame-authored-storyboard-0ms&phase=renderFrame). Press **Play**, then **Pause** to inspect the displayed time. Drag the slider or use the arrow keys to step by one millisecond. Play resumes from that position. At 3000 ms the three checks hold and **Replay** starts at zero.
+
+The explorer samples elapsed time and waits for each candidate response before requesting another frame. Slow adapters can skip intermediate times. At a fixture timestamp such as 1000 ms, playback and manual inspection share the same checks, including repeated samples. Between samples the explorer labels the frame **Preview only**. These frames use the bounded adapter and have no expectation or acceptance verdict. The case link keeps the last selected fixture sample. The slider ends at the greatest sample time. Diagnostic cases have no timeline.
+
+## Candidate selection
+
 The explorer reads fixtures, policy and generated cases from the checkout that starts it. Run it there and point it to a separate product worktree for trusted review. For ordinary local development it defaults to the same checkout.
 
 ```sh
@@ -40,5 +48,7 @@ node docs/reviews/interactive/verify.mjs
 ```
 
 The browser check covers desktop and mobile views, live candidate updates, Layout and SVG, and consistency with the engine. It verifies that the candidate cannot replace the explorer’s fixtures, policy or generator.
+
+The controlled playback check compares a scrubbed and played frame at 1000 ms, inspects an intermediate preview, pauses, resumes, replays and releases a stale response after a newer seek. It saves the paused view under `artifacts/explorer-frames/paused-1000ms.png`.
 
 The browser check also uses a test candidate to show Review inactive at 1999 ms, active at 2000 ms, and visibly failing when it stays inactive at 2000 ms. It checks a structured source rejection and exercises standard capture with passing reports for the full animation suite and FC016. The two passing boundary captures, the mismatch screenshot, and the reports are saved under `artifacts/explorer-frames/`.

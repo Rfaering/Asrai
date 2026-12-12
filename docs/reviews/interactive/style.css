@@ -83,6 +83,17 @@ main { padding-bottom: 3rem; }
 }
 .phases button:hover { background: #eef2fc; color: var(--accent); }
 .phases button[aria-pressed="true"] { background: var(--accent-soft); color: #234291; }
+#playback {
+  display: flex; align-items: center; gap: .9rem; padding: .65rem 1rem;
+  border-bottom: 1px solid var(--line); background: #f9faff;
+}
+#play {
+  border: 0; border-radius: .4rem; width: 5.4rem; padding: .55rem 0;
+  font-size: .9rem; font-weight: 650; color: var(--white); background: var(--accent);
+}
+#play:hover { background: #193684; }
+#timeline { flex: 1; min-width: 0; height: 2rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+#position { min-width: 14ch; text-align: right; }
 .result { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 11.7rem; }
 .output, .expectation { min-width: 0; padding: .9rem 1rem; }
 .expectation { background: #fafbff; border-left: 1px solid var(--line); }
@@ -127,6 +138,8 @@ summary:hover { text-decoration: underline; }
   .case-header { scroll-margin-top: 1rem; }
 }
 @media (max-width: 35rem) {
+  #playback { gap: .55rem; padding-inline: .7rem; }
+  #play { width: 4.5rem; }
   h1 { font-size: 2.25rem; }
   .intro { flex-wrap: wrap; padding-top: 1.35rem; }
   .result { grid-template-columns: minmax(0, 1fr); }

@@ -1,10 +1,12 @@
-import { checksFor } from './operations.mjs';
+import { checksFor, frameCaseId } from './operations.mjs';
 
 const byId = (id) => document.getElementById(id);
 const phases = [...byId('phases').querySelectorAll('button')];
 const operations = new Set(phases.map((button) => button.dataset.operation));
 const initial = new URLSearchParams(location.hash.slice(1));
 const search = byId('search');
+const play = byId('play');
+const timeline = byId('timeline');
 const verdicts = new Map();
 const caseButtons = new Map();
 const verdictLabels = {
@@ -18,6 +20,8 @@ let revision;
 let selectedId = initial.get('case');
 let operation = operations.has(initial.get('phase')) ? initial.get('phase') : 'validate';
 let pendingRun;
+let displayed;
+let animation;
 let imageUrl;
 let refreshing = false;
 let pendingCatalogChecks;
@@ -86,7 +90,8 @@ function showExpectations(selected) {
     const note = element('p', undefined, 'expectation-note');
     const icon = element('span', undefined, 'verdict-icon');
     drawVerdict(icon, 'none');
-    note.append(icon, document.createTextNode('No expectation for this phase.'));
+    note.append(icon, document.createTextNode(selected.endMs
+      ? 'Preview only. No expectation at this timestamp.' : 'No expectation for this phase.'));
     panel.append(note);
   }
   for (const [index, check] of checks.entries()) {
@@ -140,7 +145,7 @@ function storeVerdicts(entry, results, fromDisplayedRun = false) {
   verdicts.set(entry.id, fromDisplayedRun ? { ...previous, ...results } : { ...results, ...previous });
   const button = caseButtons.get(entry.id);
   if (button) showVerdict(button, entry);
-  if (entry.id === selectedId) {
+  if (entry.id === displayed?.id) {
     for (const button of phases) showVerdict(button, entry, button.dataset.operation);
     if (Object.hasOwn(results, operation)) showExpectations(entry);
   }
@@ -278,25 +283,62 @@ async function fetchJson(path, options) {
   return payload;
 }
 
-async function runCase(selected) {
-  pendingRun?.abort();
-  const status = byId('run-status');
+function clearResult() {
   byId('response').replaceChildren();
   if (imageUrl) URL.revokeObjectURL(imageUrl);
   imageUrl = undefined;
+}
+
+// Only exact samples own verdicts and permanent case links.
+function showFrame(entry) {
+  caseButtons.get(displayed.id)?.setAttribute('aria-pressed', 'false');
+  if (entry.checks.length) {
+    caseButtons.get(entry.id)?.setAttribute('aria-pressed', 'true');
+    if (selectedId !== entry.id) {
+      selectedId = entry.id;
+      updateCaseLink();
+    }
+  }
+  displayed = entry;
+  timeline.value = entry.timestampMs;
+  timeline.setAttribute('aria-valuetext', `${entry.timestampMs} milliseconds`);
+  byId('position').textContent = `${entry.timestampMs} / ${entry.endMs} ms`;
+  byId('case-heading').textContent = entry.id;
+  byId('case-meta').textContent = caseTags(entry).join(' · ');
+  showVerdict(byId('phases').querySelector('[data-operation="renderFrame"]'), entry, 'renderFrame');
+  showExpectations(entry);
+  if (!animation) play.textContent = entry.timestampMs === entry.endMs ? 'Replay' : 'Play';
+}
+
+async function runCase(selected, advancing = false) {
+  pendingRun?.abort();
+  const status = byId('run-status');
+  if (!advancing) clearResult();
   if (!selected) {
     status.textContent = 'Select a case to run a phase.';
     return;
   }
   const request = new AbortController();
   pendingRun = request;
-  status.textContent = 'Running…';
-  status.className = 'muted';
+  if (!advancing) {
+    status.textContent = 'Running…';
+    status.className = 'muted';
+    play.disabled = true;
+  }
+  let receivedChecks;
   try {
-    const query = new URLSearchParams({ case: selected.id, operation });
+    const query = new URLSearchParams({ case: selectedId, operation });
+    if (selected.endMs) query.set('timestampMs', selected.timestampMs);
     const { result, error, checks } = await fetchJson(`./api/run?${query}`, { signal: request.signal });
     if (request.signal.aborted) return;
-    storeVerdicts(selected, { [operation]: checks }, true);
+    if (advancing) {
+      clearResult();
+      showFrame(selected);
+    }
+    if (selected.checks.length) {
+      receivedChecks = checks;
+      storeVerdicts(selected, { [operation]: checks }, true);
+    }
     if (error) throw new Error(error);
     const subgraphLabels = new Map();
     if (operation === 'layout' && result.scene?.subgraphs?.length) {
@@ -319,11 +361,62 @@ async function runCase(selected) {
     showResult(result, subgraphLabels);
   } catch (error) {
     if (request.signal.aborted) return;
+    if (selected.endMs) {
+      clearResult();
+      showFrame(selected);
+      if (selected.checks.length && !receivedChecks) {
+        storeVerdicts(selected, { renderFrame: [{ outcome: 'unavailable', failures: [error.message] }] }, true);
+      }
+      pause();
+    }
     status.className = 'status bad';
     status.textContent = 'Execution error';
     byId('response').append(element('p', error.message));
+  } finally {
+    if (pendingRun === request) play.disabled = false;
   }
 }
+
+function pause() {
+  if (!animation) return;
+  cancelAnimationFrame(animation.handle);
+  animation = undefined;
+  pendingRun?.abort();
+  play.textContent = displayed.timestampMs === displayed.endMs ? 'Replay' : 'Play';
+}
+
+function frameAt(timestampMs) {
+  const id = frameCaseId(displayed.fixtureId, timestampMs);
+  return cases.find(entry => entry.id === id) ?? { ...displayed, id, timestampMs, checks: [] };
+}
+
+timeline.addEventListener('input', () => {
+  pause();
+  const frame = frameAt(timeline.valueAsNumber);
+  showFrame(frame);
+  void runCase(frame);
+});
+
+play.addEventListener('click', () => {
+  if (animation) return pause();
+  const { timestampMs, endMs } = displayed;
+  const start = timestampMs === endMs ? 0 : timestampMs;
+  const origin = performance.now() - start;
+  const session = {};
+  animation = session;
+  play.textContent = 'Pause';
+
+  // Only one candidate request at a time. Sample elapsed time, not the number of replies.
+  async function advance(now) {
+    if (animation !== session) return;
+    const time = Math.min(endMs, Math.max(start, Math.floor(now - origin)));
+    if (time !== displayed.timestampMs) await runCase(frameAt(time), true);
+    if (animation !== session) return;
+    if (time === endMs) return pause();
+    session.handle = requestAnimationFrame(advance);
+  }
+  void advance(origin + start);
+});
 
 function showList() {
   const list = byId('case-list');
@@ -340,7 +433,7 @@ function showList() {
     const button = element('button', undefined, 'case-choice');
     button.type = 'button';
     button.dataset.caseId = entry.id;
-    button.setAttribute('aria-pressed', String(entry.id === selectedId));
+    button.setAttribute('aria-pressed', String(entry.id === (displayed?.id ?? selectedId)));
     const label = element('span', undefined, 'case-label');
     const icon = element('span', undefined, 'verdict-icon');
     label.append(element('strong', entry.id), element('span', caseTags(entry).join(' · '), 'mono'));
@@ -367,27 +460,35 @@ function showList() {
   }
 }
 
+function updateCaseLink() {
+  const hash = new URLSearchParams({ case: selectedId, phase: operation });
+  history.replaceState(null, '', `#${hash}`);
+}
+
 function showSelection(updateUrl = false) {
+  pause();
   const selected = cases.find((entry) => entry.id === selectedId);
+  displayed = selected;
   const isFrame = selected?.timestampMs !== undefined;
   if (isFrame) operation = 'renderFrame';
   else if (operation === 'renderFrame') operation = 'validate';
-  byId('case-heading').textContent = selected?.id ?? 'Select a test case';
   byId('source').textContent = selected ? selected.source || '(empty source)' : '';
-  byId('case-meta').textContent = selected ? caseTags(selected).join(' · ') : '';
   for (const button of phases) {
     button.hidden = (button.dataset.operation === 'renderFrame') !== isFrame;
     button.setAttribute('aria-pressed', String(button.dataset.operation === operation));
-    showVerdict(button, selected, button.dataset.operation);
+    if (!selected?.endMs) showVerdict(button, selected, button.dataset.operation);
   }
-  showExpectations(selected);
+  byId('playback').hidden = !selected?.endMs;
+  if (selected?.endMs) {
+    timeline.max = selected.endMs;
+    showFrame(selected);
+  } else {
+    byId('case-heading').textContent = selected?.id ?? 'Select a test case';
+    byId('case-meta').textContent = selected ? caseTags(selected).join(' · ') : '';
+    showExpectations(selected);
+  }
 
-  if (selected) {
-    if (updateUrl) {
-      const hash = new URLSearchParams({ case: selected.id, phase: operation });
-      history.replaceState(null, '', `#${hash}`);
-    }
-  }
+  if (selected && updateUrl) updateCaseLink();
   void runCase(selected);
 }
 
