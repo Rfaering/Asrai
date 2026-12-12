@@ -51,6 +51,7 @@ test('homepage loads a static, navigable example without JavaScript', async t =>
   await page.goto(url);
   await assertStatic(page);
   assert.equal(await page.getByRole('button', { name: 'Play' }).isDisabled(), true);
+  assert.equal(await page.locator('.examples button:enabled, #progress:enabled').count(), 0);
   assert.ok(await page.getByText('Playback needs JavaScript').isVisible());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
@@ -70,7 +71,28 @@ test('Play is in view on arrival at short laptop and phone sizes', async t => {
   }
 });
 
-test('Play and replay render the exact midpoint, activation and completion from the pinned engine', async t => {
+async function controlClock(page) {
+  await page.addInitScript(() => {
+    let time = 0;
+    let id = 0;
+    const callbacks = new Map();
+    performance.now = () => time;
+    window.requestAnimationFrame = next => {
+      callbacks.set(++id, next);
+      return id;
+    };
+    window.cancelAnimationFrame = handle => callbacks.delete(handle);
+    window.advancePlaybackTo = timestamp => {
+      time = timestamp;
+      const current = [...callbacks.values()];
+      callbacks.clear();
+      for (const frame of current) frame(time);
+    };
+  });
+  return ms => page.evaluate(time => window.advancePlaybackTo(time), ms);
+}
+
+test('one verified engine serves both examples and preserves Simple steps playback and replay', async t => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   t.after(() => page.close());
   const errors = [];
@@ -82,24 +104,16 @@ test('Play and replay render the exact midpoint, activation and completion from 
     const path = new URL(response.url()).pathname;
     if (path.startsWith('/Asrai/engine/')) engineModules.set(path.slice('/Asrai/engine/'.length), response);
   });
-  await page.addInitScript(() => {
-    // Drive the browser's real playback loop at exact times independent of display refresh.
-    let time = 0;
-    let callback;
-    performance.now = () => time;
-    window.requestAnimationFrame = next => { callback = next; };
-    window.advancePlaybackTo = timestamp => {
-      if (!callback) throw new Error('No frame scheduled');
-      time = timestamp;
-      const frame = callback;
-      callback = undefined;
-      frame(time);
-    };
-  });
+  const advanceClock = await controlClock(page);
   await page.goto(url);
   const declaredPin = JSON.parse(await readFile(new URL('../engine.json', import.meta.url), 'utf8'));
   const servedPin = await (await page.request.get(new URL('engine.json', url).href)).json();
   assert.deepEqual(servedPin, declaredPin);
+  assert.equal(declaredPin.commit, '4dd0b97cf8204d91afaac4aae7a3890b05d085c2');
+  assert.equal(declaredPin.report, 'https://github.com/Rfaering/Asrai/actions/runs/48833926815/job/150155760630');
+  for (const spec of ['flowchart-core', 'animation-handoffs']) {
+    assert.equal(await page.locator(`a[href="https://github.com/Rfaering/Asrai/blob/${declaredPin.commit}/specs/${spec}.md"]`).count(), 1);
+  }
   assert.equal(await page.getByRole('link', { name: 'Animation extension' }).getAttribute('href'),
     `https://github.com/Rfaering/Asrai/blob/${declaredPin.commit}/specs/animation-storyboard.md`);
   assert.ok(engineModules.has('index.mjs'), 'the page imported the engine from its own build');
@@ -108,24 +122,27 @@ test('Play and replay render the exact midpoint, activation and completion from 
     assert.deepEqual(await response.body(), expected, module);
   }
   await assertStatic(page);
-  assert.equal(await page.locator('#progress').getAttribute('value'), '0');
+  assert.equal(await page.locator('#progress').inputValue(), '0');
+  assert.equal(await page.getByRole('button', { name: 'Two handoffs' }).getAttribute('aria-pressed'), 'true');
   await capture(page, 'homepage');
+  const staticReviewFill = await page.locator('[data-node-id="review"] rect').evaluate(shape => getComputedStyle(shape).fill);
+  await page.getByRole('button', { name: 'Simple steps' }).press('Enter');
+  assert.equal(await page.locator('#progress').getAttribute('max'), '3000');
 
   const issue = page.locator('[data-node-id="issue"] [data-node-shape]');
   const review = page.locator('[data-node-id="review"] [data-node-shape]');
-  const staticReviewFill = await review.evaluate(shape => getComputedStyle(shape).fill);
   const marker = page.locator('[data-animation-marker]');
   const mergedCheck = page.locator('[data-completion-node-id="merged"]');
   const status = page.getByRole('status');
   let startSvg, finalSvg;
 
   for (const replay of [false, true]) {
-    const advance = ms => page.evaluate(time => window.advancePlaybackTo(time), (replay ? 3000 : 0) + ms);
+    const advance = ms => advanceClock((replay ? 3000 : 0) + ms);
     const control = page.getByRole('button', { name: replay ? 'Replay' : 'Play', exact: true });
     await control.focus();
     await page.keyboard.press('Enter');
     await issue.and(page.locator('[fill="#fde68a"]')).waitFor();
-    assert.equal(await page.locator('#progress').getAttribute('value'), '0');
+    assert.equal(await page.locator('#progress').inputValue(), '0');
     assert.equal(await marker.count(), 0);
     assert.equal(await mergedCheck.count(), 0);
     const start = await page.locator('#diagram').innerHTML();
@@ -134,7 +151,7 @@ test('Play and replay render the exact midpoint, activation and completion from 
 
     await advance(1000);
     await marker.waitFor();
-    assert.equal(await page.locator('#progress').getAttribute('value'), '1000');
+    assert.equal(await page.locator('#progress').inputValue(), '1000');
     const position = await marker.evaluate(circle => {
       const edge = document.querySelector('path[data-edge-source="issue"][data-edge-target="review"]');
       const { x, y } = edge.getPointAtLength(edge.getTotalLength() / 2);
@@ -151,7 +168,7 @@ test('Play and replay render the exact midpoint, activation and completion from 
     assert.equal(await status.textContent(), 'Issue is complete');
     await advance(2000);
     await review.and(page.locator('[fill="#fde68a"]')).waitFor();
-    assert.equal(await page.locator('#progress').getAttribute('value'), '2000');
+    assert.equal(await page.locator('#progress').inputValue(), '2000');
     assert.equal(await status.textContent(), 'Review is active');
     assert.equal(await marker.count(), 0);
     assert.notEqual(await review.evaluate(shape => getComputedStyle(shape).fill), staticReviewFill);
@@ -162,7 +179,7 @@ test('Play and replay render the exact midpoint, activation and completion from 
     assert.equal(await mergedCheck.count(), 0);
     await advance(3000);
     await page.getByRole('button', { name: 'Replay', exact: true }).waitFor();
-    assert.equal(await page.locator('#progress').getAttribute('value'), '3000');
+    assert.equal(await page.locator('#progress').inputValue(), '3000');
     assert.equal(await status.textContent(), 'Workflow complete');
     assert.ok(await mergedCheck.isVisible());
     assert.equal(await mergedCheck.textContent(), '✓');
@@ -185,14 +202,159 @@ test('mobile playback finishes on the browser clock with reduced motion enabled'
   await page.evaluate(() => {
     const progress = document.querySelector('#progress');
     window.sampledTimes = [];
-    new MutationObserver(() => window.sampledTimes.push(progress.value))
-      .observe(progress, { attributes: true, attributeFilter: ['value'] });
+    new MutationObserver(() => window.sampledTimes.push(progress.valueAsNumber))
+      .observe(progress, { attributes: true, attributeFilter: ['aria-valuetext'] });
   });
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await page.getByRole('button', { name: 'Replay', exact: true }).waitFor({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Replay', exact: true }).waitFor({ timeout: 12000 });
   assert.ok(await page.locator('[data-completion-node-id="merged"]').isVisible());
-  assert.equal(await page.locator('#progress').getAttribute('value'), '3000');
+  assert.equal(await page.locator('#progress').inputValue(), '6200');
   const sampledTimes = await page.evaluate(() => window.sampledTimes);
-  assert.ok(sampledTimes.includes(3000));
-  assert.ok(sampledTimes.every(time => time % 1000 === 0), sampledTimes.join(', '));
+  assert.deepEqual(sampledTimes, [0, 1000, 2000, 3000, 4000, 5000, 6000, 6200]);
+  await page.getByRole('slider').press('ArrowLeft');
+  assert.equal(await page.locator('#elapsed').textContent(), '6.199');
+});
+
+async function seek(page, ms) {
+  await page.getByRole('slider').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, ms);
+}
+
+test('Two handoffs preserves intermediate paint, transfers and drawn checks across pauses and seeks', async t => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  t.after(() => page.close());
+  const advance = await controlClock(page);
+  await page.goto(url);
+  const marker = page.locator('[data-animation-marker]');
+  const check = id => page.locator(`path[data-completion-node-id="${id}"]`);
+  const length = id => check(id).evaluate(path => path.getTotalLength());
+  const paint = id => page.locator(`[data-node-id="${id}"] rect`).evaluate(shape => {
+    const { fill, stroke } = getComputedStyle(shape);
+    return { fill, stroke };
+  });
+  const diagram = page.locator('#diagram');
+  const play = page.locator('#play');
+  const progress = page.getByRole('slider');
+  const status = page.getByRole('status');
+  const press = () => play.press('Space');
+  await advance(0);
+  await assertStatic(page);
+  await press();
+  await advance(200);
+  const idle = await paint('issue');
+  await advance(425);
+  const middle = await paint('issue');
+  await capture(page, 'activating-425ms');
+  await advance(650);
+  const active = await paint('issue');
+  for (const key of ['fill', 'stroke']) {
+    assert.equal(new Set([idle[key], middle[key], active[key]]).size, 3, key);
+  }
+  await advance(850);
+  assert.ok(await marker.evaluate(circle => circle.cx.baseVal.value < 112 && circle.r.baseVal.value > 0));
+  await advance(1550);
+  assert.ok(await marker.evaluate(circle => circle.cx.baseVal.value > 112 && circle.cx.baseVal.value < 160));
+  assert.equal(await status.textContent(), 'Moving to Review');
+  await advance(2320);
+  assert.equal(await marker.count(), 0);
+  assert.notDeepEqual(await paint('review'), idle);
+  assert.equal(await check('issue').count(), 0);
+  await advance(2610);
+  const firstPartial = await length('issue');
+  const firstFrame = await diagram.innerHTML();
+  assert.equal(await check('issue').evaluate(path => getComputedStyle(path).fill), 'none');
+  await capture(page, 'drawing-2610ms');
+  await advance(3900);
+  assert.ok(firstPartial > 0 && firstPartial < await length('issue'));
+  assert.equal(await marker.getAttribute('data-edge-source'), 'review');
+  assert.equal(await marker.getAttribute('data-edge-target'), 'merged');
+  assert.equal(await status.textContent(), 'Moving to Merged');
+  const secondFrame = await diagram.innerHTML();
+  await capture(page, 'handoff-3900ms');
+  await press();
+  await advance(4900);
+  assert.equal(await diagram.innerHTML(), secondFrame);
+  assert.equal(await progress.inputValue(), '3900');
+  assert.equal(await page.locator('#elapsed').textContent(), '3.900');
+  assert.equal(await progress.getAttribute('aria-valuetext'), '3.9 of 6.2 seconds');
+  await seek(page, 2610);
+  assert.equal(await diagram.innerHTML(), firstFrame);
+  await seek(page, 3899);
+  await progress.press('ArrowRight');
+  assert.equal(await diagram.innerHTML(), secondFrame);
+  await press();
+  await advance(5550);
+  assert.equal(await marker.count(), 0);
+  assert.equal(await check('review').count(), 0);
+  await advance(6280);
+  const lastPartial = await length('merged');
+  assert.equal(await status.textContent(), 'Finishing merge');
+  await advance(6490);
+  assert.ok(lastPartial > 0 && lastPartial < await length('merged'));
+  assert.equal(await diagram.locator('path[data-completion-node-id]').count(), 3);
+  assert.equal(await status.textContent(), 'Workflow complete');
+  const finalFrame = await diagram.innerHTML();
+  await advance(7300);
+  assert.equal(await progress.inputValue(), '6200');
+  assert.equal(await diagram.innerHTML(), finalFrame);
+  assert.ok(await page.getByRole('button', { name: 'Replay' }).isVisible());
+  await capture(page, 'complete-6200ms');
+  await press();
+  await assertStatic(page);
+  assert.equal(await progress.inputValue(), '0');
+});
+
+// Hold or reject a real browser request without changing the shipped engine.
+async function interceptFrame(page, body) {
+  await page.route('**/engine/index.mjs', async route => {
+    const response = await route.fetch();
+    const source = (await response.text()).replace('export async function execute(', 'async function original(');
+    await route.fulfill({ response, body: source + '\nexport async function execute(request) { ' + body + '\nreturn original(request); }' });
+  });
+}
+
+test('switching examples invalidates an in-flight frame and restores the correct timeline', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const advance = await controlClock(page);
+  await interceptFrame(page, 'if (request.timestampMs === 3900) await new Promise(resolve => window.release = resolve);');
+  await page.goto(url);
+  await page.locator('#play').press('Enter');
+  await advance(3900);
+  await page.getByRole('button', { name: 'Simple steps' }).press('Enter');
+  await page.evaluate(() => window.release());
+  assert.equal(await page.getByRole('slider').inputValue(), '0');
+  assert.equal(await page.locator('#duration').textContent(), '3.000');
+  assert.equal(await page.getByRole('status').textContent(), 'Issue is active');
+  assert.equal(await page.locator('circle').count(), 0);
+  await page.locator('#play').press('Enter');
+  await advance(4900);
+  assert.equal(await page.locator('circle').count(), 1);
+  await page.getByRole('button', { name: 'Two handoffs' }).press('Enter');
+  await advance(6000);
+  await assertStatic(page);
+  assert.equal(await page.getByRole('slider').getAttribute('max'), '6200');
+  assert.equal(await page.locator('#duration').textContent(), '6.200');
+  assert.equal(await page.getByRole('slider').inputValue(), '0');
+});
+
+test('a rejected frame stops playback with a static diagram and Play can retry', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const advance = await controlClock(page);
+  await interceptFrame(page, 'if (request.timestampMs === 2000) return { status: "ok", accepted: false };');
+  await page.goto(url);
+  const play = page.locator('#play');
+  await play.press('Enter');
+  await advance(1550);
+  await advance(2000);
+  await advance(4000);
+  await assertStatic(page);
+  assert.match(await page.getByRole('status').textContent(), /Playback failed/);
+  assert.equal(await page.getByRole('slider').inputValue(), '0');
+  await play.press('Enter');
+  await advance(7900);
+  assert.equal(await page.getByRole('status').textContent(), 'Moving to Merged');
 });
