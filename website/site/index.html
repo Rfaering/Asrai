@@ -22,12 +22,16 @@
   <main class="page-width">
     <div class="intro">
       <h1><span>See how a</span> <span>process unfolds</span></h1>
-      <p>Asrai adds motion to familiar flowcharts. Follow an issue as it moves into review and reaches merge.</p>
+      <p>Asrai adds motion to familiar flowcharts. Play both examples or drag the timeline to follow an issue through review to merge.</p>
     </div>
 
     <section class="demo" aria-labelledby="example-title">
       <header class="demo-header">
         <h2 id="example-title">Issue workflow</h2>
+        <div class="examples" role="group" aria-label="Playback example">
+          <button type="button" data-example="handoffs" aria-pressed="true" disabled>Two handoffs</button>
+          <button type="button" data-example="simple" aria-pressed="false" disabled>Simple steps</button>
+        </div>
       </header>
       <div class="canvas" role="img" aria-label="Issue leads to Review, which leads to Merged.">
         <div id="diagram" aria-hidden="true">
@@ -40,8 +44,8 @@
           <span id="play-label">Play</span>
         </button>
         <div class="playback-progress">
-          <progress id="progress" max="3000" value="0" aria-label="Playback progress"></progress>
-          <span class="time" aria-hidden="true"><span id="elapsed">0.00</span> / 3.00 s</span>
+          <input type="range" id="progress" min="0" max="6200" value="0" aria-label="Playback position" disabled>
+          <span class="time" aria-hidden="true"><span id="elapsed">0.000</span> / <span id="duration">6.200</span> s</span>
         </div>
         <p id="status" role="status">Playback needs JavaScript</p>
       </div>
@@ -51,6 +55,7 @@
   <footer class="page-width footer">
     <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/flowchart-core.md">Flowchart syntax</a>
     <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/animation-storyboard.md">Animation extension</a>
+    <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/animation-handoffs.md">Timed handoffs</a>
   </footer>
 </body>
 </html>
