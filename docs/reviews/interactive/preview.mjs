@@ -38,6 +38,7 @@ async function catalog() {
   const frameFixtures = new Map();
   for (const fixture of fixtures) {
     const { capability, diagnostic } = fixture;
+    const endMs = diagnostic ? undefined : Math.max(...fixture.samples.map(sample => sample.timestampMs));
     const labels = new Map(fixture.model?.nodes.map(({ id, label }) => [id, label]));
     for (const { timestampMs, activeNodes, completedNodes = [], marker, nodePaint, drawnChecks, sameAsTimestampMs }
       of diagnostic ? [diagnostic] : fixture.samples) {
@@ -51,7 +52,7 @@ async function catalog() {
         marker, nodePaint, drawnChecks, sameAsTimestampMs,
       };
       cases.push({
-        id, source: fixture.source, timestampMs,
+        id, source: fixture.source, timestampMs, endMs, fixtureId: fixture.id,
         checks: [{ capability, operation: 'renderFrame', expected }],
       });
     }
@@ -61,6 +62,9 @@ async function catalog() {
 
 const frameRuns = new Map();
 async function runFrame(fixture, timestampMs, policy, digest) {
+  if (fixture.samples && !fixture.samples.some(sample => sample.timestampMs === timestampMs)) {
+    return engine.previewFrame(fixture, timestampMs, policy);
+  }
   // Keep the full sample sequence for repeated-response and cross-time checks.
   const key = JSON.stringify([digest, policy, fixture]);
   let run = frameRuns.get(fixture.id);
@@ -134,10 +138,15 @@ const server = createServer(async (request, response) => {
 
       const operation = url.searchParams.get('operation');
       const fixture = frameFixtures.get(id);
+      const time = url.searchParams.get('timestampMs');
+      if (time !== null && (url.pathname !== '/api/run' || selected.endMs === undefined ||
+          !/^\d+$/.test(time) || Number(time) > selected.endMs)) {
+        return send(response, 400, { error: 'Choose a whole millisecond within a playable fixture.' });
+      }
       if (fixture) {
         const run = url.pathname === '/api/run';
         if (run && operation !== 'renderFrame') return send(response, 400, { error: 'Select the frame phase for this case.' });
-        const result = await runFrame(fixture, selected.timestampMs, policy, digest);
+        const result = await runFrame(fixture, time === null ? selected.timestampMs : Number(time), policy, digest);
         return send(response, 200, run ? result : { results: { renderFrame: result.checks } });
       }
       if (url.pathname === '/api/run' && !productOperations.has(operation)) {
