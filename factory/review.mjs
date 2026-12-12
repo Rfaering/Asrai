@@ -6,10 +6,11 @@ import { json, options, root } from '../evaluation/lib/io.mjs';
 import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { isProtectedPath, nextCapability } from './backlog.mjs';
 
-export const sections=['Outcome','Why this change','Interfaces and responsibilities','Architecture impact','Worked example','Evidence','How to verify','Limitations and follow-up'];
+export const sections=['Outcome','Architecture impact','Evidence'];
+export const featureSections=['Worked example','Related tests','Review','How to verify'];
 export function reviewMetadata(body='') {
   const clean=body.replace(/<!--[\s\S]*?-->/g,'');
-  const kind=/^Change type: (implementation|factory|documentation)\s*$/m.exec(clean)?.[1];
+  const kind=/^Change type: (implementation|factory|website|documentation)\s*$/m.exec(clean)?.[1];
   const capability=/^Capability: (FC\d{3}|none)\s*$/m.exec(clean)?.[1];
   const issue=Number(/^Issue: #(\d+)\s*$/m.exec(clean)?.[1]);
   return {clean,kind,capability,issue};
@@ -19,29 +20,32 @@ export function classifyChanges(files,protectedPaths) {
   if(!product && files.includes(acceptedPath))throw new Error('Acceptance entries must ship with their feature source.');
   const contract=files.some(path=>path!==acceptedPath && isProtectedPath(path,{protectedPaths}));
   if(product&&contract)throw new Error('Product implementation and protected acceptance changes require separate PRs.');
-  return product?'implementation':contract?'factory':'documentation';
+  if(product)return 'implementation';
+  if(contract)return 'factory';
+  return files.some(path=>path.startsWith('website/'))?'website':'documentation';
 }
-export function validateReview(body,files,policy,backlog) {
+export function validateReview(body,files,policy,backlog,issues) {
   const failures=[],meta=reviewMetadata(body);
   let actualKind;
   try{actualKind=classifyChanges(files,policy.protectedPaths);}catch(error){failures.push(error.message);}
-  if(!meta.kind)failures.push('Set Change type: implementation, factory or documentation.');
+  if(!meta.kind)failures.push('Set Change type: implementation, factory, website or documentation.');
   if(meta.kind&&actualKind&&meta.kind!==actualKind)failures.push(`Changed paths require Change type: ${actualKind}.`);
   if(!Number.isInteger(meta.issue)||meta.issue<1)failures.push('Link the managing issue with Issue: #N.');
   if(!meta.capability)failures.push('Set Capability: FCxxx or none.');
-  const required=meta.kind==='implementation'?[...sections,'Related tests','Review']:sections;
+  const required=meta.kind==='implementation'?[...sections,...featureSections]:sections;
   if(meta.kind==='implementation') {
     if(nextCapability(backlog)?.id!==meta.capability)failures.push('Implementation must name the next ready capability from the trusted base.');
+    if(issues[meta.capability]!==meta.issue)failures.push('Use the managing issue mapped to the selected capability.');
     if(!files.includes(acceptedPath))failures.push(`Include the feature acceptance entry in ${acceptedPath}.`);
     if(!new RegExp(`^Closes #${meta.issue}\\s*$`,'mi').test(meta.clean))failures.push('Use Closes #N for the managing issue.');
-  } else if(meta.capability!=='none')failures.push('Factory and documentation PRs must declare Capability: none.');
+  } else if(meta.capability!=='none')failures.push('Non-engine PRs must declare Capability: none.');
   for(const section of required) {
     const escaped=section.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     const content=new RegExp(`^## ${escaped}\\r?\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`,'m').exec(meta.clean)?.[1]?.trim();
     if(!content||content.length<20||/\b(?:TBD|TODO|FCxxx)\b|#0\b/.test(content))failures.push(`Complete the ${section} section with concrete review information.`);
   }
   const example=/^## Worked example\r?\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(meta.clean)?.[1]??'';
-  if(!/```/.test(example))failures.push('Worked example needs a fenced input, command or output.');
+  if(meta.kind==='implementation'&&!/```/.test(example))failures.push('Worked example needs a fenced input, command or output.');
   return {kind:actualKind,capability:meta.capability,issue:meta.issue,failures};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
@@ -56,7 +60,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const diff=spawnSync('git',['-C',resolve(opts.candidate),'diff','--name-only','-z','--no-renames',baseSha,pr.head.sha],{encoding:'utf8',windowsHide:true});
   if(diff.status!==0)throw new Error(diff.stderr);
   const files=diff.stdout.split('\0').filter(Boolean);
-  const review=validateReview(pr.body??'',files,await json('specs/policy.json'),await readBacklog());
+  const {issues}=await json('factory/github-issues.json');
+  const review=validateReview(pr.body??'',files,await json('specs/policy.json'),await readBacklog(),issues);
   if(process.env.GITHUB_OUTPUT&&review.kind)await appendFile(process.env.GITHUB_OUTPUT,`kind=${review.kind}\ncapability=${review.capability??'none'}\n`);
   const summary=`## PR review context\n\nChange type: **${review.kind??'invalid'}** · Issue: **#${review.issue||'?'}** · Capability: **${review.capability??'invalid'}**\n\n${review.kind==='implementation'?'The base-owned harness checks this feature before merge.':'Owner review covers this '+review.kind+' proposal.'}\n\n${review.failures.length?review.failures.map(f=>'- '+f).join('\n'):'The required review information is present.'}\n`;
   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,summary);

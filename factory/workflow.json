@@ -8,16 +8,16 @@
     },
     "spec": {
       "skill": "asrai-spec",
-      "output": "A reviewed specification PR with executable checks and ordered capability issues.",
-      "review": "The owner merges the specification to make the capabilities eligible for selection."
+      "output": "Reviewed examples, checks and ordered issues. Engine specifications go through a separate factory PR.",
+      "review": "The owner reviews the breakdown and merges any proposal before dependent work starts."
     },
     "implement": {
       "skill": "asrai-next",
-      "output": "One independently reviewed draft feature PR with explorer evidence.",
-      "review": "The owner merges the feature to record acceptance and unlock dependent work."
+      "output": "One reviewed draft PR for the next engine capability or an explicitly named ready issue.",
+      "review": "The owner merges the PR. Only engine features add a capability to the accepted list."
     }
   },
-  "orchestrator": "Check the architecture wiki against merged main on entry and after observing a merge (docs/github-workflow.md). Run the requested stage through its review point. For implementation, select one ready capability and delegate the steps below to separate agents.",
+  "orchestrator": "Run one stage. Reconcile merged issues and wiki changes during specification and implementation. Plan before setup. Use the separate agents below for engine work and the named issue checks in docs/github-workflow.md for other work.",
   "steps": [
     {
       "id": "build",
@@ -41,6 +41,6 @@
       "deliverable": "Review outcome, technical explanation, related tests, explorer screenshots and the single acceptance entry in a feature PR."
     }
   ],
-  "completion": "The owner merges the passing feature PR. The accepted capability is available to the normal work selector and regression suite on main.",
+  "completion": "The owner merges. Reconcile the issue, dependent work and architecture against main.",
   "failureCategories": ["specification ambiguity", "oracle drift", "syntax", "semantics", "geometry", "svg/security", "determinism", "resource limit", "infrastructure"]
 }

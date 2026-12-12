@@ -116,7 +116,7 @@ jobs:
         if: always() && needs.review-context.outputs.kind == 'implementation'
         run: node factory/summarize.mjs --report artifacts/trusted-acceptance/report.json
       - if: needs.review-context.outputs.kind != 'implementation'
-        run: node -e "require('node:fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Acceptance boundary\n\nNo product source changes. This factory/documentation proposal requires owner review; no product capability is accepted by these checks.\n')"
+        run: node -e "require('node:fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Acceptance boundary\n\nThis PR requires owner review. Engine acceptance stays unchanged.\n')"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && needs.review-context.outputs.kind == 'implementation'
         with:
