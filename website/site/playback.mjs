@@ -58,7 +58,7 @@ function describeFrame(ms) {
     if (fill === '#fde68a') return `${label} is active`;
     if (fill !== '#eff6ff') return `Activating ${label}`;
   }
-  return playing ? 'Starting workflow' : 'Ready to play';
+  return playing ? 'Starting workflow' : ms ? 'Paused' : 'Ready to play';
 }
 
 function stop() {
@@ -98,6 +98,7 @@ play.addEventListener('click', async () => {
   if (playing) {
     stop();
     updateControls(position);
+    announce(describeFrame(position));
     return;
   }
   const run = ++generation;

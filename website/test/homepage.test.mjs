@@ -304,6 +304,10 @@ test('Two handoffs preserves intermediate paint, transfers and drawn checks acro
   await press();
   await assertStatic(page);
   assert.equal(await progress.inputValue(), '0');
+  await advance(7400);
+  await press();
+  assert.equal(await status.textContent(), 'Paused');
+  assert.equal(await progress.inputValue(), '100');
 });
 
 // Hold or reject a real browser request without changing the shipped engine.
