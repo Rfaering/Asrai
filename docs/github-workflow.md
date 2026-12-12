@@ -10,6 +10,18 @@ Choose a stage from the Codex slash menu in an Asrai checkout. Each stage ends w
 
 These examples follow a completed study. [Prototype #68](https://github.com/Rfaering/Asrai/pull/68) showed the motion. [Spec PR #72](https://github.com/Rfaering/Asrai/pull/72) split it into two capabilities. [FC019](https://github.com/Rfaering/Asrai/pull/73) added timed node states. Its merge unlocked [FC020](https://github.com/Rfaering/Asrai/pull/76) for sequential marker travel. Replaying the specification request today returns that existing work.
 
+## Keep the architecture wiki current
+
+The orchestrator checks [Architecture](https://github.com/Rfaering/Asrai/wiki/Architecture) once at the start of **any** stage, before early exits, and again if it observes a merge. A merge between runs gets picked up at the next entry. This adds no owner step.
+
+1. Fetch `origin/main`. Clone `https://github.com/Rfaering/Asrai.wiki.git` separately or fetch its `origin/master`. Run `node factory/architecture.mjs <wiki-checkout>` from Asrai. If the published checkpoint matches main, continue the stage without a wiki edit.
+2. For a pending range, inspect the merged diff, the PRs' **Architecture impact** notes and the checks at the reported SHA. Update the index and affected module pages together, including resolved findings, new consumers and links pinned to that SHA. Update [Factory Workflow](https://github.com/Rfaering/Asrai/wiki/Factory-Workflow) when handoffs change. Distinguish approved contracts from implemented behavior. Keep the dated scores and evidence until a [full audit](https://github.com/Rfaering/Asrai/wiki/Refresh-the-Architecture-and-Workflow).
+3. Advance the single `<!-- asrai-reviewed-main: FULL_SHA -->` marker in `Architecture.md` only after reviewing the entire range. For no architectural change, update just the marker. In a clean wiki checkout based on the fetched revision, review the diff, commit, push without force and verify the published pages. Fetch both refs again and rerun the check. If another writer advanced the wiki, reconcile their changes first.
+
+Respect read-only requests. If history, access or verification is unavailable, report the outstanding range or error and retry at the next entry. Recover a missing or invalid marker from the last verified wiki revision and review the intervening range, or run a full audit if no reliable baseline exists. Never claim freshness on failure. Continue independent work.
+
+For each PR, explain **Architecture impact** in one or two sentences. Name the affected pages and changed responsibilities, dependencies or invariants, or explain why they stay the same. The reviewer checks this against the diff. CI requires the section. Keep proposals in the PR until they merge.
+
 ## Explore a question
 
 Compare options or try a small example. Show the observation, tradeoffs and recommendation. A quick answer can stay in chat. Save reusable examples or prototypes under `docs/discoveries/` in a linked documentation PR. A chosen direction can go straight to specification.

@@ -5,6 +5,8 @@ description: Investigate an Asrai idea, compare alternatives or prototype a beha
 
 # Explore an idea
 
+Run the shared [architecture check](../../../docs/github-workflow.md#keep-the-architecture-wiki-current) on entry. If you save a discovery, explain its architecture impact in the PR.
+
 Start with the question, example, or issue from the request or current conversation. If the topic is unclear, ask what the owner wants to explore. Follow the [workflow](../../../docs/github-workflow.md).
 
 1. Check existing issues, discoveries and accepted behavior for relevant work. Reuse an existing example or study where possible. Identify the decision the owner needs to make.

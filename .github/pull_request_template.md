@@ -18,6 +18,10 @@ Closes #0
 
 <!-- Explain how the relevant inputs, outputs, diagnostics and consumers change. -->
 
+## Architecture impact
+
+<!-- Name affected wiki pages and what changes at each boundary, or explain why the architecture is unchanged. -->
+
 ## Worked example
 
 <!-- Include a fenced input or command and its actual result. -->

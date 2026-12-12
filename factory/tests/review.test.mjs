@@ -40,6 +40,21 @@ test('feature review requires the selected capability, acceptance entry, and rev
   assert.deepEqual(validateReview(body('factory', 'none'), ['.github/ISSUE_TEMPLATE/feature.yml'], policy, backlog).failures, []);
 });
 
+test('every PR explains architecture impact, including when no page needs changing', () => {
+  for (const [kind, cap, files] of [
+    ['implementation', 'FC001', ['src/index.mjs', acceptedPath]],
+    ['factory', 'none', ['factory/workflow.json']],
+    ['documentation', 'none', ['README.md']],
+  ]) {
+    const review = body(kind, cap);
+    const check = replacement => validateReview(review.replace(/## Architecture impact[^#]*/, replacement), files, policy, backlog).failures;
+    for (const incomplete of ['', '## Architecture impact\n<!-- Fill in the affected pages here. -->\n', '## Architecture impact\nTBD\n']) {
+      assert.match(check(incomplete).join('\n'), /Architecture impact/);
+    }
+    assert.deepEqual(check('## Architecture impact\nExisting boundaries and data flow are unchanged.\n'), []);
+  }
+});
+
 test('issue exports preserve criteria, dependencies, provenance and deferred scope', async () => {
   const fixtures = await json('fixtures/flowchart/cases.json');
   const [first, dependent] = caps;

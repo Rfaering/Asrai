@@ -5,6 +5,8 @@ description: Turn a chosen Asrai direction into a reviewed specification, execut
 
 # Specify and break down a direction
 
+Run the shared [architecture check](../../../docs/github-workflow.md#keep-the-architecture-wiki-current) before checking for existing coverage. Have the reviewer verify the PR's architecture impact, distinguishing specified behavior from shipped behavior.
+
 Use the owner's chosen example, issue, discovery or conversation. A direct request with a clear outcome is sufficient. If the intended behavior is unresolved, identify the decision or smallest experiment needed and return it for review.
 
 1. Start from current `origin/main`. Read [the workflow](../../../docs/github-workflow.md), the relevant specifications and [evaluation rules](../../../docs/evaluation.md). Check prior proposals and accepted capabilities. If a merged specification already covers the request, link it, report the implementation status and stop. For a partial match, scope the proposal to the gap. Reuse matching issues and open PRs.

@@ -6,6 +6,8 @@ Asrai is an experiment in autonomous software production and an independent diag
 
 Use the [workflow guide](docs/github-workflow.md) for both slash commands and plain-language requests. Start at the requested stage and stop at its review point. Reuse existing issues, studies and PRs.
 
+The orchestrator runs the [architecture check](docs/github-workflow.md#keep-the-architecture-wiki-current) at stage entry and after observing a merge. Include the architecture impact in each PR. Only publish verified changes from merged `main` to the wiki.
+
 - [Explore](.agents/skills/asrai-explore/SKILL.md) (`/asrai-explore`) investigates a question. Give the owner evidence to choose, revise or park a direction. A chat answer can be the entire result.
 - [Specify and break down](.agents/skills/asrai-spec/SKILL.md) (`/asrai-spec`) takes a chosen direction through executable examples, ordered capability issues and independent specification review. Stop at a draft factory PR for the owner.
 - [Implement](.agents/skills/asrai-next/SKILL.md) (`/asrai-next`) runs one ready capability on current `main` through a reviewed draft feature PR. Read `specs/flowchart-core.md`, `specs/protocol.md`, `docs/development.md` and `docs/decisions/0001-foundation.md`. Run `npm ci --ignore-scripts`, `npm run check`, `npm test`, then `npm run factory:next` in the trusted checkout. Use only a freshly selected `.factory/task.json`. If nothing is ready, explain `npm run factory:status` and stop.

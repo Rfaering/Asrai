@@ -17,7 +17,7 @@
       "review": "The owner merges the feature to record acceptance and unlock dependent work."
     }
   },
-  "orchestrator": "Run the requested stage through its review point. For implementation, select one ready capability and delegate the steps below to separate agents.",
+  "orchestrator": "Check the architecture wiki against merged main on entry and after observing a merge (docs/github-workflow.md). Run the requested stage through its review point. For implementation, select one ready capability and delegate the steps below to separate agents.",
   "steps": [
     {
       "id": "build",

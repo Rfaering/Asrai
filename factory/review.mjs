@@ -6,7 +6,7 @@ import { json, options, root } from '../evaluation/lib/io.mjs';
 import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { isProtectedPath, nextCapability } from './backlog.mjs';
 
-export const sections=['Outcome','Why this change','Interfaces and responsibilities','Worked example','Evidence','How to verify','Limitations and follow-up'];
+export const sections=['Outcome','Why this change','Interfaces and responsibilities','Architecture impact','Worked example','Evidence','How to verify','Limitations and follow-up'];
 export function reviewMetadata(body='') {
   const clean=body.replace(/<!--[\s\S]*?-->/g,'');
   const kind=/^Change type: (implementation|factory|documentation)\s*$/m.exec(clean)?.[1];
