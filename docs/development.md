@@ -2,7 +2,11 @@
 
 Choose [exploration, specification or implementation](github-workflow.md) in Codex. The commands below reproduce the checks behind those entry points.
 
-## Implementation checks
+## Choose the checks
+
+For engine selection, run `git fetch origin main` and `node factory/plan.mjs` before setting up a checkout. Add an issue number such as `node factory/plan.mjs 63` to check a named request. Planning reads the fetched revision and leaves the working tree alone. For work outside the engine, use the [checks for that issue](github-workflow.md#named-issues).
+
+## Engine implementation checks
 
 Use Node 24.13.1 (`.node-version`) and npm 11.10.0 (the validated lockfile generator). Commands below work from the repository root in PowerShell or a POSIX shell.
 
@@ -21,15 +25,7 @@ npm run evaluate -- --capability FC001
 
 Run `npm run evaluate` for the full milestone gap report. The command exits nonzero while selected product expectations fail. `npm test` reports engine, factory and developer test results.
 
-The FC001 candidate validates one bare ASCII node on a line after a `flowchart` or `graph` header with direction `TB`, `TD`, `BT`, `LR`, or `RL`. It accepts LF and CRLF line endings, surrounding whitespace, and blank lines. Validation rejections carry a one-based diagnostic. Shapes, edges, additional statements, comments, and semicolon separators are outside this increment. Parse, layout, and render are separate capabilities.
-
-The FC003 candidate adds `parse` for that same input. The model has one rectangular node whose label is its identifier, an empty edge array, and a canonical direction (`TD` becomes `TB`). Both operations use the same parser and return the same diagnostics for rejected source.
-
-The FC004 candidate accepts newline-separated standalone nodes with distinct identifiers. Attach `[label]`, `(label)`, or `{label}` directly to the identifier to select a rectangle, rounded node, or diamond. Plain and double-quoted labels support Unicode. The parser trims surrounding whitespace, preserves interior text, and returns nodes in source order. Double quotes allow shape delimiters within the label text. The adapter decodes standard input as a UTF-8 stream so a character split across input chunks survives intact. Edges, redeclarations, expanded shapes, and compound labels are outside this increment.
-
-The FC005 candidate parses one `-->`, `---`, or `-->|label|` edge per statement. Each endpoint can use the FC004 node shapes. An undeclared bare endpoint creates a rectangular node labeled with its identifier, and its first declaration can supply a shape and label. Bare edge references preserve declared node labels. Nodes follow first appearance and edges follow statement order, including parallel edges and self-links. Simple chains, labeled open edges, and repeated node declarations are outside this increment.
-
-The FC010 candidate renders the existing layout scene as a standalone SVG. Node labels and edge labels become escaped text, and directed edges use a local arrow marker. Invalid sources return the same diagnostics as layout. Label sizing uses a deterministic estimate for the fixed scene dimensions, so long labels shrink and readability depends on platform fonts. Edge labels are positioned by the middle path segment. Dense layouts may have overlapping labels, and routes to offset ports use the bounding box even for diamonds.
+See [flowchart scope](../specs/flowchart-core.md), the [request protocol](../specs/protocol.md) and [accepted capabilities](../specs/accepted.json) for the current behavior.
 
 For live differential evaluation and SVG inspection, install the separate oracle:
 
@@ -46,12 +42,13 @@ On Linux, Chromium system libraries may be needed: `npm exec --prefix reference 
 
 | Path | Responsibility |
 | --- | --- |
-| `src/` | Independent product boundary, flowchart validation and canonical parsing |
+| `src/` | Engine, adapter, parsing, layout, animation and SVG rendering |
 | `reference/` | Isolated pinned Mermaid/Chromium environment and observed reference results |
 | `specs/` | Scope, protocol, capability DAG, protected acceptance inputs and merge state |
 | `fixtures/flowchart/` | Authored, independently oracle-verified examples and expectations |
 | `evaluation/` | Shared engine, trusted contract loading and integrity, process boundary and checks |
 | `factory/` | Work selection, agent handoffs, PR validation and the trusted merge gate |
+| `website/` | Homepage, pinned engine build and browser tests |
 | `tests/` | Implementation-owned developer tests, run by `npm test` |
 | `docs/decisions/` | Small architecture decisions |
 | `docs/discoveries/`, `docs/failures/` | Minimal findings and corrective-loop records |
@@ -83,4 +80,4 @@ Run from a clean trusted checkout against a committed candidate. The mode above 
 - **Candidate timeout/invalid response/permission denial:** inspect the product protocol and source boundary. Debug logs belong on stderr; reference/evaluator access is forbidden.
 - **Product failure:** minimize the counterexample, add a developer regression, correct the implementation and rerun the selected capability plus accepted regressions.
 
-Significant choices go in ADRs; failures/discoveries use the small templates in their directories. License selection remains an owner decision; publishing the repository does not assign a project license. Remote protections and the single-owner review limits are documented in `docs/github-workflow.md`.
+Significant choices go in ADRs; failures/discoveries use the small templates in their directories. License selection remains an owner decision; publishing the repository does not assign a project license. See [ADR 0002](decisions/0002-github-workflow.md) for merge protections and the single-owner review model.

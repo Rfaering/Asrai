@@ -2,7 +2,7 @@
 
 ## Getting started
 
-Asrai validates and parses a specified subset of flowcharts. Start with the [agent instructions](AGENTS.md), [development guide](docs/development.md) and [live test explorer](docs/reviews/interactive/README.md).
+Asrai validates, parses, lays out and renders a specified subset of flowcharts. It also renders animation frames at a given timestamp. Start with the [agent instructions](AGENTS.md), [development guide](docs/development.md) and [live test explorer](docs/reviews/interactive/README.md).
 
 ## Working on Asrai
 
@@ -11,10 +11,10 @@ In an Asrai checkout, type `/` in Codex and choose the stage that fits the work.
 | Start with | Command | What you review |
 | --- | --- | --- |
 | A question or idea | `/asrai-explore` | An example, experiment or prototype |
-| A chosen direction | `/asrai-spec` | A draft specification PR with executable examples and ordered implementation issues |
-| The ready queue | `/asrai-next` | One draft feature PR with independent checks and screenshots |
+| A chosen direction | `/asrai-spec` | Reviewed examples and ordered issues, with a specification PR for engine work |
+| Ready work | `/asrai-next` or `/asrai-next #63` | One reviewed draft PR for the next engine capability or a named ready issue |
 
-You can go straight to a specification when the direction is clear. The owner merges each PR. See the [workflow and worked example](docs/github-workflow.md), [wiki](https://github.com/Rfaering/Asrai/wiki/Factory-Workflow), [issues](https://github.com/Rfaering/Asrai/issues) and [pull requests](https://github.com/Rfaering/Asrai/pulls).
+A quick question can stay in chat. Go straight to specification when the direction is clear. Use an issue number for website, explorer, factory or documentation work. The owner merges each PR. See the [workflow and worked example](docs/github-workflow.md), [wiki](https://github.com/Rfaering/Asrai/wiki/Factory-Workflow), [issues](https://github.com/Rfaering/Asrai/issues) and [pull requests](https://github.com/Rfaering/Asrai/pulls).
 
 Node 24.13.1 is pinned. The independent Mermaid 11.17.2 reference is installed separately: `npm run reference:install`, `npm run reference:browser`, `npm run reference:verify`.
 

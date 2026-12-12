@@ -6,39 +6,44 @@ Choose a stage from the Codex slash menu in an Asrai checkout. Each stage ends w
 | --- | --- | --- |
 | General exploration | `/asrai-explore How should a handoff feel when it reaches Review?` | Try another version, park it or choose a direction |
 | Spec and breakdown | `/asrai-spec Use the handoff in #68 and define two sequential transfers.` | Review the examples and merge or revise the proposed scope |
-| Implementation | `/asrai-next` | Review one working capability and merge or request changes |
+| Implementation | `/asrai-next` or `/asrai-next #63` | Review one draft PR for the next engine capability or a named issue |
 
 These examples follow a completed study. [Prototype #68](https://github.com/Rfaering/Asrai/pull/68) showed the motion. [Spec PR #72](https://github.com/Rfaering/Asrai/pull/72) split it into two capabilities. [FC019](https://github.com/Rfaering/Asrai/pull/73) added timed node states. Its merge unlocked [FC020](https://github.com/Rfaering/Asrai/pull/76) for sequential marker travel. Replaying the specification request today returns that existing work.
 
-## Keep the architecture wiki current
-
-The orchestrator checks [Architecture](https://github.com/Rfaering/Asrai/wiki/Architecture) once at the start of **any** stage, before early exits, and again if it observes a merge. A merge between runs gets picked up at the next entry. This adds no owner step.
-
-1. Fetch `origin/main`. Clone `https://github.com/Rfaering/Asrai.wiki.git` separately or fetch its `origin/master`. Run `node factory/architecture.mjs <wiki-checkout>` from Asrai. If the published checkpoint matches main, continue the stage without a wiki edit.
-2. For a pending range, inspect the merged diff, the PRs' **Architecture impact** notes and the checks at the reported SHA. Update the index and affected module pages together, including resolved findings, new consumers and links pinned to that SHA. Update [Factory Workflow](https://github.com/Rfaering/Asrai/wiki/Factory-Workflow) when handoffs change. Distinguish approved contracts from implemented behavior. Keep the dated scores and evidence until a [full audit](https://github.com/Rfaering/Asrai/wiki/Refresh-the-Architecture-and-Workflow).
-3. Advance the single `<!-- asrai-reviewed-main: FULL_SHA -->` marker in `Architecture.md` only after reviewing the entire range. For no architectural change, update just the marker. In a clean wiki checkout based on the fetched revision, review the diff, commit, push without force and verify the published pages. Fetch both refs again and rerun the check. If another writer advanced the wiki, reconcile their changes first.
-
-Respect read-only requests. If history, access or verification is unavailable, report the outstanding range or error and retry at the next entry. Recover a missing or invalid marker from the last verified wiki revision and review the intervening range, or run a full audit if no reliable baseline exists. Never claim freshness on failure. Continue independent work.
-
-For each PR, explain **Architecture impact** in one or two sentences. Name the affected pages and changed responsibilities, dependencies or invariants, or explain why they stay the same. The reviewer checks this against the diff. CI requires the section. Keep proposals in the PR until they merge.
-
 ## Explore a question
 
-Compare options or try a small example. Show the observation, tradeoffs and recommendation. A quick answer can stay in chat. Save reusable examples or prototypes under `docs/discoveries/` in a linked documentation PR. A chosen direction can go straight to specification.
+Compare options or try a small example. Show the observation, tradeoffs and recommendation. A quick answer can stay in chat. Consult relevant architecture as needed. Skip queue and wiki upkeep. Save reusable examples or prototypes under `docs/discoveries/` in a linked documentation PR. A chosen direction can go straight to specification.
 
 ## Specify and break down the work
 
-Use the original issue or discovery to explain the desired outcome. Check existing specifications first. If one already covers the request, report its implementation status. For new work, link each implementation issue in one draft factory PR and show the capability IDs, priorities, prerequisites, examples and executable checks. Give each independently verifiable increment one issue. Keep those issues open until their feature PRs merge.
+For website, explorer, factory and documentation work, review the example, dependencies, checks and failure cases on the issue. Reuse an adequate issue. A separate proposal PR is needed only for repository changes. Mark a chosen, independently reviewed and unblocked issue ready.
+
+For engine work, use the original issue or discovery to explain the desired outcome. Check existing specifications first. If one already covers the request, report its implementation status. For new work, link each implementation issue in one draft factory PR and show the capability IDs, priorities, prerequisites, examples and executable checks. Give each independently verifiable increment one issue. Keep those issues open until their feature PRs merge.
 
 Review the specification independently, including rejection cases and evidence that the checks detect a wrong result. The owner merges the specification PR to put the approved work on `main`. See [development checks](development.md) and [evaluation and trust](evaluation.md).
 
-## Implement one ready capability
+## Implement one item
 
-The selector chooses the lowest priority number among specified capabilities whose dependencies are accepted on `main`. It reads the [registry](../specs/capabilities.json) and [accepted IDs](../specs/accepted.json). GitHub issues track intent and progress. Website, explorer and factory work stays on its own issues.
+Fetch `origin/main` and run `node factory/plan.mjs` before creating worktrees or installing dependencies. Add the number for a named request, e.g. `node factory/plan.mjs 63`. Resume an existing PR at its first unfinished step. Never substitute another task.
 
-Resume a matching PR if it exists. Otherwise use a separate candidate worktree. If the queue is empty, explain blocked dependencies or point to exploration and specification. Stay within the selected stage.
+- **No number** selects the lowest priority number with a merged specification and accepted dependencies. If empty, explain any blockers and mention ready work outside the engine. Stop there.
+- **A mapped engine issue** must still be next. A successful plan leads to [trusted setup](development.md#engine-implementation-checks). Only a fresh, matching task packet authorizes the build.
+- **An unmapped number** requires a live issue check. Keep support work outside the [registry](../specs/capabilities.json) and [accepted list](../specs/accepted.json).
 
-### Agent handoffs
+### Named issues
+
+Confirm an open issue in Rfaering/Asrai, a chosen outcome, concrete acceptance examples and satisfied prerequisites. Look for an existing PR. Require `stage:ready` to start or confirmed in-progress work to resume. Stop for a closed, ambiguous, deferred, blocked or discovery request. Explain the missing decision or dependency. Route unregistered engine behavior to specification. A label alone cannot authorize product changes.
+
+| Scope | Checks before independent review |
+| --- | --- |
+| Website, e.g. [#63](https://github.com/Rfaering/Asrai/issues/63) | Follow the [website guide](../website/README.md). Run `npm ci --prefix website --ignore-scripts`, install its Chromium and run `npm test --prefix website`. Show the working and invalid examples. |
+| Explorer, e.g. [#41](https://github.com/Rfaering/Asrai/issues/41) | Run factory checks plus `node docs/reviews/interactive/verify.mjs` with the pinned browser. Show the interaction and confirm verdict parity. |
+| Factory or harness | Review protected diffs, reseal when required, run `npm run check`, `npm test` and accepted regressions. Use the [additional verification](development.md#specification-and-evaluator-changes) for specification, reference or shared engine changes. |
+| Documentation | Check links, examples and consistency with the merged source. |
+
+Use a separate candidate, keep `src/` and `specs/accepted.json` untouched and verify against the issue. Obtain independent review and resolve findings. Open a draft or update the linked PR. Watch its checks and leave the merge to the owner.
+
+### Engine handoffs
 
 | Step | Agent | Handoff |
 | --- | --- | --- |
@@ -70,6 +75,22 @@ The orchestrator provides the issue, task packet, candidate worktree and trusted
 4. Review the PR and the GitHub checks. The owner merges when satisfied, which closes the managing issue and records acceptance on `main`. Later work selection and evaluations use that merged acceptance list. Keep the issue stage current as the work starts, moves to review, and merges.
 
 Changes to the explorer on the trusted base flow into later PR screenshots. CI verifies the links and PNG headers. The reviewer checks that the screenshots show the stated result and that the PR explains the change accurately.
+
+## Pull requests
+
+Use the [template](../.github/pull_request_template.md). For all work include the issue, outcome and limitations, architecture impact and evidence with reproduction steps. Combine changed interfaces, responsibilities and affected wiki pages in the impact paragraph. Explain why if no boundary changes. Use `Closes #N` only for completed work.
+
+Engine changes use `implementation` and the selected ID. Add the fenced worked example, related tests, independent review and verification instructions above. For other changes use `Capability: none`. Protected changes including explorer work take `factory`, otherwise website changes take `website` and remaining changes take `documentation`.
+
+## Keep issues and the wiki current
+
+The orchestrator does this once on entry to specification or implementation, including empty queues, and after observing a merge. A merge between runs waits for the next such entry. Respect read-only requests.
+
+1. Fetch main. Reconcile issue stages with merged PRs, the [issue map](../factory/github-issues.json) and accepted IDs. Preserve unrelated labels and human decisions. Set accepted engine issues to `stage:accepted`. Remove active stages from other completed issues. Check newly unblocked dependents, including named work. Set `stage:ready` only when specified and all prerequisites are satisfied. Leave deferred and discovery work alone. Use `stage:implementing` during work and `stage:review` for the PR. Resume existing PRs before changing stages.
+2. Fetch `origin/master` in a separate clone of `https://github.com/Rfaering/Asrai.wiki.git`. Run `node factory/architecture.mjs <wiki-checkout>` from Asrai. If current, skip publication. Otherwise check the entire merged range, impact notes and passing evidence. Update affected [architecture pages](https://github.com/Rfaering/Asrai/wiki/Architecture), resolved findings and [workflow](https://github.com/Rfaering/Asrai/wiki/Factory-Workflow) with pinned source links. Separate approved specifications from shipped behavior. Preserve dated scores until a [full audit](https://github.com/Rfaering/Asrai/wiki/Refresh-the-Architecture-and-Workflow).
+3. Advance the one `<!-- asrai-reviewed-main: FULL_SHA -->` marker in `Architecture.md` after verification. Change just the marker for a range without architectural impact. Review the clean wiki diff, commit and push without force. Reconcile concurrent edits before retrying. Verify published pages, refetch both refs and rerun the check.
+
+Report any access, history or verification gap and continue independent work. Retry unresolved upkeep on the next eligible run. Restore missing or invalid markers from verified history and review the intervening range, or perform a full audit if there is no reliable baseline.
 
 ## Existing work and workflow changes
 

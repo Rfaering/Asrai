@@ -1,18 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sections, validateReview, classifyChanges } from '../review.mjs';
+import { sections, featureSections, validateReview, classifyChanges } from '../review.mjs';
 import { capabilityIssue } from '../github.mjs';
 import { acceptedPath, readBacklog } from '../../evaluation/lib/contract.mjs';
 import { explorerEvidence } from '../explorer-evidence.mjs';
 import { json } from '../../evaluation/lib/io.mjs';
 
 const policy = await json('specs/policy.json');
+const { issues } = await json('factory/github-issues.json');
 const { capabilities: caps } = await readBacklog();
 const backlog = { capabilities: caps, accepted: new Set() };
 const example = '```json\n{"accepted": true}\n```';
 const image = '![Example](https://raw.githubusercontent.com/Rfaering/Asrai/' + 'a'.repeat(40) + '/docs/reviews/FC001/header-tb-validate.png)';
 function body(kind = 'implementation', cap = 'FC001') {
-  const prose = [...sections, 'Related tests', 'Review'].map((section) =>
+  const prose = [...sections, ...(kind === 'implementation' ? featureSections : [])].map((section) =>
     '## ' + section + '\n\nConcrete behavior and evidence for the owner.\n' + (section === 'Worked example' ? example + '\n' : ''),
   ).join('\n');
   return ['Change type: ' + kind, 'Capability: ' + cap, 'Issue: #2', 'Closes #2', '', prose, image].join('\n');
@@ -20,34 +21,48 @@ function body(kind = 'implementation', cap = 'FC001') {
 
 test('feature review requires the selected capability, acceptance entry, and review sections', () => {
   const files = ['src/index.mjs', acceptedPath];
-  assert.deepEqual(validateReview(body(), files, policy, backlog).failures, []);
+  assert.deepEqual(validateReview(body(), files, policy, backlog, issues).failures, []);
   for (const content of [
-    body().replace('## Interfaces and responsibilities', '## Files'),
+    body().replace('## Architecture impact', '## Files'),
+    body().replace('## How to verify', '## Notes'),
     body().replace('Closes #2', 'Refs #2'),
     body().replace('## Review', '## Notes'),
     body().replace('## Related tests', '## Cases'),
     body().replace(example, 'plain prose'),
     body().replace('#2', '#0'),
+    body().replaceAll('#2', '#63'),
     body('implementation', 'FC002'),
-  ]) assert.ok(validateReview(content, files, policy, backlog).failures.length);
-  assert.ok(validateReview(body(), ['src/index.mjs'], policy, backlog).failures.length);
+  ]) assert.ok(validateReview(content, files, policy, backlog, issues).failures.length);
+  assert.ok(validateReview(body(), ['src/index.mjs'], policy, backlog, issues).failures.length);
   assert.throws(() => classifyChanges(['src/index.mjs', 'specs/policy.json'], policy.protectedPaths), /separate PRs/);
   const skill = '.agents/skills/asrai-spec/SKILL.md';
   assert.equal(classifyChanges([skill], policy.protectedPaths), 'factory');
   assert.throws(() => classifyChanges(['src/index.mjs', skill], policy.protectedPaths), /separate PRs/);
   assert.throws(() => classifyChanges([acceptedPath], policy.protectedPaths), /must ship/);
   assert.equal(classifyChanges(['docs/reviews/FC001/header-tb-validate.png'], policy.protectedPaths), 'documentation');
-  assert.deepEqual(validateReview(body('factory', 'none'), ['.github/ISSUE_TEMPLATE/feature.yml'], policy, backlog).failures, []);
+  assert.deepEqual(validateReview(body('factory', 'none'), ['.github/ISSUE_TEMPLATE/feature.yml'], policy, backlog, issues).failures, []);
+});
+
+test('short reviews cover support work without granting engine acceptance', () => {
+  for (const [kind, path] of [['website', 'website/site/playback.mjs'], ['factory', 'docs/reviews/interactive/review.mjs'], ['documentation', 'README.md']]) {
+    const review = body(kind, 'none');
+    assert.equal(review.match(/^## /gm).length, 3);
+    assert.deepEqual(validateReview(review, [path], policy, backlog, issues).failures, []);
+    assert.ok(validateReview(review, ['src/index.mjs', acceptedPath], policy, backlog, issues).failures.length);
+    assert.ok(validateReview(body(kind, 'FC001'), [path], policy, backlog, issues).failures.length);
+  }
+  assert.equal(classifyChanges(['website/build.mjs', '.github/workflows/website.yml'], policy.protectedPaths), 'factory');
 });
 
 test('every PR explains architecture impact, including when no page needs changing', () => {
   for (const [kind, cap, files] of [
     ['implementation', 'FC001', ['src/index.mjs', acceptedPath]],
     ['factory', 'none', ['factory/workflow.json']],
+    ['website', 'none', ['website/site/playback.mjs']],
     ['documentation', 'none', ['README.md']],
   ]) {
     const review = body(kind, cap);
-    const check = replacement => validateReview(review.replace(/## Architecture impact[^#]*/, replacement), files, policy, backlog).failures;
+    const check = replacement => validateReview(review.replace(/## Architecture impact[^#]*/, replacement), files, policy, backlog, issues).failures;
     for (const incomplete of ['', '## Architecture impact\n<!-- Fill in the affected pages here. -->\n', '## Architecture impact\nTBD\n']) {
       assert.match(check(incomplete).join('\n'), /Architecture impact/);
     }
