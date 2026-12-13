@@ -40,7 +40,9 @@ export async function readFrameCases() {
     const graph = normalizeModel(model);
     const nodeIds = new Set(graph.nodes.map((node) => node.id));
     const seenTimes = new Set();
-    for (const { timestampMs, activeNodes, completedNodes = [], marker, nodePaint, drawnChecks, sameAsTimestampMs } of samples) {
+    const uniqueEdge = ({ source, target }) => graph.edges.filter(edge =>
+      edge.directed && edge.source === source && edge.target === target).length === 1;
+    for (const { timestampMs, activeNodes, completedNodes = [], marker, highlight, nodePaint, drawnChecks, sameAsTimestampMs } of samples) {
       if (!Number.isSafeInteger(timestampMs) || timestampMs < 0 || !Array.isArray(activeNodes) ||
           !Array.isArray(completedNodes)) {
         throw new Error(`Invalid frame expectation in ${id} at ${timestampMs} ms.`);
@@ -50,14 +52,18 @@ export async function readFrameCases() {
         throw new Error(`Invalid node states in ${id} at ${timestampMs} ms.`);
       }
       if (marker) {
-        const { progress, handoff } = marker;
-        const validPosition = handoff
-          ? progress === undefined && ['emerge', 'travel'].includes(handoff.phase) &&
+        const { progress, handoff, routed } = marker;
+        const validPosition = routed ? validRoute(routed) : handoff
+          ? ['emerge', 'travel'].includes(handoff.phase) &&
             Number.isFinite(handoff.eased) && handoff.eased >= 0 && handoff.eased < 1 &&
             (handoff.phase !== 'emerge' || handoff.eased > 0)
           : Number.isFinite(progress) && progress >= 0 && progress < 1;
-        const edges = graph.edges.filter((edge) => edge.directed && edge.source === marker.source && edge.target === marker.target);
-        if (!validPosition || edges.length !== 1) throw new Error(`Invalid marker expectation in ${id} at ${timestampMs} ms.`);
+        if ([progress, handoff, routed].filter(value => value !== undefined).length !== 1 ||
+            !validPosition || !uniqueEdge(marker)) throw new Error(`Invalid marker expectation in ${id} at ${timestampMs} ms.`);
+      }
+      if (highlight != null && (!uniqueEdge(highlight) || !['green', 'amber'].includes(highlight.accent) ||
+          marker && (marker.source !== highlight.source || marker.target !== highlight.target || marker.progress !== undefined))) {
+        throw new Error(`Invalid route highlight in ${id} at ${timestampMs} ms.`);
       }
       if (nodePaint !== undefined && (!isRecord(nodePaint) || Object.entries(nodePaint).some(([nodeId, paint]) =>
         !nodeIds.has(nodeId) || activeNodes.includes(nodeId) || !isRecord(paint) ||
@@ -79,4 +85,11 @@ export async function readFrameCases() {
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validRoute({ points, center, radius }) {
+  const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+  return pair(center) && Number.isFinite(radius) && radius >= 0.05 && radius <= 3.75 &&
+    Array.isArray(points) && points.length >= 2 && points.every(pair) &&
+    points.slice(1).every(([x, y], i) => (x === points[i][0]) !== (y === points[i][1]));
 }

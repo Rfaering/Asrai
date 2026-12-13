@@ -98,6 +98,12 @@ if (operation !== 'renderFrame') {
     await page.getByText('Expected issue check: 100% drawn', { exact: true }).waitFor();
     await page.waitForFunction(() => document.querySelector('#response img')?.naturalWidth > 0);
     await page.screenshot({ path: resolve(root, evidence, 'handoff-review-merged-3600ms.png'), fullPage: true, animations: 'disabled' });
+    await page.getByRole('button', { name: /frame-authored-review-loop-4900ms/ }).click();
+    await pass.waitFor();
+    await page.getByText('Expected marker: revise → review at (275.5, 46), radius 3.75', { exact: true }).waitFor();
+    await page.getByText('Expected route highlight: revise → review (amber)', { exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector('#response img')?.naturalWidth > 0);
+    await page.screenshot({ path: resolve(root, evidence, 'review-loop-4900ms.png'), fullPage: true, animations: 'disabled' });
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

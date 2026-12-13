@@ -99,11 +99,11 @@ export async function observe(browser, source, config, { render=false, recordPal
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress }={}) {
+export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route }={}) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
-    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame,markerProgress})=>{
+    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame,markerProgress,route})=>{
       const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
       const failures=[];
       if (doc.querySelector('parsererror') || doc.documentElement.localName!=='svg' || doc.documentElement.namespaceURI!=='http://www.w3.org/2000/svg') return {failures:['invalid SVG XML']};
@@ -185,6 +185,14 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       });
       const arrowhead = [];
       const edgePaths = [];
+      const edgePaint = [];
+      let drawnRoute;
+      const uniformScale = ({ a, b, c, d }) => {
+        const scale = Math.hypot(a, b);
+        const limit = 1e-6 * scale;
+        return Number.isFinite(scale) && scale > 0 && Math.abs(Math.hypot(c, d) - scale) <= limit &&
+          Math.abs((a * c + b * d) / scale) <= limit ? scale : 0;
+      };
       const markerTargets = [];
       const edges=[...svgElement.querySelectorAll('path[data-edge-source][data-edge-target]')].map(path=>{
         const matrix=matrixFor(path),length=path.getTotalLength();
@@ -196,6 +204,32 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
         if (recordFrame) {
           const source = path.getAttribute('data-edge-source');
           const target = path.getAttribute('data-edge-target');
+          const scale = uniformScale(matrix);
+          const style = getComputedStyle(path);
+          const arrows = [...(markerElement?.querySelectorAll('path, polygon, polyline, line, rect, circle, ellipse') ?? [])];
+          // A highlighted edge may reference its own recolored copy of the static marker.
+          const arrowGeometry = markerElement && [markerElement, ...markerElement.querySelectorAll('*')].map(el => [
+            el.localName, el.childElementCount, ...el.getAttributeNames().sort()
+              .filter(name => name !== 'id' && name !== 'fill').map(name => [name, el.getAttribute(name)]),
+          ]);
+          edgePaint.push({
+            source, target, arrowGeometry, stroke: visibleColor(style.stroke), width: Number.parseFloat(style.strokeWidth) * scale,
+            opacity: opacityOf(path) * Number(style.strokeOpacity), dash: style.strokeDasharray,
+            arrows: arrows.map(shape => {
+              const paint = getComputedStyle(shape);
+              return { fill: visibleColor(paint.fill), opacity: visible(shape) ? opacityOf(shape) * Number(paint.fillOpacity) : 0 };
+            }),
+          });
+          if (route && source === route.source && target === route.target && scale) {
+            // Sample each expected corner at its distance from the source along the actual SVG.
+            let offset = 0;
+            const points = route.routed.points.map(([x, y], i, vertices) => {
+              if (i) offset += Math.hypot(x - vertices[i - 1][0], y - vertices[i - 1][1]);
+              const point = path.getPointAtLength(offset / scale).matrixTransform(matrix);
+              return { x: point.x, y: point.y };
+            });
+            drawnRoute = { points, length: length * scale };
+          }
           edgePaths.push({
             source, target,
             data: path.getAttribute('d'), matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f],
@@ -245,12 +279,6 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       }
       const result = {failures:[...new Set(failures)],text:[...svgElement.querySelectorAll('text')].map(t=>t.textContent).join('\n'),edgeLabels,scene:{width:viewBox.width,height:viewBox.height,nodes,edges,...(subgraphs.length?{subgraphs}:{})}};
       if (recordFrame) {
-        const uniformScale = ({ a, b, c, d }) => {
-          const scale = Math.hypot(a, b);
-          const limit = 1e-6 * scale;
-          return Number.isFinite(scale) && scale > 0 && Math.abs(Math.hypot(c, d) - scale) <= limit &&
-            Math.abs((a * c + b * d) / scale) <= limit ? scale : 0;
-        };
         const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width &&
           a.y < b.y + b.height && b.y < a.y + a.height;
         const paintsBefore = (first, last) => Boolean(first?.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -320,13 +348,13 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
           const circleBounds = { x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2 };
           markers.push({
             source: marker.getAttribute('data-edge-source'), target: marker.getAttribute('data-edge-target'),
-            x: center.x, y: center.y, radius,
+            x: center.x, y: center.y, radius, fill: visibleColor(style.fill),
             opaque: Number(style.fillOpacity) * opacityOf(marker) === 1 && visibleColor(style.fill)?.endsWith(',255'),
             aboveNodes: nodeShapes.every(shape => paintsBefore(shape, marker)),
             clearsLabels: !labelBounds.some(label => overlaps(label, circleBounds)),
           });
         }
-        Object.assign(result, { nodePaint, nodeOpacities, edgePaths, completedNodes, drawnChecks, markers, markerTargets,
+        Object.assign(result, { nodePaint, nodeOpacities, edgePaths, edgePaint, drawnRoute, completedNodes, drawnChecks, markers, markerTargets,
           failures: [...new Set(failures)] });
       }
       if (recordPalette) {
@@ -344,7 +372,7 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       }
       if (recordPalette || recordFrame) result.title = svgElement.querySelector(':scope > title')?.textContent;
       return result;
-    },{svg,recordPalette,recordFrame,markerProgress}));
+    },{svg,recordPalette,recordFrame,markerProgress,route}));
     return inspected;
   } finally { await page.close(); }
 }

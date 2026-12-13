@@ -539,6 +539,117 @@
         "composed-eased-storyboard:renderFrame"
       ],
       "specification": "specified"
+    },
+    {
+      "id": "FC021",
+      "priority": 21,
+      "milestone": "flowchart-animation-v3",
+      "description": "Route handoffs along reverse and offset straight edges",
+      "referenceBehaviour": {
+        "version": "Asrai animation v3",
+        "source": "specs/animation-review-loop.md",
+        "fixtures": [
+          "paired-routed-handoffs",
+          "routed-missing-edge",
+          "routed-ambiguous-edge",
+          "routed-plain-overlap",
+          "routed-linear-mix",
+          "routed-labelled-edge",
+          "legacy-offset-handoff"
+        ]
+      },
+      "dependencies": [
+        "FC020"
+      ],
+      "acceptanceCriteria": [
+        "paired-routed-handoffs:renderFrame",
+        "routed-missing-edge:renderFrame",
+        "routed-ambiguous-edge:renderFrame",
+        "routed-plain-overlap:renderFrame",
+        "routed-linear-mix:renderFrame",
+        "routed-labelled-edge:renderFrame",
+        "legacy-offset-handoff:renderFrame"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC022",
+      "priority": 22,
+      "milestone": "flowchart-animation-v3",
+      "description": "Follow a bent handoff by total path length",
+      "referenceBehaviour": {
+        "version": "Asrai animation v3",
+        "source": "specs/animation-review-loop.md",
+        "fixtures": [
+          "bent-routed-handoff",
+          "routed-wrong-direction",
+          "routed-nonrounded-port"
+        ]
+      },
+      "dependencies": [
+        "FC021"
+      ],
+      "acceptanceCriteria": [
+        "bent-routed-handoff:renderFrame",
+        "routed-wrong-direction:renderFrame",
+        "routed-nonrounded-port:renderFrame"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC023",
+      "priority": 23,
+      "milestone": "flowchart-animation-v3",
+      "description": "Return a node to idle without a completion mark",
+      "referenceBehaviour": {
+        "version": "Asrai animation v3",
+        "source": "specs/animation-review-loop.md",
+        "fixtures": [
+          "deactivate-and-return",
+          "clear-completion",
+          "deactivate-unknown",
+          "deactivate-invalid-duration",
+          "deactivate-conflict"
+        ]
+      },
+      "dependencies": [
+        "FC019"
+      ],
+      "acceptanceCriteria": [
+        "deactivate-and-return:renderFrame",
+        "clear-completion:renderFrame",
+        "deactivate-unknown:renderFrame",
+        "deactivate-invalid-duration:renderFrame",
+        "deactivate-conflict:renderFrame"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC024",
+      "priority": 24,
+      "milestone": "flowchart-animation-v3",
+      "description": "Highlight the selected route throughout an authored review loop",
+      "referenceBehaviour": {
+        "version": "Asrai animation v3",
+        "source": "specs/animation-review-loop.md",
+        "fixtures": [
+          "adjacent-route-highlights",
+          "unknown-route-accent",
+          "linear-route-highlight",
+          "authored-review-loop"
+        ]
+      },
+      "dependencies": [
+        "FC022",
+        "FC023"
+      ],
+      "acceptanceCriteria": [
+        "adjacent-route-highlights:renderFrame",
+        "unknown-route-accent:renderFrame",
+        "linear-route-highlight:renderFrame",
+        "authored-review-loop:renderFrame"
+      ],
+      "specification": "specified"
     }
   ]
 }

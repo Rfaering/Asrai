@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 const checkTolerance = 0.25;
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -43,13 +45,24 @@ export function handoffMarkerFailures(drawing, scene, marker, actual, sameEdge) 
   if (drawing.markers.length !== 1 || !sameEdge(actual) || edges.length !== 1) {
     return ['expected one handoff marker on the specified directed edge'];
   }
+  const declared = scene.edges.find(sameEdge)?.points;
+  if (marker.routed) {
+    const { points, center: [x, y], radius } = marker.routed;
+    const vertices = points.map(([x, y]) => ({ x, y }));
+    const length = vertices.slice(1).reduce((sum, point, i) => sum + distance(point, vertices[i]), 0);
+    const route = drawing.drawnRoute;
+    if (!route || declared?.length !== vertices.length || Math.abs(route.length - length) > 0.25 ||
+        vertices.some((point, i) => distance(point, declared[i]) > 0.25 || distance(point, route.points[i]) > 0.25)) {
+      return ['routed handoff differs from its expected directed path'];
+    }
+    return ballFailures(actual, { x, y }, radius);
+  }
   const [start, target] = edges[0].points;
   const length = target.x - start.x;
   const { nodes } = drawing.scene;
   const sourceNode = nodes.find(node => node.id === marker.source);
   const targetNode = nodes.find(node => node.id === marker.target);
   const drawnPath = drawing.edgePaths.find(sameEdge);
-  const declared = scene.edges.find(sameEdge)?.points;
   if (!drawnPath?.straight || declared?.length !== 2 || length <= 0 || Math.abs(target.y - start.y) > 0.25 ||
       distance(start, declared[0]) > 0.25 || distance(target, declared[1]) > 0.25 ||
       distance(start, { x: sourceNode.x + sourceNode.width, y: sourceNode.y + sourceNode.height / 2 }) > 0.25 ||
@@ -61,8 +74,12 @@ export function handoffMarkerFailures(drawing, scene, marker, actual, sameEdge) 
   const offset = travel ? (length + 9) * eased : 9 * (eased - 1);
   const docked = Math.min(1, Math.max(0, (offset - length) / 9));
   const radius = 3.75 * (travel ? 1 - docked ** 2 : eased);
+  return ballFailures(actual, { x: start.x + offset, y: start.y }, radius);
+}
+
+function ballFailures(actual, center, radius) {
   const failures = [];
-  if (!(distance(actual, { x: start.x + offset, y: start.y }) <= 0.25)) {
+  if (!(distance(actual, center) <= 0.25)) {
     failures.push('drawn handoff marker is outside its expected position');
   }
   if (!(actual.radius > 0) || Math.abs(actual.radius - radius) > 0.15) {
@@ -71,5 +88,28 @@ export function handoffMarkerFailures(drawing, scene, marker, actual, sameEdge) 
   if (!actual.opaque) failures.push('drawn handoff marker must have an opaque fill');
   if (!actual.aboveNodes) failures.push('drawn handoff marker must paint above the nodes');
   if (!actual.clearsLabels) failures.push('drawn handoff marker overlaps a node label');
+  return failures;
+}
+
+export function highlightFailures(baseline, drawing, highlight) {
+  const failures = [];
+  const color = highlight && colorBytes(highlight.accent === 'amber' ? '#b45309' : '#15803d');
+  let selected = 0;
+  for (const [i, edge] of drawing.edgePaint.entries()) {
+    if (!highlight || edge.source !== highlight.source || edge.target !== highlight.target) {
+      if (!isDeepStrictEqual(edge, baseline.edgePaint[i])) failures.push('inactive route paint changed');
+      continue;
+    }
+    selected++;
+    if (!isDeepStrictEqual(edge.arrowGeometry, baseline.edgePaint[i].arrowGeometry)) {
+      failures.push('highlighted arrow geometry changed');
+    }
+    if (edge.stroke !== color || edge.opacity !== 1 || edge.dash !== 'none' || Math.abs(edge.width - 2.5) > 0.01 ||
+        !edge.arrows.length || edge.arrows.some(arrow => arrow.fill !== color || arrow.opacity !== 1)) {
+      failures.push('highlighted shaft or arrow has the wrong paint');
+    }
+  }
+  if (highlight && selected !== 1) failures.push('expected one highlighted route');
+  if (highlight && drawing.markers.some(ball => ball.fill !== color)) failures.push('marker must match its highlighted route');
   return failures;
 }

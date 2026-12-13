@@ -40,7 +40,7 @@ async function catalog() {
     const { capability, diagnostic } = fixture;
     const endMs = diagnostic ? undefined : Math.max(...fixture.samples.map(sample => sample.timestampMs));
     const labels = new Map(fixture.model?.nodes.map(({ id, label }) => [id, label]));
-    for (const { timestampMs, activeNodes, completedNodes = [], marker, nodePaint, drawnChecks, sameAsTimestampMs }
+    for (const { timestampMs, activeNodes, completedNodes = [], marker, highlight, nodePaint, drawnChecks, sameAsTimestampMs }
       of diagnostic ? [diagnostic] : fixture.samples) {
       const id = frameCaseId(fixture.id, timestampMs);
       if (frameFixtures.has(id)) continue;
@@ -49,7 +49,7 @@ async function catalog() {
       const expected = diagnostic ? { diagnostic } : {
         activeNodes: activeNodes.map((node) => labels.get(node)),
         completedNodes: completedNodes.map((node) => labels.get(node)),
-        marker, nodePaint, drawnChecks, sameAsTimestampMs,
+        marker, highlight, nodePaint, drawnChecks, sameAsTimestampMs,
       };
       cases.push({
         id, source: fixture.source, timestampMs, endMs, fixtureId: fixture.id,

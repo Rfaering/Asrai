@@ -1,5 +1,7 @@
 # Timed node transitions and sequential handoffs
 
+The [review loop proposal](animation-review-loop.md) adds opt-in routes, deactivation and highlighting. Plain `with handoff` retains the FC020 geometry below.
+
 The [approved Issue → Review clip](https://raw.githubusercontent.com/Rfaering/Asrai/0921959bcc7689a4329c289f2427f2c8179a1857/docs/discoveries/issue-review-handoff/evidence/handoff.mp4) establishes the visual sequence and timing of the first transfer. The [discovery record](https://github.com/Rfaering/Asrai/blob/0921959bcc7689a4329c289f2427f2c8179a1857/docs/discoveries/issue-review-handoff.md) describes the drawing and motion experiments. The executable contract below measures paint and geometry in standalone SVG at explicit timestamps. The clip's palette, timeline, card shadows, and receiving accent are presentation choices.
 
 Use the existing [animated storyboard source and frame protocol](animation-storyboard.md). For any phase with normalized time `u` clamped to `[0, 1]`, use the easing function `E(u) = 3u² − 2u³`. Each request samples the whole source document at a nonnegative integer millisecond. Output consists of the existing scene and static SVG. The frame preserves the static scene, directed edge paths, labels, accessible title, and inert SVG safety rules. Repeated samples in fresh processes produce identical response bytes even when requested out of order.
