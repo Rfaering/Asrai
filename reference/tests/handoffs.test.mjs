@@ -27,7 +27,7 @@ test('motion fixtures accept controlled artwork and detect wrong paint, paths, m
     process.stdout.write(JSON.stringify(request.operation === 'render' ? baseline : responses[request.timestampMs]));
   `);
   const policy = await json('specs/policy.json');
-  const fixtures = new Map((await readFrameCases()).filter(fixture => ['FC019', 'FC020'].includes(fixture.capability))
+  const fixtures = new Map((await readFrameCases()).filter(fixture => ['FC019', 'FC020', 'FC021', 'FC022', 'FC023', 'FC024'].includes(fixture.capability))
     .map(fixture => [fixture.id, fixture]));
   const baselines = new Map();
   async function baselineFor(source) {
@@ -93,4 +93,21 @@ test('motion fixtures accept controlled artwork and detect wrong paint, paths, m
     (_frame, sample, baseline) => fixtureFrame(baseline, { ...sample, marker: { source: 'issue', target: 'review', progress: 0.9 } }),
     'unexpected animation marker');
   await wrongFrame('composed-eased-storyboard', 6200, alterSvg(svg => `${svg}\n`), 'held frame response bytes differ', [5490]);
+  await wrongFrame('paired-routed-handoffs', 2050, alterSvg(svg => svg.replace('cy="46"', 'cy="34"')),
+    'drawn handoff marker is outside its expected position');
+  await wrongFrame('bent-routed-handoff', 850, alterSvg(svg => svg.replace('cx="280"', 'cx="284.5"')),
+    'drawn handoff marker is outside its expected position');
+  await wrongFrame('deactivate-and-return', 500, (_frame, sample, baseline) =>
+    fixtureFrame(baseline, { ...sample, drawnChecks: { review: 1 } }), 'drawn checks differ from expected node states');
+  await wrongFrame('authored-review-loop', 4900, alterSvg(svg => svg.replace('url(#chosen)', 'url(#asrai-arrow)')),
+    'highlighted shaft or arrow has the wrong paint');
+  await wrongFrame('authored-review-loop', 4900, alterSvg(svg => svg.replace(/(<marker id="chosen"[^>]+)orient="auto"/, '$1orient="0"')),
+    'highlighted arrow geometry changed');
+  await wrongFrame('authored-review-loop', 4900, alterSvg(svg => svg.replace('fill="#475569"', 'fill="#b45309"')),
+    'inactive route paint changed');
+  await wrongFrame('adjacent-route-highlights', 3250, (_frame, sample, baseline) =>
+    fixtureFrame(baseline, { ...sample, highlight: { source: 'review', target: 'revise', accent: 'green' } }),
+    'inactive route paint changed');
+  await wrongFrame('authored-review-loop', 4900, alterSvg(svg => svg.replace(/(<circle [^>]+)fill="#b45309"/, '$1fill="blue"')),
+    'marker must match its highlighted route');
 });

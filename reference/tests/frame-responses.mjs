@@ -33,12 +33,25 @@ export function fixtureFrame(frame, sample) {
       : ` L${startX + offset} ${startY + offset}`);
     addToNode(id, `<path data-completion-node-id="${id}" d="${drawn}" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
   }
+  let color = 'blue';
+  if (sample.highlight) {
+    const { source, target, accent } = sample.highlight;
+    color = accent === 'amber' ? '#b45309' : '#15803d';
+    const arrow = svg.match(/<marker .*?<\/marker>/s)[0].replace('asrai-arrow', 'chosen').replace('#475569', color);
+    svg = svg.replace('</defs>', arrow + '</defs>');
+    const path = new RegExp(`<path data-edge-source="${source}" data-edge-target="${target}"[^>]+>`);
+    svg = svg.replace(path, tag => tag.replace('#475569', color).replace('stroke-width="1.5"', 'stroke-width="2.5"')
+      .replace('#asrai-arrow', '#chosen'));
+  }
   if (sample.marker) {
     const { source, target, progress, handoff } = sample.marker;
     const { points } = scene.edges.find(edge => edge.source === source && edge.target === target);
     const [start, end] = [points[0], points.at(-1)];
     let cx, cy, radius;
-    if (handoff) {
+    if (sample.marker.routed) {
+      [cx, cy] = sample.marker.routed.center;
+      radius = sample.marker.routed.radius;
+    } else if (handoff) {
       const { phase, eased } = handoff;
       const moving = phase === 'travel';
       cx = moving ? start.x + (end.x + 9 - start.x) * eased : start.x - 9 + 9 * eased;
@@ -50,7 +63,7 @@ export function fixtureFrame(frame, sample) {
       cy = start.y + (end.y - start.y) * progress;
       radius = 4;
     }
-    const marker = `<circle data-animation-marker="true" data-edge-source="${source}" data-edge-target="${target}" cx="${cx}" cy="${cy}" r="${radius}" fill="blue"/>`;
+    const marker = `<circle data-animation-marker="true" data-edge-source="${source}" data-edge-target="${target}" cx="${cx}" cy="${cy}" r="${radius}" fill="${color}"/>`;
     svg = svg.replace('</svg>', `${marker}</svg>`);
   }
   return { ...frame, svg };

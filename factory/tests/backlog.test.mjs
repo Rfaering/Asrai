@@ -104,6 +104,21 @@ test('timed transitions gate sequential handoffs and their composed storyboard',
   assert.equal(nextCapability({ capabilities, accepted }).id, 'FC020');
   assert.ok(handoffs.acceptanceCriteria.includes('composed-eased-storyboard:renderFrame'));
 });
+test('review loop joins independent node and routed handoff capabilities', async () => {
+  const { capabilities } = await json('specs/capabilities.json');
+  const { issues } = await json('factory/github-issues.json');
+  const ids = ['FC021', 'FC022', 'FC023', 'FC024'];
+  const accepted = new Set((await json(acceptedPath)).filter(id => !ids.includes(id)));
+  const work = ids.map(id => capabilities.find(item => item.id === id));
+  assert.deepEqual(ids.map(id => issues[id]), [86, 87, 88, 89]);
+  assert.deepEqual(work.map(item => item.dependencies), [['FC020'], ['FC021'], ['FC019'], ['FC022', 'FC023']]);
+  assert.deepEqual(work.map(item => capabilityStage(item, accepted)), ['ready', 'blocked', 'ready', 'blocked']);
+  for (const id of ids) {
+    assert.equal(nextCapability({ capabilities, accepted }).id, id);
+    accepted.add(id);
+  }
+  assert.ok(work.at(-1).acceptanceCriteria.includes('authored-review-loop:renderFrame'));
+});
 test('generated properties are deterministic, seed-sensitive and have independent expected models',()=>{
   const ids=new Set(['FC007','FC012']);
   assert.equal(generatedChecks(ids).length,36);

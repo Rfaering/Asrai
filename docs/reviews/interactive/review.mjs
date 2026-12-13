@@ -114,14 +114,20 @@ function showExpectations(selected) {
       const { code, line, column } = check.expected.diagnostic;
       group.append(element('p', `Expected diagnostic: ${code} (${line}:${column})`));
     } else {
-      const { activeNodes, completedNodes, marker, nodePaint, drawnChecks, sameAsTimestampMs } = check.expected;
+      const { activeNodes, completedNodes, marker, highlight, nodePaint, drawnChecks, sameAsTimestampMs } = check.expected;
       if (activeNodes.length || !nodePaint) group.append(element('p', `Expected active nodes: ${activeNodes.join(', ') || 'None'}`));
       if (completedNodes.length) {
         group.append(element('p', `Expected completed nodes: ${completedNodes.join(', ')}`));
       }
+      if (highlight !== undefined) {
+        const selection = highlight ? `${highlight.source} → ${highlight.target} (${highlight.accent})` : 'None';
+        group.append(element('p', `Expected route highlight: ${selection}`));
+      }
       if (marker) {
         const route = `${marker.source} → ${marker.target}`;
-        const detail = marker.handoff
+        const detail = marker.routed
+          ? `(${marker.routed.center.join(', ')}), radius ${marker.routed.radius}`
+          : marker.handoff
           ? `${percent(marker.handoff.eased)} ${marker.handoff.phase === 'emerge' ? 'emergence' : 'of eased travel'}`
           : percent(marker.progress);
         group.append(element('p', `Expected marker: ${route} at ${detail}`));

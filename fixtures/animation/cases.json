@@ -858,5 +858,473 @@
       {"timestampMs": 1350, "activeNodes": [], "nodePaint": {"issue": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "issue", "target": "review", "handoff": {"phase": "travel", "eased": 0.15625}}}
     ],
     "capability": "FC020"
+  },
+  {
+    "id": "paired-routed-handoffs",
+    "capability": "FC021",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise) --> review\n\nanimation {\n  move revise -> review from 1300ms to 2500ms with routed handoff\n  move review -> revise from 100ms to 1300ms with routed handoff\n}",
+    "baselineSource": "flowchart LR\n  review(Review) --> revise(Revise) --> review",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rounded"
+        },
+        {
+          "id": "revise",
+          "label": "Revise",
+          "shape": "rounded"
+        }
+      ],
+      "edges": [
+        {
+          "source": "review",
+          "target": "revise",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "revise",
+          "target": "review",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {"timestampMs": 0, "activeNodes": [], "highlight": null},
+      {"timestampMs": 100, "activeNodes": [], "highlight": null},
+      {"timestampMs": 250, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "revise", "routed": {"points": [[112,34],[160,34]], "center": [107.5,34], "radius": 1.875}}},
+      {"timestampMs": 400, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "revise", "routed": {"points": [[112,34],[160,34]], "center": [112,34], "radius": 3.75}}},
+      {"timestampMs": 850, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "revise", "routed": {"points": [[112,34],[160,34]], "center": [140.5,34], "radius": 3.75}}},
+      {"timestampMs": 1150, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "revise", "routed": {"points": [[112,34],[160,34]], "center": [164.77778,34], "radius": 2.69319}}},
+      {"timestampMs": 1300, "activeNodes": [], "highlight": null},
+      {"timestampMs": 1450, "activeNodes": [], "highlight": null, "marker": {"source": "revise", "target": "review", "routed": {"points": [[160,46],[112,46]], "center": [164.5,46], "radius": 1.875}}},
+      {"timestampMs": 1600, "activeNodes": [], "highlight": null, "marker": {"source": "revise", "target": "review", "routed": {"points": [[160,46],[112,46]], "center": [160,46], "radius": 3.75}}},
+      {"timestampMs": 1825, "activeNodes": [], "highlight": null, "marker": {"source": "revise", "target": "review", "routed": {"points": [[160,46],[112,46]], "center": [151.09375,46], "radius": 3.75}}},
+      {"timestampMs": 2050, "activeNodes": [], "highlight": null, "marker": {"source": "revise", "target": "review", "routed": {"points": [[160,46],[112,46]], "center": [131.5,46], "radius": 3.75}}},
+      {"timestampMs": 2350, "activeNodes": [], "highlight": null, "marker": {"source": "revise", "target": "review", "routed": {"points": [[160,46],[112,46]], "center": [107.22222,46], "radius": 2.69319}}},
+      {"timestampMs": 2500, "activeNodes": [], "highlight": null},
+      {"timestampMs": 2050, "activeNodes": [], "highlight": null, "marker": {"source": "revise", "target": "review", "routed": {"points": [[160,46],[112,46]], "center": [131.5,46], "radius": 3.75}}}
+    ]
+  },
+  {
+    "id": "routed-missing-edge",
+    "capability": "FC021",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n\nanimation {\n  move revise -> review from 1300ms to 2500ms with routed handoff\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 5,
+      "column": 8
+    }
+  },
+  {
+    "id": "routed-ambiguous-edge",
+    "capability": "FC021",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n  review --> revise\n\nanimation {\n  move review -> revise from 100ms to 1300ms with routed handoff\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 6,
+      "column": 8
+    }
+  },
+  {
+    "id": "routed-plain-overlap",
+    "capability": "FC021",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n\nanimation {\n  move review -> revise from 100ms to 1300ms with routed handoff\n  move review -> revise from 1250ms to 1500ms with handoff\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 6,
+      "column": 3
+    }
+  },
+  {
+    "id": "routed-linear-mix",
+    "capability": "FC021",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise) --> review\n\nanimation {\n  move review -> revise from 100ms to 1300ms with routed handoff\n  move revise -> review from 1300ms to 2500ms\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_UNSUPPORTED",
+      "line": 6,
+      "column": 3
+    }
+  },
+  {
+    "id": "routed-labelled-edge",
+    "capability": "FC021",
+    "source": "animated-flowchart LR\n  review(Review) -->|next| revise(Revise)\n\nanimation {\n  move review -> revise from 100ms to 1300ms with routed handoff\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_UNSUPPORTED",
+      "line": 5,
+      "column": 8
+    }
+  },
+  {
+    "id": "legacy-offset-handoff",
+    "capability": "FC021",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise) --> review\n\nanimation {\n  move review -> revise from 100ms to 1300ms with handoff\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_UNSUPPORTED",
+      "line": 5,
+      "column": 8
+    }
+  },
+  {
+    "id": "bent-routed-handoff",
+    "capability": "FC022",
+    "source": "animated-flowchart LR\n  open(Open) --> review(Review) --> merged(Merged)\n  review --> revise(Revise) --> review\n\nanimation {\n  move review -> merged from 100ms to 1300ms with routed handoff\n}",
+    "baselineSource": "flowchart LR\n  open(Open) --> review(Review) --> merged(Merged)\n  review --> revise(Revise) --> review",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "open",
+          "label": "Open",
+          "shape": "rounded"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rounded"
+        },
+        {
+          "id": "merged",
+          "label": "Merged",
+          "shape": "rounded"
+        },
+        {
+          "id": "revise",
+          "label": "Revise",
+          "shape": "rounded"
+        }
+      ],
+      "edges": [
+        {
+          "source": "open",
+          "target": "review",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "merged",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "revise",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "revise",
+          "target": "review",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {"timestampMs": 100, "activeNodes": [], "highlight": null},
+      {"timestampMs": 250, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [251.5,40], "radius": 1.875}}},
+      {"timestampMs": 400, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [256,40], "radius": 3.75}}},
+      {"timestampMs": 550, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [267.33333,40], "radius": 3.75}}},
+      {"timestampMs": 625, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [279.90625,40], "radius": 3.75}}},
+      {"timestampMs": 850, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [280,92.5], "radius": 3.75}}},
+      {"timestampMs": 1075, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [289.09375,136], "radius": 3.75}}},
+      {"timestampMs": 1150, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [301.66667,136], "radius": 3.75}}},
+      {"timestampMs": 1200, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [307.75309,136], "radius": 3.09789}}},
+      {"timestampMs": 1299, "activeNodes": [], "highlight": null},
+      {"timestampMs": 1300, "activeNodes": [], "highlight": null},
+      {"timestampMs": 625, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [279.90625,40], "radius": 3.75}}}
+    ]
+  },
+  {
+    "id": "routed-wrong-direction",
+    "capability": "FC022",
+    "source": "animated-flowchart TB\n  open(Open) --> review(Review) --> merged(Merged)\n  review --> revise(Revise) --> review\n\nanimation {\n  move review -> merged from 100ms to 1300ms with routed handoff\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_UNSUPPORTED",
+      "line": 6,
+      "column": 8
+    }
+  },
+  {
+    "id": "routed-nonrounded-port",
+    "capability": "FC022",
+    "source": "animated-flowchart LR\n  open(Open) --> review(Review) --> merged[Merged]\n  review --> revise(Revise) --> review\n\nanimation {\n  move review -> merged from 100ms to 1300ms with routed handoff\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_UNSUPPORTED",
+      "line": 6,
+      "column": 8
+    }
+  },
+  {
+    "id": "deactivate-and-return",
+    "capability": "FC023",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n\nanimation {\n  at 0ms activate review over 100ms\n  at 100ms deactivate review over 400ms\n  at 600ms activate review over 100ms\n  at 700ms deactivate review\n}",
+    "baselineSource": "flowchart LR\n  review(Review) --> revise(Revise)",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rounded"
+        },
+        {
+          "id": "revise",
+          "label": "Revise",
+          "shape": "rounded"
+        }
+      ],
+      "edges": [
+        {
+          "source": "review",
+          "target": "revise",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {"timestampMs": 100, "activeNodes": [], "highlight": null, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}},
+      {"timestampMs": 200, "activeNodes": [], "highlight": null, "nodePaint": {"review": {"fill": "#fbe99c", "stroke": "#83441f"}}},
+      {"timestampMs": 300, "activeNodes": [], "highlight": null, "nodePaint": {"review": {"fill": "#f6eec5", "stroke": "#624c46"}}},
+      {"timestampMs": 500, "activeNodes": [], "highlight": null},
+      {"timestampMs": 599, "activeNodes": [], "highlight": null, "sameAsTimestampMs": 500},
+      {"timestampMs": 650, "activeNodes": [], "highlight": null, "nodePaint": {"review": {"fill": "#f6eec5", "stroke": "#624c46"}}},
+      {"timestampMs": 700, "activeNodes": [], "highlight": null},
+      {"timestampMs": 300, "activeNodes": [], "highlight": null, "nodePaint": {"review": {"fill": "#f6eec5", "stroke": "#624c46"}}}
+    ]
+  },
+  {
+    "id": "clear-completion",
+    "capability": "FC023",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n\nanimation {\n  at 0ms complete review\n  at 0ms complete revise over 100ms\n  at 200ms deactivate review\n  at 200ms deactivate revise over 100ms\n}",
+    "baselineSource": "flowchart LR\n  review(Review) --> revise(Revise)",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rounded"
+        },
+        {
+          "id": "revise",
+          "label": "Revise",
+          "shape": "rounded"
+        }
+      ],
+      "edges": [
+        {
+          "source": "review",
+          "target": "revise",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {"timestampMs": 199, "activeNodes": [], "highlight": null, "completedNodes": ["review"], "drawnChecks": {"revise": 1}},
+      {"timestampMs": 200, "activeNodes": [], "highlight": null},
+      {"timestampMs": 250, "activeNodes": [], "highlight": null},
+      {"timestampMs": 300, "activeNodes": [], "highlight": null}
+    ]
+  },
+  {
+    "id": "deactivate-unknown",
+    "capability": "FC023",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n\nanimation {\n  at 50ms deactivate missing\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 5,
+      "column": 22
+    }
+  },
+  {
+    "id": "deactivate-invalid-duration",
+    "capability": "FC023",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n\nanimation {\n  at 50ms deactivate review over 0ms\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 5,
+      "column": 34
+    }
+  },
+  {
+    "id": "deactivate-conflict",
+    "capability": "FC023",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n\nanimation {\n  at 100ms activate review over 300ms\n  at 200ms deactivate review\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 6,
+      "column": 3
+    }
+  },
+  {
+    "id": "adjacent-route-highlights",
+    "capability": "FC024",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise) --> review\n\nanimation {\n  move review -> revise from 100ms to 1300ms with routed handoff highlight amber\n  move revise -> review from 1300ms to 2500ms with routed handoff highlight green\n  move review -> revise from 2500ms to 3700ms with routed handoff\n}",
+    "baselineSource": "flowchart LR\n  review(Review) --> revise(Revise) --> review",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rounded"
+        },
+        {
+          "id": "revise",
+          "label": "Revise",
+          "shape": "rounded"
+        }
+      ],
+      "edges": [
+        {
+          "source": "review",
+          "target": "revise",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "revise",
+          "target": "review",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {"timestampMs": 0, "activeNodes": [], "highlight": null},
+      {"timestampMs": 100, "activeNodes": [], "highlight": {"source": "review", "target": "revise", "accent": "amber"}},
+      {"timestampMs": 850, "activeNodes": [], "highlight": {"source": "review", "target": "revise", "accent": "amber"}, "marker": {"source": "review", "target": "revise", "routed": {"points": [[112,34],[160,34]], "center": [140.5,34], "radius": 3.75}}},
+      {"timestampMs": 1299, "activeNodes": [], "highlight": {"source": "review", "target": "revise", "accent": "amber"}},
+      {"timestampMs": 1300, "activeNodes": [], "highlight": {"source": "revise", "target": "review", "accent": "green"}},
+      {"timestampMs": 2050, "activeNodes": [], "highlight": {"source": "revise", "target": "review", "accent": "green"}, "marker": {"source": "revise", "target": "review", "routed": {"points": [[160,46],[112,46]], "center": [131.5,46], "radius": 3.75}}},
+      {"timestampMs": 2500, "activeNodes": [], "highlight": null},
+      {"timestampMs": 3250, "activeNodes": [], "highlight": null, "marker": {"source": "review", "target": "revise", "routed": {"points": [[112,34],[160,34]], "center": [140.5,34], "radius": 3.75}}},
+      {"timestampMs": 3700, "activeNodes": [], "highlight": null}
+    ]
+  },
+  {
+    "id": "unknown-route-accent",
+    "capability": "FC024",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise) --> review\n\nanimation {\n  move review -> revise from 100ms to 1300ms with routed handoff highlight purple\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_SYNTAX",
+      "line": 5,
+      "column": 76
+    }
+  },
+  {
+    "id": "linear-route-highlight",
+    "capability": "FC024",
+    "source": "animated-flowchart LR\n  review(Review) --> revise(Revise)\n\nanimation {\n  move review -> revise from 100ms to 1300ms highlight green\n}",
+    "diagnostic": {
+      "timestampMs": 0,
+      "code": "ASRAI_UNSUPPORTED",
+      "line": 5,
+      "column": 46
+    }
+  },
+  {
+    "id": "authored-review-loop",
+    "capability": "FC024",
+    "source": "animated-flowchart LR\n  open(Open) --> review(Review) --> merged(Merged)\n  review --> revise(Revise) --> review\n\nanimation {\n  at 100ms activate open over 320ms\n  move open -> review from 500ms to 1700ms with handoff highlight green\n  at 1700ms activate review over 320ms\n  at 1810ms complete open over 320ms\n  move review -> revise from 2400ms to 3600ms with routed handoff highlight amber\n  at 3600ms activate revise over 320ms\n  at 3700ms deactivate review over 320ms\n  move revise -> review from 4150ms to 5350ms with routed handoff highlight amber\n  at 5350ms activate review over 320ms\n  at 5440ms complete revise over 320ms\n  move review -> merged from 6050ms to 8100ms with routed handoff highlight green\n  at 8100ms activate merged over 210ms\n  at 8200ms complete review over 320ms\n  at 8540ms complete merged over 320ms\n}",
+    "baselineSource": "flowchart LR\n  open(Open) --> review(Review) --> merged(Merged)\n  review --> revise(Revise) --> review",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "open",
+          "label": "Open",
+          "shape": "rounded"
+        },
+        {
+          "id": "review",
+          "label": "Review",
+          "shape": "rounded"
+        },
+        {
+          "id": "merged",
+          "label": "Merged",
+          "shape": "rounded"
+        },
+        {
+          "id": "revise",
+          "label": "Revise",
+          "shape": "rounded"
+        }
+      ],
+      "edges": [
+        {
+          "source": "open",
+          "target": "review",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "merged",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "review",
+          "target": "revise",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "revise",
+          "target": "review",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "samples": [
+      {"timestampMs": 0, "activeNodes": [], "highlight": null},
+      {"timestampMs": 1250, "activeNodes": [], "highlight": {"source": "open", "target": "review", "accent": "green"}, "nodePaint": {"open": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "open", "target": "review", "handoff": {"phase": "travel", "eased": 0.5}}},
+      {"timestampMs": 2200, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1}, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}},
+      {"timestampMs": 3150, "activeNodes": [], "highlight": {"source": "review", "target": "revise", "accent": "amber"}, "drawnChecks": {"open": 1}, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "review", "target": "revise", "routed": {"points": [[256,34],[304,34]], "center": [284.5,34], "radius": 3.75}}},
+      {"timestampMs": 3600, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1}, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}},
+      {"timestampMs": 3860, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1}, "nodePaint": {"review": {"fill": "#f6eec5", "stroke": "#624c46"}, "revise": {"fill": "#fce795", "stroke": "#894218"}}},
+      {"timestampMs": 4100, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1}, "nodePaint": {"revise": {"fill": "#fde68a", "stroke": "#92400e"}}},
+      {"timestampMs": 4860, "activeNodes": [], "highlight": {"source": "revise", "target": "review", "accent": "amber"}, "drawnChecks": {"open": 1}, "nodePaint": {"revise": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "revise", "target": "review", "routed": {"points": [[304,46],[256,46]], "center": [279.28999,46], "radius": 3.75}}},
+      {"timestampMs": 4900, "activeNodes": [], "highlight": {"source": "revise", "target": "review", "accent": "amber"}, "drawnChecks": {"open": 1}, "nodePaint": {"revise": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "revise", "target": "review", "routed": {"points": [[304,46],[256,46]], "center": [275.5,46], "radius": 3.75}}},
+      {"timestampMs": 5350, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1}, "nodePaint": {"revise": {"fill": "#fde68a", "stroke": "#92400e"}}},
+      {"timestampMs": 5900, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1, "revise": 1}, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}},
+      {"timestampMs": 7270, "activeNodes": [], "highlight": {"source": "review", "target": "merged", "accent": "green"}, "drawnChecks": {"open": 1, "revise": 1}, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [280,83.37666], "radius": 3.75}}},
+      {"timestampMs": 7331, "activeNodes": [], "highlight": {"source": "review", "target": "merged", "accent": "green"}, "drawnChecks": {"open": 1, "revise": 1}, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [280,92.46268], "radius": 3.75}}},
+      {"timestampMs": 7970, "activeNodes": [], "highlight": {"source": "review", "target": "merged", "accent": "green"}, "drawnChecks": {"open": 1, "revise": 1}, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "review", "target": "merged", "routed": {"points": [[256,40],[280,40],[280,136],[304,136]], "center": [309.9035,136], "radius": 2.13652}}},
+      {"timestampMs": 8100, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1, "revise": 1}, "nodePaint": {"review": {"fill": "#fde68a", "stroke": "#92400e"}}},
+      {"timestampMs": 8860, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1, "revise": 1, "review": 1, "merged": 1}},
+      {"timestampMs": 9600, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1, "revise": 1, "review": 1, "merged": 1}, "sameAsTimestampMs": 8860},
+      {"timestampMs": 4860, "activeNodes": [], "highlight": {"source": "revise", "target": "review", "accent": "amber"}, "drawnChecks": {"open": 1}, "nodePaint": {"revise": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "revise", "target": "review", "routed": {"points": [[304,46],[256,46]], "center": [279.28999,46], "radius": 3.75}}}
+    ]
   }
 ]

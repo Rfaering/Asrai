@@ -5,7 +5,7 @@ import { compareResponse } from './lib/compare.mjs';
 import { geometryFailures, qualityMetrics } from './lib/geometry.mjs';
 import { checksFor, operationFor, productOperations } from './lib/operations.mjs';
 import { paletteFailures } from './lib/palette.mjs';
-import { drawnCheckFailures, handoffMarkerFailures, sampledPaintMatches } from './lib/frame-motion.mjs';
+import { drawnCheckFailures, handoffMarkerFailures, highlightFailures, sampledPaintMatches } from './lib/frame-motion.mjs';
 
 function edgeValues(edges, property) {
   return edges.map((edge) => JSON.stringify([edge.source, edge.target, edge[property]])).sort();
@@ -59,7 +59,7 @@ function directionDiffers(scene, check) {
   return !{ LR: a.x < b.x, RL: a.x > b.x, TB: a.y < b.y, BT: a.y > b.y }[direction];
 }
 
-function compareFrame(baseline, frame, { activeNodes, completedNodes = [], marker, nodePaint = {}, drawnChecks }, activePaint) {
+function compareFrame(baseline, frame, { activeNodes, completedNodes = [], marker, highlight, nodePaint = {}, drawnChecks }, activePaint) {
   const failures = [];
   if (!isDeepStrictEqual(frame.actual.scene, baseline.actual.scene)) failures.push('frame scene geometry differs from static render');
   if (!isDeepStrictEqual(frame.drawing.scene, baseline.drawing.scene) ||
@@ -69,12 +69,13 @@ function compareFrame(baseline, frame, { activeNodes, completedNodes = [], marke
     failures.push('drawn completion checkmarks differ from expected node states');
   }
   failures.push(...drawnCheckFailures(frame.drawing, drawnChecks));
+  if (highlight !== undefined) failures.push(...highlightFailures(baseline.drawing, frame.drawing, highlight));
   const [drawnMarker] = frame.drawing.markers;
   if (!marker) {
     if (drawnMarker) failures.push('unexpected animation marker');
   } else {
     const sameEdge = ({ source, target }) => source === marker.source && target === marker.target;
-    if (marker.handoff) {
+    if (marker.handoff || marker.routed) {
       failures.push(...handoffMarkerFailures(frame.drawing, frame.actual.scene, marker, drawnMarker, sameEdge));
     } else {
       const targets = frame.drawing.markerTargets.filter(sameEdge);
@@ -156,7 +157,8 @@ export function createEngine(candidate) {
         const failures = compareResponse(actual, { operation: input.operation });
         if (failures.length) return { actual, output, failures };
         if (typeof actual.svg !== 'string') return { actual, output, failures: ['missing SVG'] };
-        const drawing = await inspect(actual.svg, { recordFrame: true, markerProgress: marker?.progress });
+        const drawing = await inspect(actual.svg, { recordFrame: true, markerProgress: marker?.progress,
+          route: marker?.routed ? marker : undefined });
         failures.push(...geometryFailures(actual.scene, model), ...svgFailures(actual, model, drawing));
         if (!drawing.failures.length && !drawing.title?.trim()) failures.push('SVG needs a nonempty diagram title');
         return { actual, output, drawing, failures };
