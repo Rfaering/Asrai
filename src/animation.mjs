@@ -6,7 +6,7 @@ const animationStart = /^[ \t]*animation[ \t]+\{[ \t]*$/;
 const animationEnd = /^[ \t]*\}[ \t]*$/;
 const eventLine = /^[ \t]*at[ \t]+([0-9]+)ms[ \t]+(activate|complete)[ \t]+([A-Za-z_][A-Za-z0-9_]*)(?:[ \t]+(over)(?:[ \t]+([^ \t\r\n][^\r\n]*))?)?[ \t]*$/d;
 const durationToken = /^([0-9]+)ms[ \t]*$/;
-const moveLine = /^[ \t]*move[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+->[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+from[ \t]+([0-9]+)ms[ \t]+to[ \t]+([0-9]+)ms(?:[ \t]+with[ \t]+(handoff))?[ \t]*$/d;
+const moveLine = /^[ \t]*move[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+->[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+from[ \t]+([0-9]+)ms[ \t]+to[ \t]+([0-9]+)ms(?:[ \t]+with[ \t]+(?:(routed)[ \t]+)?(handoff))?[ \t]*$/d;
 
 function firstConflictLine(timelines, lastLine) {
   const hasConflict = throughLine => {
@@ -87,8 +87,8 @@ export function parseAnimationDocument(source) {
 
     const move = moveLine.exec(line);
     if (move) {
-      const [, from, to, startTime, endTime, preset] = move;
-      const handoff = preset === 'handoff';
+      const [, from, to, startTime, endTime, routed, preset] = move;
+      const handoff = preset && (routed ? 'routed' : 'centered');
       if (movements.length && (!handoff || !movements[0].handoff)) {
         return reject(index + 1, column(index), 'Multiple marker movements require the handoff preset on every move.', 'ASRAI_UNSUPPORTED');
       }
@@ -167,15 +167,18 @@ export function sampleNodeStates(timelines, timestampMs) {
   return states;
 }
 
-function isHandoffRoute(direction, label, { source, target, points }, nodes) {
+function isHandoffRoute(direction, label, { source, target, points }, nodes, handoff) {
   if (direction !== 'LR' || label || source === target || points.length !== 2) return false;
   const from = nodes.get(source);
   const to = nodes.get(target);
   const [start, end] = points;
-  return [from, to].every(({ shape, width, height }) => shape === 'rounded' && width >= 26 && height >= 16) &&
-    start.x < end.x && start.y === end.y &&
-    start.x === from.x + from.width && start.y === from.y + from.height / 2 &&
-    end.x === to.x && end.y === to.y + to.height / 2;
+  if (start.x === end.x || start.y !== end.y) return false;
+  const forward = start.x < end.x;
+  if (start.x !== (forward ? from.x + from.width : from.x) ||
+      end.x !== (forward ? to.x : to.x + to.width)) return false;
+  return [from, to].every(({ shape, width, height, y }) =>
+    shape === 'rounded' && width >= 26 && height >= 16 &&
+    (handoff === 'routed' ? start.y >= y && start.y <= y + height : forward && start.y === y + height / 2));
 }
 
 export function validateMovementRoutes(movements, model, scene) {
@@ -185,8 +188,11 @@ export function validateMovementRoutes(movements, model, scene) {
     : undefined;
   for (const { edgeIndex, handoff, line, column } of movements) {
     const edge = scene.edges[edgeIndex];
-    if (handoff && !isHandoffRoute(model.direction, model.edges[edgeIndex].label, edge, nodes)) {
-      return reject(line, column, 'A handoff requires an unlabelled forward horizontal edge at the center ports of two rounded nodes in an LR graph.', 'ASRAI_UNSUPPORTED');
+    if (handoff && !isHandoffRoute(model.direction, model.edges[edgeIndex].label, edge, nodes, handoff)) {
+      const message = handoff === 'routed'
+        ? 'A routed handoff requires an unlabelled horizontal edge between facing sides of two rounded nodes in an LR graph.'
+        : 'A handoff requires an unlabelled forward horizontal edge at the center ports of two rounded nodes in an LR graph.';
+      return reject(line, column, message, 'ASRAI_UNSUPPORTED');
     }
     if (!handoff && edge.points.length !== 2) {
       return reject(line, column, 'A marker can move only along a straight edge.', 'ASRAI_UNSUPPORTED');
@@ -226,13 +232,13 @@ export function sampleEdgeMarker(movements, scene, timestampMs) {
   const { edgeIndex, timeMs, durationMs, handoff } = active;
   const { source, target, points } = scene.edges[edgeIndex];
   const [start, end] = points;
-  const length = end.x - start.x;
+  const dx = end.x - start.x;
   const elapsedMs = timestampMs - timeMs;
   if (handoff) {
-    const sample = sampleHandoff(length, elapsedMs, durationMs);
+    const sample = sampleHandoff(Math.abs(dx), elapsedMs, durationMs);
     if (!sample) return;
-    return { source, target, x: start.x + sample.offset, y: start.y, radius: sample.radius };
+    return { source, target, x: start.x + Math.sign(dx) * sample.offset, y: start.y, radius: sample.radius };
   }
   const progress = elapsedMs / durationMs;
-  return { source, target, x: start.x + length * progress, y: start.y + (end.y - start.y) * progress, radius: 5 };
+  return { source, target, x: start.x + dx * progress, y: start.y + (end.y - start.y) * progress, radius: 5 };
 }

@@ -282,12 +282,9 @@ test('rejects invalid marker movements even when the marker would be outside the
   }
 });
 
-test('samples adjacent handoffs in time order and docks each marker inside the receiving node', async () => {
-  const graph = 'A(Alpha) --> B(Beta) --> C(Gamma)';
-  const source = `animated-flowchart LR\r\n${graph}\r\nanimation {\r\n  move B -> C from 1300ms to 2500ms with handoff\r\n\tmove A -> B from 100ms to 1300ms\twith\thandoff\r\n}`;
-  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+function handoffSampler(source, baseline) {
   const markerPattern = /<circle data-animation-marker="true" data-edge-source="([^"]+)" data-edge-target="([^"]+)" cx="([^"]+)" cy="([^"]+)" r="([^"]+)" [^>]+\/>/g;
-  async function markerAt(time) {
+  return async function markerAt(time) {
     const sampled = await frame(source, time);
     assert.deepEqual(sampled.scene, baseline.scene);
     const matches = [...sampled.svg.matchAll(markerPattern)];
@@ -295,7 +292,14 @@ test('samples adjacent handoffs in time order and docks each marker inside the r
     const [[markup, from, to, x, y, radius]] = matches;
     assert.equal(sampled.svg.replace(`${markup}\n`, ''), baseline.svg);
     return { from, to, x: Number(x), y: Number(y), radius: Number(radius) };
-  }
+  };
+}
+
+test('samples adjacent handoffs in time order and docks each marker inside the receiving node', async () => {
+  const graph = 'A(Alpha) --> B(Beta) --> C(Gamma)';
+  const source = `animated-flowchart LR\r\n${graph}\r\nanimation {\r\n  move B -> C from 1300ms to 2500ms with handoff\r\n\tmove A -> B from 100ms to 1300ms\twith\thandoff\r\n}`;
+  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+  const markerAt = handoffSampler(source, baseline);
 
   for (const time of [99, 100, 101, 1299, 1300, 1301, 2499, 2500]) {
     assert.deepEqual(await frame(source, time), baseline, `no marker at ${time} ms`);
@@ -311,6 +315,55 @@ test('samples adjacent handoffs in time order and docks each marker inside the r
   assert.ok(docking.radius > 0.05 && docking.radius < atPort.radius);
   assert.deepEqual(await markerAt(1600), { from: 'B', to: 'C', ...second.points[0], radius: 3.75 });
   assert.deepEqual(await markerAt(250), emerging);
+});
+
+test('mixes centered and routed handoffs and follows fractional ports in either direction', async () => {
+  // Extra open edges shift both directed lanes above center without making either selector ambiguous.
+  const graph = 'A(Alpha) --> B(Beta) --> C(Gamma) --> B; B --- C; B --- C; B --- C';
+  const source = `animated-flowchart LR
+${graph}
+animation {
+  move C -> B from 800ms to 1600ms with routed\thandoff
+  move A -> B from 0ms to 400ms with handoff
+  move B -> C from 400ms to 800ms with routed handoff
+}`;
+  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+  const markerAt = handoffSampler(source, baseline);
+  const [plain, outbound, back] = baseline.scene.edges;
+  const [start, end] = back.points;
+  assert.ok(start.x > end.x && !Number.isInteger(start.y));
+  assert.deepEqual(await markerAt(100), { from: 'A', to: 'B', ...plain.points[0], radius: 3.75 });
+  assert.deepEqual(await markerAt(500), { from: 'B', to: 'C', ...outbound.points[0], radius: 3.75 });
+  assert.deepEqual(await markerAt(900), { from: 'C', to: 'B', x: start.x + 4.5, y: start.y, radius: 1.875 });
+  assert.deepEqual(await markerAt(1000), { from: 'C', to: 'B', ...start, radius: 3.75 });
+  const halfway = await markerAt(1300);
+  assert.equal(halfway.x, (start.x + end.x - 9) / 2);
+  assert.equal(halfway.y, start.y);
+  const docking = await markerAt(1500);
+  assert.ok(end.x - 9 < docking.x && docking.x < end.x);
+  assert.equal(docking.y, end.y);
+  assert.ok(docking.radius > 0.05 && docking.radius < 3.75);
+  for (const time of [400, 800, 801, 1599, 1600]) assert.deepEqual(await frame(source, time), baseline);
+  assert.deepEqual(await markerAt(1300), halfway);
+});
+
+test('limits routed handoffs to straight horizontal routes between rounded nodes', async () => {
+  const move = '  move A -> B from 100ms to 900ms with routed handoff';
+  for (const graph of [
+    'TB\nA(Alpha) --> B(Beta)',
+    'RL\nA(Alpha) --> B(Beta)',
+    'LR\nA(Alpha) --> B[Beta]',
+    'LR\nA(Alpha) --> C(Gamma); A --> B(Beta)',
+    'LR\nA(Alpha) -->|yes| B(Beta)',
+  ]) {
+    const source = `animated-flowchart ${graph}\nanimation {\n${move}\n}`;
+    const response = await frame(source, 0);
+    assert.equal(response.accepted, false, graph);
+    assert.equal(response.scene, undefined);
+    assert.equal(response.svg, undefined);
+    const [{ code, line, column }] = response.diagnostics;
+    assert.deepEqual([code, line, column], ['ASRAI_UNSUPPORTED', 4, 8], graph);
+  }
 });
 
 test('reports the earliest later handoff conflict and validates inactive routes', async () => {
