@@ -396,6 +396,9 @@ test('editing pauses playback and replays Peer review from zero through both tra
   await capture(page, 'edited-label');
   await advance(5900);
   assert.equal(await page.getByRole('status').textContent(), 'Moving to Merged');
+  await advance(7280);
+  assert.equal(await progress.inputValue(), '5280');
+  assert.equal(await page.getByRole('status').textContent(), 'Check on Merged');
   await advance(8200);
   assert.equal(await progress.inputValue(), '6200');
   assert.equal(await page.locator('[data-node-id="review"] text').textContent(), 'Peer review');

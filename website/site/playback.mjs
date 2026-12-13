@@ -84,10 +84,12 @@ function describeFrame(ms) {
   }
   for (const node of nodes.reverse()) {
     const label = nodeLabel(node);
-    if (node.querySelector('[data-completion-node-id]')) {
+    // A timed check is visible before it finishes. Edited cues can have any duration.
+    if (node.querySelector('path[data-completion-node-id]')) {
       if (node.dataset.nodeId === 'merged' && source.value === example.source) return 'Finishing merge';
-      return `${label} is complete`;
+      return `Check on ${label}`;
     }
+    if (node.querySelector('text[data-completion-node-id]')) return `${label} is complete`;
     const fill = node.querySelector('[data-node-shape]').getAttribute('fill');
     if (fill === '#fde68a') return `${label} is active`;
     if (fill !== '#eff6ff') return `Activating ${label}`;
