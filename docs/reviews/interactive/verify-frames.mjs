@@ -91,6 +91,7 @@ if (operation !== 'renderFrame') {
     await pass.waitFor();
     await page.getByText('Expected diagnostic: ASRAI_SYNTAX (5:22)', { exact: true }).waitFor();
     await page.locator('#response .diagnostics').getByText(/ASRAI_SYNTAX/).waitFor();
+    assert.equal(await page.locator('#playback').isVisible(), false);
     await page.getByRole('button', { name: /frame-composed-eased-storyboard-3600ms/ }).click();
     await pass.waitFor();
     await page.getByText('Expected marker: review → merged at 15.625% of eased travel', { exact: true }).waitFor();

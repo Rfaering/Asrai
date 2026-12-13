@@ -128,12 +128,22 @@ export function createEngine(candidate) {
     return inspectSvg(await browser, svg, options);
   }
 
+  function exchange(input, policy) {
+    return candidateExchange(adapter, { protocolVersion: 1, ...input }, {
+      timeoutMs: policy.candidateTimeoutMs, maxBytes: policy.maxOutputBytes, seed: policy.seed,
+    });
+  }
+
+  // An intermediate frame has no authored expectation and cannot earn a verdict.
+  async function previewFrame({ source }, timestampMs, policy) {
+    const { actual } = await exchange({ operation: 'renderFrame', source, timestampMs }, policy);
+    return { result: actual, checks: [] };
+  }
+
   async function runFrameCase({ id, source, baselineSource, model, samples, diagnostic }, policy) {
     const request = async (input, { diagnostic: expectedDiagnostic, marker } = {}) => {
       try {
-        const { actual, output } = await candidateExchange(adapter, { protocolVersion: 1, ...input }, {
-          timeoutMs: policy.candidateTimeoutMs, maxBytes: policy.maxOutputBytes, seed: policy.seed,
-        });
+        const { actual, output } = await exchange(input, policy);
         if (expectedDiagnostic) {
           const { code, line, column } = expectedDiagnostic;
           const failures = compareResponse(actual, {
@@ -293,5 +303,5 @@ export function createEngine(candidate) {
     }
     return phases;
   }
-  return { runPhase, runCase, runFrameCase, close: async () => { if (browser) await (await browser).close(); } };
+  return { runPhase, runCase, runFrameCase, previewFrame, close: async () => { if (browser) await (await browser).close(); } };
 }

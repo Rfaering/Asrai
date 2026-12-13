@@ -6,6 +6,7 @@ import { json, root } from '../../../evaluation/lib/io.mjs';
 import { createEngine } from '../../../evaluation/engine.mjs';
 import { serve } from './serve.mjs';
 import { verifyFrames } from './verify-frames.mjs';
+import { verifyPlayback } from './verify-playback.mjs';
 
 const artifacts = resolve(root, 'artifacts');
 await mkdir(artifacts, { recursive: true });
@@ -47,6 +48,9 @@ try {
   await mobile.goto('/#case=labels-shapes&phase=parse');
   await mobile.getByRole('cell', { name: 'Choose' }).waitFor();
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390);
+  await verifyPlayback(page, main.url);
+  assert.deepEqual(errors, []);
+  await page.close();
 
   for (const path of ['src', 'specs', 'fixtures/flowchart', 'evaluation/lib']) await mkdir(resolve(scratch, path), { recursive: true });
   await writeFile(resolve(scratch, 'specs/policy.json'), '{}');
