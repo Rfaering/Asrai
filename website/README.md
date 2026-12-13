@@ -1,6 +1,8 @@
 # Asrai website
 
-The homepage shows the accepted Issue → Review → Merged flowchart and plays its three-second Asrai storyboard on demand. The initial diagram is rendered at build time and is visible without JavaScript. Play and Replay start at 0 ms. With reduced motion enabled, playback shows discrete one-second samples. [Homepage issue](https://github.com/Rfaering/Asrai/issues/62) · [Approved milestone brief](https://github.com/Rfaering/Asrai/pull/61)
+The homepage shows Issue → Review → Merged even without JavaScript. **Two handoffs** opens on a static diagram. Press Play to watch both transfers and the checks draw, then hold the completed workflow through 6.2 seconds. **Simple steps** keeps the original three-second example with a single linear move and instant state changes. [Playback issue](https://github.com/Rfaering/Asrai/issues/81) · [Approved milestone brief](https://github.com/Rfaering/Asrai/pull/61)
+
+Pause holds the current frame. Drag the timeline or use the arrow keys to inspect a time, then resume there. Replay starts from zero. Switching examples stops playback and resets the timeline. Reduced motion advances in one-second steps and includes the exact end. Seeking still works at individual milliseconds.
 
 ## Build and preview
 
@@ -16,9 +18,9 @@ Open [the local homepage](http://127.0.0.1:4173/). Rebuild after changing source
 
 ## Engine interface
 
-[engine.json](engine.json) pins the full merged revision of FC018 and names the passing trusted acceptance job. That merge contains the same `src/` Git tree as the reviewed PR head. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/65) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/47869348758/job/146804532254)
+[engine.json](engine.json) pins both examples to the merged FC020 revision. The merge and reviewed head share the same `src/` Git tree, `46ff66373cd68185b13134629aecb55bb494ba97`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/76) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/48833926815/job/150155760630)
 
-The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. In the browser, Play sends `renderFrame` with the authored storyboard and an integer `timestampMs`, then displays the returned SVG. The pinned engine determines layout and animation state. The website schedules frames, announces playback status, and styles the SVG using the pinned output's data attributes and active paint. Review those selectors when changing the pin. The site uses fixed authored source. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md)
+The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. Playback and seeking send `renderFrame` with fixed authored source and an integer `timestampMs`. The engine owns layout, easing, checks and marker geometry. The website owns the clock, controls and status. It maps the sampled node fill to the dark canvas palette. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
 
 ## Verify
 
@@ -27,7 +29,7 @@ npm exec --prefix website -- playwright install chromium
 npm test --prefix website
 ```
 
-The test command rebuilds and serves the production output at a repository-style path. Chromium checks the initial static graph, verifies the bytes of the engine modules requested by the page against the pin, and exercises Play and Replay through the exact 1000, 2000, and 3000 ms frames. It also checks the no-script fallback, Play visibility at short viewport sizes, and mobile playback on the browser clock. Set `WEBSITE_SCREENSHOTS=artifacts/website` in the environment to capture the desktop, mobile, midpoint, activation, and completion screenshots. Paths are relative to `website/`. The Actions run uploads these as `homepage-browser-evidence`.
+The tests serve the production build at a repository-style path and compare the requested engine modules with the Git pin. Chromium checks intermediate paint, both transfers, partial checks, pause and seek parity, replay, stale results and failure recovery. It also checks the static fallback, short viewports and reduced motion on the mobile browser clock. Set `WEBSITE_SCREENSHOTS=artifacts/website` to capture desktop, mobile and intermediate frames. Paths are relative to `website/`. The Actions run uploads these as `homepage-browser-evidence`.
 
 ## Deploy
 
