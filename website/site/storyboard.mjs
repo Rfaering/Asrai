@@ -27,6 +27,12 @@ animation {
 }`;
 
 export const examples = {
-  handoffs: { source: twoHandoffs, durationMs: 6200, completeMs: 5490 },
-  simple: { source: simpleSteps, durationMs: 3000, completeMs: 3000 },
+  handoffs: {
+    source: twoHandoffs, durationMs: 6200, completeMs: 5490,
+    hint: 'Try changing review(Review) to review(Peer review).',
+  },
+  simple: {
+    source: simpleSteps, durationMs: 3000, completeMs: 3000,
+    hint: 'Try changing 2000ms to 1800ms to start Review earlier.',
+  },
 };

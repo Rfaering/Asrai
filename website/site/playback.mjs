@@ -1,8 +1,12 @@
 import { execute } from './engine/index.mjs';
 import { examples } from './storyboard.mjs';
+import { source, saveDraft, loadDraft, clearError, showError } from './editor.mjs';
 
 const diagram = document.querySelector('#diagram');
-const staticDiagram = diagram.innerHTML;
+const staticDiagram = diagram.querySelector('svg').cloneNode(true);
+const canvas = document.querySelector('.canvas');
+const staticLabel = canvas.getAttribute('aria-label');
+const emptyPreview = document.querySelector('#empty-preview');
 const buttons = document.querySelectorAll('[data-example]');
 const play = document.querySelector('#play');
 const playLabel = document.querySelector('#play-label');
@@ -15,6 +19,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let example = examples.handoffs;
 let position = 0;
 let playing = false;
+let edited = false;
 let generation = 0;
 let frameId;
 
@@ -23,7 +28,10 @@ function updateControls(ms) {
   progress.value = ms;
   elapsed.textContent = (ms / 1000).toFixed(3);
   progress.setAttribute('aria-valuetext', `${ms / 1000} of ${example.durationMs / 1000} seconds`);
-  const label = playing ? 'Pause' : ms === example.durationMs ? 'Replay' : ms ? 'Resume' : 'Play';
+  let label = ms ? 'Resume' : 'Play';
+  if (ms === example.durationMs) label = 'Replay';
+  if (edited) label = 'Replay edit';
+  if (playing) label = 'Pause';
   if (playLabel.textContent !== label) {
     playLabel.textContent = label;
     play.dataset.mode = label.toLowerCase();
@@ -43,16 +51,42 @@ function styleNodes() {
     shape.style.setProperty('--highlight', `${weight * 100}%`);
     shape.parentElement.classList.toggle('light', weight >= 0.38);
   }
+  fitLabels();
+}
+
+// Leave space for the marker inside each end of a node, even on mobile.
+function fitLabels() {
+  for (const text of diagram.querySelectorAll('[data-node-id] > text:not([data-completion-node-id])')) {
+    text.style.removeProperty('font-size');
+    const available = text.previousElementSibling.getBBox().width - 28;
+    const width = text.getComputedTextLength();
+    if (width > available && available > 0) {
+      text.style.fontSize = `${parseFloat(getComputedStyle(text).fontSize) * available / width}px`;
+    }
+  }
+}
+
+document.fonts.ready.then(fitLabels);
+window.addEventListener('resize', fitLabels);
+
+function nodeLabel(node) {
+  return node.querySelector('text:not([data-completion-node-id])')?.textContent || node.dataset.nodeId;
 }
 
 function describeFrame(ms) {
-  if (ms >= example.completeMs) return 'Workflow complete';
+  if (source.value === example.source && ms >= example.completeMs) return 'Workflow complete';
+  if (ms === example.durationMs) return 'Preview ended';
+  const nodes = [...diagram.querySelectorAll('[data-node-id]')];
   const marker = diagram.querySelector('[data-animation-marker]');
-  if (marker) return marker.dataset.edgeTarget === 'review' ? 'Moving to Review' : 'Moving to Merged';
-  for (const node of [...diagram.querySelectorAll('[data-node-id]')].reverse()) {
-    const label = node.querySelector('text').textContent;
+  if (marker) {
+    const target = nodes.find(node => node.dataset.nodeId === marker.dataset.edgeTarget);
+    return `Moving to ${nodeLabel(target)}`;
+  }
+  for (const node of nodes.reverse()) {
+    const label = nodeLabel(node);
     if (node.querySelector('[data-completion-node-id]')) {
-      return node.dataset.nodeId === 'merged' ? 'Finishing merge' : `${label} is complete`;
+      if (node.dataset.nodeId === 'merged' && source.value === example.source) return 'Finishing merge';
+      return `${label} is complete`;
     }
     const fill = node.querySelector('[data-node-shape]').getAttribute('fill');
     if (fill === '#fde68a') return `${label} is active`;
@@ -69,7 +103,10 @@ function stop() {
 
 function reset(message) {
   stop();
-  diagram.innerHTML = staticDiagram;
+  diagram.replaceChildren(staticDiagram.cloneNode(true));
+  canvas.setAttribute('aria-label', staticLabel);
+  emptyPreview.hidden = true;
+  edited = false;
   updateControls(0);
   announce(message);
 }
@@ -78,11 +115,32 @@ function reset(message) {
 async function showFrame(ms, run) {
   try {
     const response = await execute({
-      protocolVersion: 1, operation: 'renderFrame', source: example.source, timestampMs: ms,
+      protocolVersion: 1, operation: 'renderFrame', source: source.value, timestampMs: ms,
     });
     if (run !== generation) return;
-    if (response.status !== 'ok' || !response.svg) throw new Error('Rejected example storyboard');
-    diagram.innerHTML = response.svg;
+    if (response.accepted === false && response.diagnostics?.length) {
+      stop();
+      edited = true;
+      diagram.replaceChildren();
+      emptyPreview.hidden = false;
+      canvas.setAttribute('aria-label', emptyPreview.textContent);
+      updateControls(0);
+      announce('Check the source');
+      showError(response.diagnostics[0]);
+      return;
+    }
+    if (response.status !== 'ok' || response.accepted === false || !response.svg) {
+      throw new Error('Frame unavailable');
+    }
+    // Parse only the pinned renderer's XML. User source and messages stay plain text.
+    const svg = new DOMParser().parseFromString(response.svg, 'image/svg+xml').documentElement;
+    if (!(svg instanceof SVGSVGElement)) throw new Error('Invalid frame');
+    diagram.replaceChildren(svg);
+    emptyPreview.hidden = true;
+    edited = false;
+    if (source.hasAttribute('aria-invalid')) clearError();
+    const labels = [...diagram.querySelectorAll('[data-node-id]')].map(nodeLabel);
+    canvas.setAttribute('aria-label', `Flowchart with ${labels.join(', ')}.`);
     styleNodes();
     if (ms === example.durationMs) playing = false;
     updateControls(ms);
@@ -102,7 +160,7 @@ play.addEventListener('click', async () => {
     return;
   }
   const run = ++generation;
-  const from = position === example.durationMs ? 0 : position;
+  const from = edited || position === example.durationMs ? 0 : position;
   const start = performance.now();
   playing = true;
   await showFrame(from, run);
@@ -125,18 +183,34 @@ progress.addEventListener('input', () => {
   void showFrame(progress.valueAsNumber, generation);
 });
 
+source.addEventListener('input', () => {
+  stop();
+  saveDraft(example);
+  edited = true;
+  updateControls(position);
+  announce('Edits pending');
+});
+
+function selectExample(selected, restoreOriginal = false) {
+  example = selected;
+  loadDraft(example, restoreOriginal);
+  progress.max = example.durationMs;
+  duration.textContent = (example.durationMs / 1000).toFixed(3);
+  reset('Ready to play');
+  void showFrame(0, generation);
+}
+
+document.querySelector('#reset').addEventListener('click', () => selectExample(example, true));
+
 for (const button of buttons) {
   button.disabled = false;
   button.addEventListener('click', () => {
     if (button.getAttribute('aria-pressed') === 'true') return;
     for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
-    example = examples[button.dataset.example];
-    progress.max = example.durationMs;
-    duration.textContent = (example.durationMs / 1000).toFixed(3);
-    reset('Ready to play');
-    void showFrame(0, generation);
+    selectExample(examples[button.dataset.example]);
   });
 }
+loadDraft(example);
 reset('Ready to play');
 progress.disabled = false;
 play.disabled = false;
