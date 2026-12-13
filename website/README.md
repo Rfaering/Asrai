@@ -4,6 +4,15 @@ The homepage shows Issue → Review → Merged even without JavaScript. **Two ha
 
 Pause holds the current frame. Drag the timeline or use the arrow keys to inspect a time, then resume there. Replay starts from zero. Switching examples stops playback and resets the timeline. Reduced motion advances in one-second steps and includes the exact end. Seeking still works at individual milliseconds.
 
+## Edit and replay
+
+Edit the storyboard to pause the animation. **Replay edit** starts the current draft at zero. Seeking previews that same draft at the selected time. The preview always ends at 6200 ms for Two handoffs and 3000 ms for Simple steps, even if a cue is scheduled later.
+
+- In **Two handoffs**, change `review(Review)` to `review(Peer review)`. Replay to see the new label during both transfers.
+- In **Simple steps**, change `at 2000ms activate review` to `at 1800ms activate review`. Review becomes active at 1.800 seconds. Replace `review` in that cue with `missing`, then replay. Select the diagnostic location to return to the mistake, correct it and replay again.
+
+The browser keeps a separate draft for each example, including invalid source. **Reset example** restores only the selected storyboard. Reloading discards both drafts. Edits stay in the page and never go to a server. [Editor issue](https://github.com/Rfaering/Asrai/issues/63)
+
 ## Build and preview
 
 Use Node.js 24.13.1 and a Git checkout with the full engine commit from [engine.json](engine.json). Run these commands from the repository root.
@@ -20,7 +29,7 @@ Open [the local homepage](http://127.0.0.1:4173/). Rebuild after changing source
 
 [engine.json](engine.json) pins both examples to the merged FC020 revision. The merge and reviewed head share the same `src/` Git tree, `46ff66373cd68185b13134629aecb55bb494ba97`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/76) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/48833926815/job/150155760630)
 
-The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. Playback and seeking send `renderFrame` with fixed authored source and an integer `timestampMs`. The engine owns layout, easing, checks and marker geometry. The website owns the clock, controls and status. It maps the sampled node fill to the dark canvas palette. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
+The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. Playback and seeking send `renderFrame` with the current draft and an integer `timestampMs`. The engine owns parsing, layout, easing, checks and marker geometry. The website owns drafts, diagnostics, the clock and controls. It renders diagnostics as text, clears rejected previews and displays only a successful engine SVG. It maps the sampled fill to the dark palette and fits labels between the marker ports. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
 
 ## Verify
 
@@ -30,6 +39,8 @@ npm test --prefix website
 ```
 
 The tests serve the production build at a repository-style path and compare the requested engine modules with the Git pin. Chromium checks intermediate paint, both transfers, partial checks, pause and seek parity, replay, stale results and failure recovery. It also checks the static fallback, short viewports and reduced motion on the mobile browser clock. Set `WEBSITE_SCREENSHOTS=artifacts/website` to capture desktop, mobile and intermediate frames. Paths are relative to `website/`. The Actions run uploads these as `homepage-browser-evidence`.
+
+Editor coverage includes the 1799/1800 ms boundary, marker clearance, error recovery, stale responses, independent drafts and inert markup. Captures include the edited label and completion, the timing boundary and the unknown-node diagnostic.
 
 ## Deploy
 

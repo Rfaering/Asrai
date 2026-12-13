@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
 import { preview } from '../preview.mjs';
+import { examples } from '../site/storyboard.mjs';
 
 let server, url, browser;
 
@@ -52,6 +53,7 @@ test('homepage loads a static, navigable example without JavaScript', async t =>
   await assertStatic(page);
   assert.equal(await page.getByRole('button', { name: 'Play' }).isDisabled(), true);
   assert.equal(await page.locator('.examples button:enabled, #progress:enabled').count(), 0);
+  assert.equal(await page.locator('#source').isVisible(), false);
   assert.ok(await page.getByText('Playback needs JavaScript').isVisible());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
@@ -361,4 +363,170 @@ test('a rejected frame stops playback with a static diagram and Play can retry',
   await play.press('Enter');
   await advance(7900);
   assert.equal(await page.getByRole('status').textContent(), 'Moving to Merged');
+});
+
+async function editorPage(t, options = {}) {
+  const page = await browser.newPage(options);
+  t.after(() => page.close());
+  const advance = await controlClock(page);
+  await page.goto(url);
+  const source = page.getByRole('textbox', { name: 'Storyboard' });
+  assert.equal(await source.inputValue(), examples.handoffs.source);
+  return {
+    page, advance, source,
+    play: () => page.locator('#play').press('Enter'),
+    choose: name => page.getByRole('button', { name }).press('Enter'),
+    progress: page.getByRole('slider'),
+  };
+}
+
+test('editing pauses playback and replays Peer review from zero through both transfers', async t => {
+  const { page, source, play, advance, progress } = await editorPage(t);
+  await play();
+  await advance(1000);
+  await source.fill(examples.handoffs.source.replace('review(Review)', 'review(Peer review)'));
+  await advance(2000);
+  assert.equal(await progress.inputValue(), '1000');
+  assert.equal(await page.locator('#play-label').textContent(), 'Replay edit');
+  await play();
+  assert.equal(await progress.inputValue(), '0');
+  assert.match(await page.locator('.canvas').getAttribute('aria-label'), /Peer review/);
+  await advance(3550);
+  assert.equal(await page.getByRole('status').textContent(), 'Moving to Peer review');
+  await capture(page, 'edited-label');
+  await advance(5900);
+  assert.equal(await page.getByRole('status').textContent(), 'Moving to Merged');
+  await advance(7280);
+  assert.equal(await progress.inputValue(), '5280');
+  assert.equal(await page.getByRole('status').textContent(), 'Check on Merged');
+  await advance(8200);
+  assert.equal(await progress.inputValue(), '6200');
+  assert.equal(await page.locator('[data-node-id="review"] text').textContent(), 'Peer review');
+  assert.equal(await page.locator('[data-completion-node-id]').count(), 3);
+  await capture(page, 'edited-complete');
+});
+
+test('Peer review clears both ports on mobile and desktop, including while seeking an edit', async t => {
+  const { page, source, progress } = await editorPage(t, { reducedMotion: 'reduce' });
+  await source.fill(examples.handoffs.source.replace('(Review)', '(Peer review)'));
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    for (const ms of [1990, 2100, 2180, 2980, 3100, 3220]) {
+      await seek(page, ms);
+      assert.equal(await progress.inputValue(), String(ms));
+      const clear = await page.locator('[data-node-id="review"] text').evaluate(text => {
+        const label = text.getBoundingClientRect();
+        const box = text.previousElementSibling.getBoundingClientRect();
+        const ball = document.querySelector('[data-animation-marker]').getBoundingClientRect();
+        return text.textContent === 'Peer review' && label.width > 0 &&
+          label.left >= box.left && label.right <= box.right &&
+          (ball.left > label.right || ball.right < label.left);
+      });
+      assert.ok(clear, `Peer review at ${ms} ms, ${width} px`);
+    }
+    if (width === 390) await capture(page, 'edited-mobile');
+  }
+});
+
+test('Simple steps reports unknown nodes, recovers and honors the edited instant cue', async t => {
+  const { page, choose, source, play, advance, progress } = await editorPage(t);
+  await choose('Simple steps');
+  assert.equal(await source.inputValue(), examples.simple.source);
+  assert.match(await page.locator('#window').textContent(), /3000 ms/);
+  const valid = examples.simple.source.replace('[Review]', '[Peer review]').replace('2000ms', '1800ms');
+  const invalid = valid.replace('activate review', 'activate missing');
+  await source.fill(invalid);
+  await play();
+  await advance(500);
+  assert.equal(await source.inputValue(), invalid);
+  assert.equal(await source.getAttribute('aria-invalid'), 'true');
+  assert.match(await page.getByRole('alert').textContent(), /Line 8, column 22.*Unknown node 'missing'/);
+  assert.equal(await page.locator('#diagram svg').count(), 0);
+  assert.equal(await progress.inputValue(), '0');
+  await capture(page, 'unknown-node');
+  await choose('Line 8, column 22');
+  assert.equal(await source.evaluate(el => el.selectionStart), invalid.indexOf('missing'));
+  await source.fill(valid);
+  await play();
+  assert.equal(await page.getByRole('alert').textContent(), '');
+  const review = page.locator('[data-node-id="review"] rect');
+  await advance(2299);
+  assert.equal(await review.getAttribute('fill'), '#eff6ff');
+  await capture(page, 'before-1799ms');
+  await advance(2300);
+  assert.equal(await review.getAttribute('fill'), '#fde68a');
+  assert.equal(await page.getByRole('status').textContent(), 'Peer review is active');
+  await capture(page, 'corrected-1800ms');
+  await advance(3500);
+  assert.equal(await progress.inputValue(), '3000');
+  assert.equal(await page.locator('[data-completion-node-id="merged"]').textContent(), '✓');
+});
+
+test('drafts survive switches, reset independently and expire on reload', async t => {
+  const { page, choose, source, play, advance, progress } = await editorPage(t);
+  const overlap = examples.handoffs.source.replace('2900ms', '2200ms');
+  await source.fill(overlap);
+  await seek(page, 4000);
+  assert.match(await page.getByRole('alert').textContent(), /Line 9, column 3.*overlap/);
+  await choose('Simple steps');
+  const late = examples.simple.source.replace('3000ms complete merged', '4500ms complete merged');
+  await source.fill(late);
+  await play();
+  await advance(4500);
+  assert.equal(await progress.inputValue(), '3000');
+  assert.equal(await page.locator('[data-completion-node-id="merged"]').count(), 0);
+  assert.equal(await page.getByRole('status').textContent(), 'Preview ended');
+  await choose('Two handoffs');
+  assert.equal(await source.inputValue(), overlap);
+  assert.match(await page.getByRole('alert').textContent(), /overlap/);
+  await choose('Reset example');
+  assert.equal(await source.inputValue(), examples.handoffs.source);
+  assert.equal(await progress.inputValue(), '0');
+  assert.equal(await page.getByRole('alert').textContent(), '');
+  await assertStatic(page);
+  await choose('Simple steps');
+  assert.equal(await source.inputValue(), late);
+  await page.reload();
+  await choose('Simple steps');
+  assert.equal(await source.inputValue(), examples.simple.source);
+});
+
+test('late results cannot overwrite an edit, seek or reset', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await interceptFrame(page, 'if (request.timestampMs === 3900) await new Promise(resolve => window.release = resolve);');
+  await page.goto(url);
+  const source = page.locator('#source');
+  for (const action of ['edit', 'seek', 'reset']) {
+    await seek(page, 3900);
+    if (action === 'edit') await source.fill(examples.handoffs.source.replace('(Review)', '(Peer review)'));
+    if (action === 'seek') await seek(page, 1550);
+    if (action === 'reset') await page.locator('#reset').press('Enter');
+    await page.evaluate(() => window.release());
+    assert.equal(await page.getByRole('slider').inputValue(), action === 'seek' ? '1550' : '0');
+    if (action === 'seek') assert.equal(await page.getByRole('status').textContent(), 'Moving to Peer review');
+    else await assertStatic(page);
+  }
+});
+
+test('markup stays text and malformed drafts stay local and recoverable', async t => {
+  const { page, source, play } = await editorPage(t);
+  const requests = [];
+  page.on('request', request => requests.push(request.url()));
+  const label = '<img src=outside onerror=window.ran=true>';
+  await source.fill(examples.handoffs.source.replace('(Review)', '("' + label + '")'));
+  await play();
+  assert.equal(await page.locator('[data-node-id="review"] text').textContent(), label);
+  assert.equal(await page.locator('.demo img').count(), 0);
+  await source.fill('<svg onload=window.ran=true>');
+  await play();
+  assert.equal(await page.locator('#diagram svg').count(), 0);
+  assert.match(await page.getByRole('alert').textContent(), /Line 1/);
+  assert.equal(await page.evaluate(() => window.ran), undefined);
+  assert.deepEqual(requests, []);
+  await source.fill(examples.handoffs.source);
+  await play();
+  await assertStatic(page);
 });

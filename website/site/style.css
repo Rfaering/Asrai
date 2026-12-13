@@ -66,10 +66,10 @@ a:hover { text-decoration-thickness: 2px; }
   grid-template-columns: minmax(0, 1fr) minmax(14rem, 18.5rem);
   align-items: end;
   gap: 2rem;
-  padding-block: clamp(3rem, 7vw, 6.25rem) clamp(2rem, 4vw, 3.35rem);
+  padding-block: clamp(2rem, 4vw, 3.5rem) clamp(1.75rem, 3vw, 2.75rem);
 }
 .intro h1 {
-  font: 760 clamp(3.75rem, 7vw, 6rem)/.97 var(--display);
+  font: 760 clamp(3.75rem, 6vw, 5rem)/.97 var(--display);
   letter-spacing: -.039em;
 }
 .intro h1 span { display: block; }
@@ -112,6 +112,7 @@ a:hover { text-decoration-thickness: 2px; }
 #status {
   color: var(--stage-quiet);
   font-size: .875rem;
+  overflow-wrap: anywhere;
 }
 .canvas {
   display: grid;
@@ -121,7 +122,9 @@ a:hover { text-decoration-thickness: 2px; }
   border-block: 1px solid var(--stage-rule);
   background: var(--canvas) radial-gradient(circle, #405248 1px, transparent 1px) center / 18px 18px;
 }
-#diagram { width: min(100%, 42rem); }
+#diagram { width: min(100%, 42rem); min-width: 0; }
+#diagram:empty { display: none; }
+#empty-preview { text-align: center; color: var(--stage-quiet); }
 #diagram svg { display: block; width: 100%; height: auto; }
 /* The pinned engine owns the geometry and state. These rules style its SVG for this canvas. */
 #diagram svg > rect { fill: none; }
@@ -211,6 +214,68 @@ a:hover { text-decoration-thickness: 2px; }
   font-variant-numeric: tabular-nums;
 }
 #status { min-width: 9.5rem; text-align: right; }
+.editor {
+  min-width: 0;
+  padding: 1.1rem 1.5rem 1.35rem;
+  border-top: 1px solid var(--stage-rule);
+}
+.editor-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.editor h2 { font: 700 1.25rem/1.2 var(--display); }
+.editor button {
+  cursor: pointer;
+  border: none;
+  padding: .5rem 0;
+  background: transparent;
+  color: var(--signal);
+  font: 650 .9rem/1.25 var(--display);
+  text-underline-offset: .23em;
+}
+.editor button:hover { text-decoration: underline; }
+#hint, #window { color: var(--stage-quiet); font-size: .875rem; line-height: 1.5; }
+#hint { margin: .2rem 0 .85rem; }
+#window { margin-top: .65rem; font-size: .8125rem; }
+.code {
+  display: flex;
+  position: relative;
+  padding-left: 2rem;
+  border: 1px solid var(--stage-rule);
+  border-radius: .65rem;
+  background: #0c1b15;
+  font: .875rem/1.55 ui-monospace, Consolas, monospace;
+  overflow: hidden;
+}
+.code:focus-within { outline: 2px solid var(--signal); outline-offset: 2px; }
+#lines {
+  margin: 0;
+  color: #8ca497;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2rem;
+  padding: .85rem 0;
+  text-align: right;
+  font: inherit;
+  overflow: hidden;
+  user-select: none;
+}
+#source {
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  padding: .85rem;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  min-height: 12rem;
+  color: var(--stage-text);
+  background: transparent;
+  caret-color: var(--signal);
+  scrollbar-color: var(--stage-rule) transparent;
+  white-space: pre;
+  tab-size: 2;
+}
+#error:not(:empty) { color: #ffbc9b; font-size: .9rem; line-height: 1.4; margin-top: .45rem; overflow-wrap: anywhere; }
+#error button { color: inherit; text-decoration: underline; }
+.code:has([aria-invalid]) { border-color: #ffbc9b; }
 .footer {
   display: flex;
   flex-wrap: wrap;
@@ -219,6 +284,19 @@ a:hover { text-decoration-thickness: 2px; }
   color: var(--quiet);
 }
 
+@media (min-width: 73rem) {
+  .demo:has(.editor:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(51%, 36rem);
+    grid-template-rows: auto 1fr auto;
+  }
+  .demo-header { grid-column: 1 / -1; }
+  .editor { grid-column: 2; grid-row: 2 / 4; border-left: 1px solid var(--stage-rule); }
+  .transport { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem 1rem; }
+  .playback-progress { display: contents; }
+  #status { grid-row: 2; grid-column: 1 / -1; text-align: left; padding-right: 9rem; }
+  .time { grid-row: 2; grid-column: 2; justify-self: end; }
+}
 @media (max-width: 55rem) {
   .page-width { width: calc(100% - 3.5rem); }
   .intro { grid-template-columns: 1fr; gap: 1.15rem; }
@@ -229,7 +307,10 @@ a:hover { text-decoration-thickness: 2px; }
   .masthead-inner { min-height: 3.6rem; }
   .intro h1 { font-size: clamp(2.15rem, 10.5vw, 3.75rem); }
   .intro p { max-width: 31ch; }
-  .demo-header, .transport { padding-inline: .85rem; }
+  .demo-header, .transport, .editor { padding-inline: .85rem; }
+  .code { padding-left: 0; }
+  #source { font-size: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #lines { display: none; }
   .demo-header { flex-wrap: wrap; gap: .6rem; }
   .examples { flex: 1 0 auto; justify-content: flex-end; }
   .examples button { padding-inline: .55rem; }
@@ -237,8 +318,8 @@ a:hover { text-decoration-thickness: 2px; }
   #diagram [data-node-id] > text:not([data-completion-node-id]) { font-size: 17px; }
   .transport { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4rem .8rem; }
   .playback-progress { display: contents; }
-  .time { justify-self: end; }
-  #status { grid-row: 2; grid-column: 1; min-width: 0; text-align: start; font-size: .81rem; }
+  #status { grid-row: 2; grid-column: 1 / -1; padding-right: 7rem; min-width: 0; text-align: start; font-size: .81rem; }
+  .time { grid-row: 2; grid-column: 2; justify-self: end; }
 }
 
 @media (max-width: 28rem) {
@@ -248,8 +329,12 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 @media (width > 55rem) and (height <= 49rem) {
-  .intro { padding-block: clamp(2.5rem, 8vh, 4rem) 2rem; }
+  .intro { padding-block: 1.65rem; }
+  .intro h1 { font-size: clamp(3rem, 4.65vw, 4rem); }
+  .intro p { font-size: 1.05rem; }
   .canvas { min-height: clamp(11.25rem, 29vh, 14rem); }
+  .editor { padding-block: .65rem .95rem; }
+  .code { line-height: 1.4; }
 }
 
 @media (width <= 55rem) and (height <= 42rem) {
