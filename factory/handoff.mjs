@@ -28,9 +28,20 @@ function checkRuns(pr, files) {
   const title = 'PR #' + pr.number + ' · ' + pr.baseRefOid;
   const ready = pr.timelineItems.nodes[0];
   const runs = new Map();
-  for (const job of complete(rollup.contexts)) {
+  // GitHub can retain both draft and ready suites on the same commit.
+  // Choose the newest run before checking its jobs, even if it is incomplete.
+  const contexts = complete(rollup.contexts);
+  const latest = new Map();
+  for (const job of contexts) {
+    const run = job.checkSuite?.workflowRun;
+    if (!Number.isSafeInteger(run?.runNumber)) throw new Error('Missing workflow provenance.');
+    const path = run.file.path;
+    latest.set(path, Math.max(latest.get(path) ?? 0, run.runNumber));
+  }
+  for (const job of contexts) {
     const suite = job.checkSuite;
-    const run = suite?.workflowRun;
+    const run = suite.workflowRun;
+    if (run.runNumber !== latest.get(run.file.path)) continue;
     if (job.name === 'Publish homepage' && job.conclusion === 'SKIPPED' &&
         run?.file.path === '.github/workflows/website.yml') continue;
     const workflow = jobs.get(job.name);
@@ -73,7 +84,7 @@ export function inspect(pr, base, files, policy) {
   }
   if (mergeable !== 'MERGEABLE' || mergeStateStatus !== (isDraft ? 'DRAFT' : 'CLEAN') ||
       ![null, 'APPROVED'].includes(pr.reviewDecision) ||
-      complete(pr.reviewThreads).some(thread => !thread.isResolved) ||
+      complete(pr.reviewThreads).some(thread => !thread.isResolved || !complete(thread.comments).length) ||
       complete(pr.reviews).some(review => review.state === 'PENDING') ||
       complete(pr.latestReviews).some(review => review.state === 'CHANGES_REQUESTED')) {
     throw new Error('Resolve conflicts, reviews and branch protection requirements first.');
@@ -114,7 +125,9 @@ const query = `query($number:Int!) {
       comments(first:100) { totalCount nodes { id updatedAt body } }
       reviews(first:100) { totalCount nodes { id updatedAt state body } }
       latestReviews(first:100) { totalCount nodes { id state } }
-      reviewThreads(first:100) { totalCount nodes { id isResolved } }
+      reviewThreads(first:100) { totalCount nodes {
+        id isResolved comments(first:100) { totalCount nodes { id updatedAt body } }
+      } }
       closingIssuesReferences(first:10) { totalCount nodes {
         number state repository { nameWithOwner } title body
         comments(first:100) { totalCount nodes { id updatedAt body } }
@@ -130,7 +143,7 @@ const query = `query($number:Int!) {
           ... on CheckRun {
             name status conclusion checkSuite {
               app { slug } status conclusion
-              workflowRun { databaseId displayTitle event createdAt file { path } }
+              workflowRun { databaseId runNumber displayTitle event createdAt file { path } }
             }
           }
         } }

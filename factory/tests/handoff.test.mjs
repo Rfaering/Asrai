@@ -26,7 +26,7 @@ function jobs(draft, website = false) {
     checkSuite: {
       status: 'COMPLETED', conclusion: 'SUCCESS', app: { slug: 'github-actions' },
       workflowRun: {
-        databaseId: site ? 20 : draft ? 10 : 11, event: 'pull_request',
+        databaseId: site ? 20 : draft ? 10 : 11, runNumber: site ? 5 : draft ? 8 : 9, event: 'pull_request',
         file: { path: '.github/workflows/' + (site ? 'website' : 'factory') + '.yml' },
         displayTitle: site ? title : title + (draft ? ' · draft' : ' · ready'),
         createdAt: draft || site ? '2026-01-01T10:00:00Z' : '2026-01-01T11:00:01Z',
@@ -136,6 +136,31 @@ test('missing, failed, skipped, stale, mixed or impersonated jobs block even wit
   assert.throws(website, /Missing checks/);
   rollup(pr).contexts = jobs(false, true);
   assert.deepEqual(website().runs, { factory: 11, website: 20 });
+});
+
+test('a rollup retaining both draft and ready jobs requires a complete newest run', () => {
+  const pr = pull();
+  const old = jobs(true, true).nodes;
+  const latest = jobs(false).nodes;
+  const website = () => inspect(pr, base, ['website/guide.md'], policy);
+  rollup(pr).contexts = connection(...latest, ...old);
+  assert.deepEqual(website().runs, { factory: 11, website: 20 });
+  rollup(pr).contexts = connection(...old, latest[0]);
+  assert.throws(website, /Missing checks/);
+  latest[0].conclusion = 'FAILURE';
+  rollup(pr).contexts = connection(...old, ...latest);
+  assert.throws(website, /fresh/);
+});
+
+test('edited inline review comments invalidate sign-off even on resolved threads', () => {
+  const pr = pull();
+  const comments = connection({ id: 'one', body: 'Resolved' });
+  pr.reviewThreads = connection({ isResolved: true, comments });
+  const approval = read(pr);
+  comments.nodes[0].body = 'Please hold';
+  assert.throws(() => handoff({ read: () => read(pr) }, approval), /disputed/);
+  comments.totalCount++;
+  assert.throws(() => read(pr), /Incomplete/);
 });
 
 test('owner holds, untrusted or incomplete information, conflicts and unresolved findings block', () => {
