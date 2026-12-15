@@ -1,6 +1,6 @@
 ---
 name: asrai-next
-description: Implement the next ready Asrai engine capability or a named ready issue such as /asrai-next #63 through review and a draft PR.
+description: Implement the next ready Asrai engine capability or a named ready issue such as /asrai-next #63 through independent review and risk-based handoff.
 ---
 
 # Implement one item
@@ -15,7 +15,7 @@ Accept no argument or one explicit issue number. After fetching main, run `node 
 - **inspect-issue** — Read the live issue and its prerequisites. Follow [named issue checks](../../../docs/github-workflow.md#named-issues) only for clearly scoped, ready work outside the engine. A missing registry entry alone grants no permission to build.
 - **engine** — Follow the trusted process below. A named capability must still be next on main.
 
-For both routes, check the managing issue and linked PRs before building. Resume matching work in place. If already reviewed at the current base and head with passing checks, return the link. Respect an existing PR's review state. Never start a second item.
+For both routes, check the managing issue and linked PRs before building. Resume matching work in place. If already reviewed at the current base and head with passing checks, resume any unfinished risk and handoff steps. Respect an existing PR's review state. Never start a second item.
 
 Carry [website impact](../../../docs/github-workflow.md#website-impact) from feature issue to PR. Fill gaps in older issues on pickup. Have the independent reviewer check the final behavior against the decision. For new or extended examples, reconcile one linked website issue before PR handoff. Website delivery records its origin instead. Recheck pending examples during upkeep and after merges, independently of engine acceptance and wiki status.
 
@@ -33,4 +33,4 @@ Use a separate candidate based on the planned main SHA. Track the issue stage, i
 
 ## Finish either route
 
-Open a draft PR with `Closes #N` or update the matching PR. Verify the published head and watch checks through completion. Resolve recoverable failures using the repo workflow. Report the PR, independent review, checks and any remaining blockers. Leave merging to the owner.
+Open a draft PR with `Closes #N` or update the matching PR. Verify the published head and watch checks through completion. Resolve recoverable failures using the repo workflow. Report the PR, independent review, checks and any remaining blockers. Follow [risk and handoff](../../../docs/github-workflow.md#risk-and-handoff). Obtain independent confirmation on the final revision. Respect holds. Mark verified drafts ready and check the new run. Only authorized Minor work can merge through the trusted command. Reconcile observed merges and leave Medium and High open.

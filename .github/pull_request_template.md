@@ -10,6 +10,15 @@ Closes #0
 
 <!-- What changed, why it matters and any limitations. -->
 
+## Risk
+
+<!-- Choose Minor, Medium or High. Use one field per line. Have the independent reviewer confirm or raise it. -->
+Rating:
+Reason:
+Behavior:
+Failure:
+Verification:
+
 <!-- For features, copy the Website impact record from the issue outside this comment.
      See docs/github-workflow.md#website-impact. Use one decision with its fields.
      Extend a guide needs Guide, Try and Follow-up. Add an example needs Story, Skill, Gap and Follow-up.
