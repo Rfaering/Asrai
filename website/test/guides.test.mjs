@@ -14,7 +14,7 @@ const story = slug => url + '#guides/' + slug;
 const lesson = (page, n) => page.locator('.lesson').nth(n - 1);
 const enter = link => link.press('Enter');
 
-test('four keyboard-accessible tiles, direct URLs, reload, back and twelve live previews', async t => {
+test('four keyboard-accessible tiles, direct URLs, reload, back and ten live previews', async t => {
   const page = await openPage(t);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -38,11 +38,12 @@ test('four keyboard-accessible tiles, direct URLs, reload, back and twelve live 
     await page.goto(story(slug));
     await page.reload();
     assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), guides[i].title);
-    assert.equal(await page.locator('.lesson').count(), 3);
-    for (let n = 1; n <= 3; n++) {
+    const count = slug === 'animation' ? 1 : 3;
+    assert.equal(await page.locator('.lesson').count(), count);
+    for (let n = 1; n <= count; n++) {
       const section = lesson(page, n);
       const step = guides[i].steps[n - 1];
-      assert.equal(await section.locator('h2').textContent(), `${n} ${step.title}`);
+      assert.equal(await section.locator('h2').textContent(), count === 1 ? step.title : `${n} ${step.title}`);
       assert.equal(await section.getByRole('textbox').inputValue(), step.source);
       assert.ok(await section.locator('svg').isVisible(), step.title);
       assert.equal(await section.locator('.diagnostic').textContent(), '');
@@ -179,37 +180,34 @@ async function seek(section, ms) {
   }, ms);
 }
 
-test('parcel timestamps, exclusive playback, editing, seek, completion and replay', async t => {
+test('only the complete delivery renders, with both transfers, editing, seek and replay', async t => {
   const page = await openPage(t);
   const advance = await controlClock(page);
   await page.goto(story('animation'));
-  const [light, send, deliver] = [1, 2, 3].map(n => lesson(page, n));
-  assert.deepEqual(await page.getByRole('slider').evaluateAll(inputs => inputs.map(i => [i.value, i.max])),
-    [['0', '2500'], ['0', '2800'], ['0', '5500']]);
-  const shop = light.locator('[data-node-id="shop"] rect');
-  await enter(light.locator('.play'));
-  await advance(499);
-  assert.equal(await shop.getAttribute('fill'), '#eff6ff');
-  await advance(500);
-  assert.equal(await shop.getAttribute('fill'), '#fde68a');
-  await enter(send.locator('.play'));
-  await advance(1000);
-  assert.equal(await light.locator('input').inputValue(), '500');
-  const marker = send.locator('[data-animation-marker]');
-  assert.equal(await marker.getAttribute('cx'), '112');
-  await advance(1750);
-  assert.equal(await marker.getAttribute('cx'), '136');
-  await send.getByRole('slider').press('End');
-  assert.equal(await send.locator('input').inputValue(), '2800');
-  assert.equal(await send.locator('.play-label').textContent(), 'Replay');
-  await seek(send, 1250);
-  await enter(send.locator('.play'));
-  await enter(send.locator('.play'));
+  const deliver = lesson(page, 1);
+  const slider = page.getByRole('slider');
+  const play = deliver.locator('.play');
+  const marker = deliver.locator('[data-animation-marker]');
+  assert.deepEqual(await page.locator('.lesson h2').allTextContents(), ['Complete the delivery']);
+  assert.equal(await page.getByRole('textbox').count(), 1);
+  assert.equal(await slider.inputValue(), '0');
+  assert.equal(await slider.getAttribute('max'), '5500');
+  assert.equal(await deliver.locator('.play-label').textContent(), 'Play');
+  assert.deepEqual(await deliver.locator('[data-node-id] text').allTextContents(), ['Shop', 'Depot', 'Home']);
+  await enter(play);
+  await advance(299);
+  assert.equal(await marker.count(), 0);
+  await advance(1100);
+  assert.equal(await marker.getAttribute('data-edge-target'), 'depot');
+  await enter(play);
+  await advance(1400);
+  assert.equal(await slider.inputValue(), '1100');
+  await enter(play);
   await advance(2200);
-  assert.equal(await send.locator('input').inputValue(), '1250');
-  await seek(send, 2000);
-  assert.equal(await send.locator('[data-node-id="depot"] rect').getAttribute('fill'), '#fde68a');
-  assert.equal(await send.locator('[data-completion-node-id="shop"]').count(), 1);
+  assert.equal(await deliver.locator('[data-node-id="depot"] rect').getAttribute('fill'), '#fde68a');
+  await slider.press('End');
+  assert.equal(await slider.inputValue(), '5500');
+  assert.equal(await deliver.locator('.play-label').textContent(), 'Replay');
   await seek(deliver, 3500);
   assert.equal(await deliver.locator('[data-animation-marker]').getAttribute('data-edge-target'), 'home');
   await capture(page, 'guide-parcel');
@@ -220,7 +218,7 @@ test('parcel timestamps, exclusive playback, editing, seek, completion and repla
   await enter(deliver.locator('.play'));
   assert.equal(await deliver.locator('input').inputValue(), '0');
   await advance(5000);
-  await deliver.locator('textarea').fill(guides[1].steps[2].source.replace('2700ms', '3500ms'));
+  await deliver.locator('textarea').fill(guides[1].steps[0].source.replace('2700ms', '3500ms'));
   await advance(6000);
   assert.equal(await deliver.locator('input').inputValue(), '0');
   await seek(deliver, 3200);
@@ -236,23 +234,23 @@ test('reduced motion steps, exact end, hidden tab and a delayed response after n
   const advance = await controlClock(page);
   await interceptFrame(page, 'if (request.timestampMs === 3500) await new Promise(resolve => window.release = resolve);');
   await page.goto(story('animation'));
-  const light = lesson(page, 1);
-  const deliver = lesson(page, 3);
-  await enter(light.locator('.play'));
-  await advance(999);
-  assert.equal(await light.locator('input').inputValue(), '0');
-  await advance(1500);
-  assert.equal(await light.locator('input').inputValue(), '1000');
-  await advance(2500);
-  assert.equal(await light.locator('input').inputValue(), '2500');
+  const deliver = lesson(page, 1);
+  const slider = deliver.getByRole('slider');
   await enter(deliver.locator('.play'));
-  await advance(3500);
+  await advance(999);
+  assert.equal(await slider.inputValue(), '0');
+  await advance(1500);
+  assert.equal(await slider.inputValue(), '1000');
+  await advance(5500);
+  assert.equal(await slider.inputValue(), '5500');
+  await enter(deliver.locator('.play'));
+  await advance(6500);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
     delete document.hidden;
   });
-  await advance(5000);
+  await advance(7800);
   assert.equal(await deliver.locator('input').inputValue(), '1000');
   await seek(deliver, 3500);
   await enter(page.locator('.story-nav a').last());

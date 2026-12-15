@@ -55,7 +55,8 @@ function story(guide) {
     const title = section.querySelector('h2');
     title.id = `${guide.slug}-${i + 1}`;
     section.setAttribute('aria-labelledby', title.id);
-    title.append(element('span', String(i + 1)), ' ', step.title);
+    if (guide.steps.length > 1) title.append(element('span', String(i + 1)), ' ');
+    title.append(step.title);
     appendCopy(section.querySelector('.explanation'), step.explanation);
     appendCopy(section.querySelector('.exercise'), step.exercise);
     reader.append(section);

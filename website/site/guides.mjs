@@ -41,39 +41,11 @@ export const guides = [
     name: 'Animation',
     summary: 'Show when a step changes and move a parcel between stops.',
     title: 'Where’s my parcel?',
-    intro: 'Follow a parcel from the shop to your door. Start with one change of state, move the parcel, then put the whole delivery in motion.',
+    intro: 'Follow a parcel from the shop through the depot to your door. Press Play or drag the slider to see where it is.',
     steps: [
       {
-        title: 'Light up the shop',
-        explanation: 'Start with `animated-flowchart LR`. The `animation` block puts events on a timeline. `at 500ms activate shop` highlights the shop half a second after you press Play.',
-        exercise: 'Press Play, then drag the slider back across the half-second mark. Preview through 2500 ms.',
-        durationMs: 2500,
-        source: `animated-flowchart LR
-  shop(Shop) --> depot(Depot)
-
-animation {
-  at 500ms activate shop
-  at 1800ms complete shop
-}`,
-      },
-      {
-        title: 'Send the parcel to the depot',
-        explanation: 'Use `move` to select an existing arrow by its two names. The marker leaves the shop at `500ms` and reaches the depot at `2000ms`. The arrival cue lights up the depot.',
-        exercise: 'Move the departure to 1200ms and replay. The parcel has less time to cover the same distance. Preview through 2800 ms.',
-        durationMs: 2800,
-        source: `animated-flowchart LR
-  shop(Shop) --> depot(Depot)
-
-animation {
-  at 0ms activate shop
-  move shop -> depot from 500ms to 2000ms
-  at 2000ms complete shop
-  at 2000ms activate depot
-}`,
-      },
-      {
         title: 'Complete the delivery',
-        explanation: 'Add a second stop. `with handoff` eases the parcel out of one rounded step and into the next. Use it on both moves and keep their time intervals separate. `over 300ms` draws a check gradually.',
+        explanation: 'In the `animation` block, each `move` sets a departure and arrival time. `with handoff` eases the parcel between stops. Each `complete` cue draws a check `over 300ms`.',
         exercise: 'Move the second departure from 2700ms to 3500ms. Watch the parcel wait longer at the depot. Preview through 5500 ms.',
         durationMs: 5500,
         source: `animated-flowchart LR
