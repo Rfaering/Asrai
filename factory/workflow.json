@@ -8,7 +8,7 @@
     },
     "spec": {
       "skill": "asrai-spec",
-      "output": "Reviewed examples, checks and ordered issues. Engine specifications go through a separate factory PR.",
+      "output": "Reviewed examples, website impact decisions, checks and ordered issues. Engine specifications go through a separate factory PR.",
       "review": "The owner reviews the breakdown and merges any proposal before dependent work starts."
     },
     "implement": {
@@ -27,7 +27,7 @@
     {
       "id": "review",
       "role": "reviewer",
-      "deliverable": "Code review findings and trusted evaluation of the selected capability, dependencies and accepted regressions."
+      "deliverable": "Code review findings and trusted evaluation of the selected capability, dependencies and accepted regressions. Check website impact against the final behavior."
     },
     {
       "id": "fix",
@@ -38,9 +38,9 @@
     {
       "id": "publish",
       "role": "pr-author",
-      "deliverable": "Review outcome, technical explanation, related tests, explorer screenshots and the single acceptance entry in a feature PR."
+      "deliverable": "Review outcome, technical explanation, related tests, explorer screenshots, website impact with any follow-up link and the single acceptance entry in a feature PR."
     }
   ],
-  "completion": "The owner merges. Reconcile the issue, dependent work and architecture against main.",
+  "completion": "The owner merges. Reconcile the issue, dependent work and architecture against main. Revisit pending website examples on entry and after merges through verified deployment as described in docs/github-workflow.md#website-impact.",
   "failureCategories": ["specification ambiguity", "oracle drift", "syntax", "semantics", "geometry", "svg/security", "determinism", "resource limit", "infrastructure"]
 }

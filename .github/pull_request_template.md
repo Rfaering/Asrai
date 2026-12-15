@@ -10,6 +10,17 @@ Closes #0
 
 <!-- What changed, why it matters and any limitations. -->
 
+<!-- For features, copy the Website impact record from the issue outside this comment.
+     See docs/github-workflow.md#website-impact. Use one decision with its fields.
+     Extend a guide needs Guide, Try and Follow-up. Add an example needs Story, Skill, Gap and Follow-up.
+     Already covered needs Example (HTTPS) and Reason. Internal only needs Reason.
+     Website delivery uses only Origin: #N. Unrelated support work can omit this section.
+
+## Website impact
+
+Decision:
+-->
+
 ## Architecture impact
 
 <!-- Name affected pages and changed interfaces or responsibilities, or explain why they stay the same. -->

@@ -82,9 +82,81 @@ Use the [template](../.github/pull_request_template.md). For all work include th
 
 Engine changes use `implementation` and the selected ID. Add the fenced worked example, related tests, independent review and verification instructions above. For other changes use `Capability: none`. Protected changes including explorer work take `factory`, otherwise website changes take `website` and remaining changes take `documentation`.
 
+## Website impact
+
+During specification, record one decision in each new feature spec and managing issue. Preserve any showcase the owner requested. Discuss alternatives before replacing it. Keep the guide topics stable and the stories replaceable. Replace the prompt from `npm run factory:issues` without overwriting existing decisions. Fill gaps in older issues at pickup. Leave existing PRs, accepted features and unrelated support work alone.
+
+Copy one of these records to the feature PR with one field per line. The issue numbers and example URL below are illustrative. The follow-up can wait during planning but must be linked on both the issue and PR before handoff.
+
+```md
+## Website impact
+
+Decision: Extend a guide
+Guide: Animation
+Try: Send a misaddressed parcel back from the depot to the shop on the other lane.
+Follow-up: #123
+```
+
+```md
+## Website impact
+
+Decision: Add an example
+Story: Organize a café shift during the morning rush.
+Skill: Group stations by who covers them.
+Gap: The current example only groups tasks by time.
+Follow-up: #124
+```
+
+```md
+## Website impact
+
+Decision: Already covered
+Example: https://example.org/guides/animation#parcel
+Reason: The parcel already demonstrates the same forward transfer and timing.
+```
+
+```md
+## Website impact
+
+Decision: Internal only
+Reason: Report formatting leaves authoring and rendered diagrams unchanged.
+```
+
+The independent reviewer checks the final behavior against the owner's intent, specification, issue and PR. Revisit changed decisions together. Open the specific working example for existing coverage. Neither existing coverage nor internal work needs a website issue. The trusted PR check requires the record on engine implementations and validates it when supplied on support work. Reviewers check the content and links. Keep website files out of the engine PR and keep engine acceptance independent of release timing.
+
+### Reconcile one example
+
+The orchestrator checks at handoff, at feature or website merge, and during subsequent upkeep, even when the wiki is current.
+
+1. For an extension or addition, read the linked issue and search open website issues by story, guide and origin. Search both visible `Origin` fields and hidden markers, including closed deliveries. Prefer a suitable open issue. Record its number in `Follow-up` before reconciling. If a link is missing from the search results, a closed issue lacks delivery evidence or matches conflict, investigate before writing.
+2. Run the offline planner below. Recheck GitHub immediately before creation. When authorized, create only if still absent, or update the matching issue in place. Include the returned marker, the originating issue, story, observable result, guide and release prerequisites, failure case and built-site verification plan. Preserve unrelated work. Read back the issue and cross-link it from both the feature issue and PR. On interruption, search again before retrying.
+3. For example delivery, put only `Origin: #N` under `## Website impact` on the website issue and PR. Use the originating feature number. Update that feature's record and rerun its reconciliation. Never request another example for a delivery.
+4. Check the [site pin](../website/engine.json) and its passing acceptance report. Compare `git rev-parse <pin>:src` with `git rev-parse <reviewed-head>:src` and exercise the story on the pin. Record each missing prerequisite and keep the website issue blocked. Plan an explicit pin update on that issue or link separate prerequisite work immediately, even when no suitable release exists yet. For [the parcel return](https://github.com/Rfaering/Asrai/issues/93), check shop to depot at 850 ms and the reverse lane at 2350 ms. The earlier FC020 site pin rejects the routed handoff. Wait for a compatible pin and the Animation guide. Apply the usual independent review before marking work ready.
+5. Follow the [website checks](../website/README.md#verify) on the built site, including the failure case. Record the preview link, revision and engine. After merge keep deployment pending on the originating issue, including for closed deliveries. Use the passing build for the actual release revision if it differs from the preview. Only after a normal [authorized deployment](../website/README.md#deploy), match its successful run to that build, open the live guide, try the story and check the served `engine.json`. Record the URL, deployed revision and pin. Leave failures or missing evidence pending. This workflow grants no merge or publication permissions.
+
+### Check the observations offline
+
+Run `node factory/website-closeout.mjs artifacts/website.json` with observations from the steps above. It suggests an action and release state. It cannot inspect GitHub or publish anything. A minimal input after an empty search looks like this.
+
+```json
+{
+  "issue": 86,
+  "body": "## Website impact\nDecision: Extend a guide\nGuide: Animation\nTry: Return the parcel to the shop.",
+  "issues": []
+}
+```
+
+Use the actual issue body and candidate issues with `number` and `body`. For delivery use `kind: "website"`. Supply the following under `site` as evidence becomes available. Use full Git IDs and HTTPS links. See [controlled examples](../factory/tests/website-impact.test.mjs).
+
+| Observation | Evidence |
+| --- | --- |
+| Release | `pin` from the site, its `sourceTree`, and `review` with `report`, reviewed `sourceTree` and `passed`. Set `supportsExample` and `guideReady` only after verifying them. |
+| Preview | `build` with site `revision`, `engine` commit, `passed` and `evidence` URL. Set `merged` only after website merge. |
+| Publication | `deployment` with `revision`, `engine` and `status` from the run. Supply `live` with verified `revision`, `engine`, guide `url` and `passed`. |
+
 ## Keep issues and the wiki current
 
-The orchestrator does this once on entry to specification or implementation, including empty queues, and after observing a merge. A merge between runs waits for the next such entry. Respect read-only requests.
+The orchestrator does this once on entry to specification or implementation, including empty queues, and after observing a merge. A merge between runs waits for the next such entry. Respect read-only requests. Reconcile [pending website examples](#reconcile-one-example) separately from the wiki check.
 
 1. Fetch main. Reconcile issue stages with merged PRs, the [issue map](../factory/github-issues.json) and accepted IDs. Preserve unrelated labels and human decisions. Set accepted engine issues to `stage:accepted`. Remove active stages from other completed issues. Check newly unblocked dependents, including named work. Set `stage:ready` only when specified and all prerequisites are satisfied. Leave deferred and discovery work alone. Use `stage:implementing` during work and `stage:review` for the PR. Resume existing PRs before changing stages.
 2. Fetch `origin/master` in a separate clone of `https://github.com/Rfaering/Asrai.wiki.git`. Run `node factory/architecture.mjs <wiki-checkout>` from Asrai. If current, skip publication. Otherwise check the entire merged range, impact notes and passing evidence. Update affected [architecture pages](https://github.com/Rfaering/Asrai/wiki/Architecture), resolved findings and [workflow](https://github.com/Rfaering/Asrai/wiki/Factory-Workflow) with pinned source links. Separate approved specifications from shipped behavior. Preserve dated scores until a [full audit](https://github.com/Rfaering/Asrai/wiki/Refresh-the-Architecture-and-Workflow).

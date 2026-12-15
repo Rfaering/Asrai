@@ -16,7 +16,9 @@ function body(kind = 'implementation', cap = 'FC001') {
   const prose = [...sections, ...(kind === 'implementation' ? featureSections : [])].map((section) =>
     '## ' + section + '\n\nConcrete behavior and evidence for the owner.\n' + (section === 'Worked example' ? example + '\n' : ''),
   ).join('\n');
-  return ['Change type: ' + kind, 'Capability: ' + cap, 'Issue: #2', 'Closes #2', '', prose, image].join('\n');
+  const impact = kind === 'implementation'
+    ? '## Website impact\n\nDecision: Internal only\nReason: This validation case has no visible diagram change.\n' : '';
+  return ['Change type: ' + kind, 'Capability: ' + cap, 'Issue: #2', 'Closes #2', '', impact, prose, image].join('\n');
 }
 
 test('feature review requires the selected capability, acceptance entry, and review sections', () => {
@@ -24,6 +26,8 @@ test('feature review requires the selected capability, acceptance entry, and rev
   assert.deepEqual(validateReview(body(), files, policy, backlog, issues).failures, []);
   for (const content of [
     body().replace('## Architecture impact', '## Files'),
+    body().replace('## Website impact', '## Notes'),
+    body().replace('Decision: Internal only', 'Decision: Extend a guide'),
     body().replace('## How to verify', '## Notes'),
     body().replace('Closes #2', 'Refs #2'),
     body().replace('## Review', '## Notes'),
@@ -35,6 +39,7 @@ test('feature review requires the selected capability, acceptance entry, and rev
   ]) assert.ok(validateReview(content, files, policy, backlog, issues).failures.length);
   assert.ok(validateReview(body(), ['src/index.mjs'], policy, backlog, issues).failures.length);
   assert.throws(() => classifyChanges(['src/index.mjs', 'specs/policy.json'], policy.protectedPaths), /separate PRs/);
+  assert.throws(() => classifyChanges(['src/index.mjs', 'website/engine.json'], policy.protectedPaths), /separate PRs/);
   const skill = '.agents/skills/asrai-spec/SKILL.md';
   assert.equal(classifyChanges([skill], policy.protectedPaths), 'factory');
   assert.throws(() => classifyChanges(['src/index.mjs', skill], policy.protectedPaths), /separate PRs/);
@@ -86,6 +91,7 @@ test('issue exports preserve criteria, dependencies, provenance and deferred sco
   assert.ok(draft.labels.includes('stage:ready'));
   assert.match(draft.body, /header-tb:validate/);
   assert.match(draft.body, /test explorer/);
+  assert.match(draft.body, /## Website impact[\s\S]*Extend a guide[\s\S]*Internal only/);
   assert.match(draft.body, /Closes #N/);
   assert.match(dependentDraft.body, /FC001: #2/);
   assert.ok(dependentDraft.labels.includes('stage:blocked'));
