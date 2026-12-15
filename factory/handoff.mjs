@@ -82,7 +82,9 @@ export function inspect(pr, base, files, policy) {
       throw new Error('Resolve the owner hold.');
     }
   }
-  if (mergeable !== 'MERGEABLE' || mergeStateStatus !== (isDraft ? 'DRAFT' : 'CLEAN') ||
+  // GitHub can report CLEAN for a draft once required checks pass.
+  const clean = mergeStateStatus === 'CLEAN' || (isDraft && mergeStateStatus === 'DRAFT');
+  if (mergeable !== 'MERGEABLE' || !clean ||
       ![null, 'APPROVED'].includes(pr.reviewDecision) ||
       complete(pr.reviewThreads).some(thread => !thread.isResolved || !complete(thread.comments).length) ||
       complete(pr.reviews).some(review => review.state === 'PENDING') ||

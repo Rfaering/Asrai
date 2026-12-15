@@ -102,6 +102,16 @@ test('controlled GitHub calls ready once, wait for the rerun, then squash once w
   assert.equal(writes.length, 2);
 });
 
+test('a clean draft still requires readiness and a separate passing run', () => {
+  const pr = pull(true);
+  pr.mergeStateStatus = 'CLEAN';
+  assert.equal(read(pr).action, 'ready');
+  pr.isDraft = false;
+  assert.throws(() => read(pr), /fresh/);
+  pr.mergeStateStatus = 'DRAFT';
+  assert.throws(() => read(pr), /protection/);
+});
+
 test('Medium and High get ready once and stay open', () => {
   for (const rating of ['Medium', 'High']) {
     const pr = pull(true);
