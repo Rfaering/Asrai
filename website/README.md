@@ -13,6 +13,16 @@ Edit the storyboard to pause the animation. **Replay edit** starts the current d
 
 The browser keeps a separate draft for each example, including invalid source. **Reset example** restores only the selected storyboard. Reloading discards both drafts. Edits stay in the page and never go to a server. [Editor issue](https://github.com/Rfaering/Asrai/issues/63)
 
+## Flowchart guides
+
+Open **Guides** or append `#guides` to the homepage URL. The four shareable links are `#guides/decisions`, `#guides/animation`, `#guides/grouping` and `#guides/styling`. Animation has one complete delivery example. The other guides each have three numbered examples. Guides require JavaScript.
+
+Edit a source block to update its diagram. For example, change “Add frosting and candles” to “Add strawberries” at the end of Decisions. Remove the closing parenthesis to see a diagnostic, then restore it. **Reset** affects only that step. **Copy** copies the current draft or selects it for manual copying when clipboard access fails. Navigating among guides and the homepage retains drafts in memory until reload.
+
+[Guide content](site/guides.mjs) supplies the stories, examples, exercises and playback windows. The guide uses the same pinned browser engine as the homepage, calling `render` for static drafts and `renderFrame` for animation. The [presentation code](site/guide-diagram.mjs) fits static labels, enlarges horizontal decision diamonds and gives top-row return arrows space above the diagram. These guide adjustments use the returned SVG and scene. They leave the source and engine unchanged. Wider diagrams scroll horizontally.
+
+The parcel animation starts paused and runs for 5500 ms. Editing, navigating or hiding the tab pauses playback. Try moving the second departure from 2700ms to 3500ms, then seek to 3200ms to see the longer wait.
+
 ## Build and preview
 
 Use Node.js 24.13.1 and a Git checkout with the full engine commit from [engine.json](engine.json). Run these commands from the repository root.
@@ -27,7 +37,7 @@ Open [the local homepage](http://127.0.0.1:4173/). Rebuild after changing source
 
 ## Engine interface
 
-[engine.json](engine.json) pins both examples to the merged FC020 revision. The merge and reviewed head share the same `src/` Git tree, `46ff66373cd68185b13134629aecb55bb494ba97`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/76) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/48833926815/job/150155760630)
+[engine.json](engine.json) pins the homepage and guides to the merged FC020 revision. The merge and reviewed head share the same `src/` Git tree, `46ff66373cd68185b13134629aecb55bb494ba97`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/76) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/48833926815/job/150155760630)
 
 The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. Playback and seeking send `renderFrame` with the current draft and an integer `timestampMs`. The engine owns parsing, layout, easing, checks and marker geometry. The website owns drafts, diagnostics, the clock and controls. It renders diagnostics as text, clears rejected previews and displays only a successful engine SVG. It maps the sampled fill to the dark palette and fits labels between the marker ports. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
 
@@ -41,6 +51,8 @@ npm test --prefix website
 The tests serve the production build at a repository-style path and compare the requested engine modules with the Git pin. Chromium checks intermediate paint, both transfers, partial checks, pause and seek parity, replay, stale results and failure recovery. It also checks the static fallback, short viewports and reduced motion on the mobile browser clock. Set `WEBSITE_SCREENSHOTS=artifacts/website` to capture desktop, mobile and intermediate frames. Paths are relative to `website/`. The Actions run uploads these as `homepage-browser-evidence`.
 
 Editor coverage includes the 1799/1800 ms boundary, marker clearance, error recovery, stale responses, independent drafts and inert markup. Captures include the edited label and completion, the timing boundary and the unknown-node diagnostic.
+
+The [guide checks](test/guides.test.mjs) visit all ten examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
 
 ## Deploy
 

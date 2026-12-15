@@ -1,5 +1,6 @@
 import { execute } from './engine/index.mjs';
 import { examples } from './storyboard.mjs';
+import { parseDiagram, sampleTime } from './preview-tools.mjs';
 import { source, saveDraft, loadDraft, clearError, showError } from './editor.mjs';
 
 const diagram = document.querySelector('#diagram');
@@ -14,7 +15,6 @@ const progress = document.querySelector('#progress');
 const elapsed = document.querySelector('#elapsed');
 const duration = document.querySelector('#duration');
 const status = document.querySelector('#status');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 let example = examples.handoffs;
 let position = 0;
@@ -135,8 +135,7 @@ async function showFrame(ms, run) {
       throw new Error('Frame unavailable');
     }
     // Parse only the pinned renderer's XML. User source and messages stay plain text.
-    const svg = new DOMParser().parseFromString(response.svg, 'image/svg+xml').documentElement;
-    if (!(svg instanceof SVGSVGElement)) throw new Error('Invalid frame');
+    const svg = parseDiagram(response.svg);
     diagram.replaceChildren(svg);
     emptyPreview.hidden = true;
     edited = false;
@@ -169,15 +168,21 @@ play.addEventListener('click', async () => {
 
   async function tick(now) {
     if (run !== generation) return;
-    const elapsedMs = Math.max(0, Math.floor(now - start));
-    const step = reducedMotion.matches ? 1000 : 1;
-    const next = elapsedMs >= example.durationMs - from
-      ? example.durationMs
-      : from + Math.floor(elapsedMs / step) * step;
+    const next = sampleTime(from, now - start, example.durationMs);
     if (next !== position) await showFrame(next, run);
     if (run === generation && playing) frameId = requestAnimationFrame(tick);
   }
   if (run === generation && playing) frameId = requestAnimationFrame(tick);
+});
+
+function leavePlayback() {
+  stop();
+  updateControls(position);
+}
+window.addEventListener('hashchange', leavePlayback);
+window.addEventListener('pagehide', leavePlayback);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) leavePlayback();
 });
 
 progress.addEventListener('input', () => {

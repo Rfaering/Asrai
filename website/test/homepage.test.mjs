@@ -1,39 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { after, before, test } from 'node:test';
-import { chromium } from 'playwright';
-import { preview } from '../preview.mjs';
+import { test } from 'node:test';
+import { browser, url, capture, controlClock, interceptFrame } from '../browser-tools.mjs';
 import { examples } from '../site/storyboard.mjs';
-
-let server, url, browser;
-
-before(async () => {
-  // Exercise the same relative URLs that a repository GitHub Pages site uses.
-  ({ server, url } = await preview({ basePath: '/Asrai/' }));
-  browser = await chromium.launch();
-});
-
-after(async () => {
-  try {
-    await browser?.close();
-  } finally {
-    if (server) {
-      server.close();
-      await once(server, 'close');
-    }
-  }
-});
-
-async function capture(page, name) {
-  const directory = process.env.WEBSITE_SCREENSHOTS;
-  if (directory) {
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: join(directory, `${name}.png`), fullPage: true });
-  }
-}
 
 async function assertStatic(page) {
   assert.equal(await page.getByRole('heading', { level: 1 }).textContent().then(text => text.trim()), 'See how a process unfolds');
@@ -72,27 +42,6 @@ test('Play is in view on arrival at short laptop and phone sizes', async t => {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
 });
-
-async function controlClock(page) {
-  await page.addInitScript(() => {
-    let time = 0;
-    let id = 0;
-    const callbacks = new Map();
-    performance.now = () => time;
-    window.requestAnimationFrame = next => {
-      callbacks.set(++id, next);
-      return id;
-    };
-    window.cancelAnimationFrame = handle => callbacks.delete(handle);
-    window.advancePlaybackTo = timestamp => {
-      time = timestamp;
-      const current = [...callbacks.values()];
-      callbacks.clear();
-      for (const frame of current) frame(time);
-    };
-  });
-  return ms => page.evaluate(time => window.advancePlaybackTo(time), ms);
-}
 
 test('one verified engine serves both examples and preserves Simple steps playback and replay', async t => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -311,15 +260,6 @@ test('Two handoffs preserves intermediate paint, transfers and drawn checks acro
   assert.equal(await status.textContent(), 'Paused');
   assert.equal(await progress.inputValue(), '100');
 });
-
-// Hold or reject a real browser request without changing the shipped engine.
-async function interceptFrame(page, body) {
-  await page.route('**/engine/index.mjs', async route => {
-    const response = await route.fetch();
-    const source = (await response.text()).replace('export async function execute(', 'async function original(');
-    await route.fulfill({ response, body: source + '\nexport async function execute(request) { ' + body + '\nreturn original(request); }' });
-  });
-}
 
 test('switching examples invalidates an in-flight frame and restores the correct timeline', async t => {
   const page = await browser.newPage();

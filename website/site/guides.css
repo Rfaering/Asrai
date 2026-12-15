@@ -1,0 +1,178 @@
+#reader { padding-block: clamp(1.5rem, 4vw, 3.5rem); }
+#reader .intro { padding-top: 0; }
+#reader h1:focus, #home h1:focus { outline: none; }
+#reader h1, #reader h2 { text-wrap: balance; }
+.repository [aria-current] { text-decoration-thickness: 2px; }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding-bottom: 2rem;
+}
+.tiles a {
+  display: block;
+  background: var(--stage);
+  color: var(--stage-text);
+  border-radius: 1rem;
+  text-decoration: none;
+  padding-bottom: 1.75rem;
+}
+.tiles img {
+  display: block;
+  width: 100%;
+  border-radius: 1rem 1rem 0 0;
+  background: var(--canvas) radial-gradient(circle, #405248 1px, transparent 1px) center / 18px 18px;
+  border-bottom: 1px solid var(--stage-rule);
+}
+.tiles h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.35rem 1.35rem .65rem;
+  font: 700 1.65rem/1.1 var(--display);
+  letter-spacing: -.025em;
+}
+.tiles h2::after, .story-nav a:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  background: currentColor;
+  clip-path: polygon(0 44%, 78% 44%, 45% 11%, 54% 2%, 100% 50%, 54% 98%, 45% 89%, 78% 56%, 0 56%);
+}
+.tiles p { color: var(--stage-quiet); margin-inline: 1.35rem; line-height: 1.55; }
+.tiles a:is(:hover, :focus-visible) h2 { color: var(--signal); }
+.story-title { color: var(--quiet); font-size: .95rem; }
+.story-title a { font-weight: 650; }
+.story-title h1 {
+  margin-block: 1rem .75rem;
+  color: var(--ink);
+  font: 760 clamp(2.2rem, 5vw, 4.25rem)/1.02 var(--display);
+  letter-spacing: -.038em;
+}
+.story-title p { font-size: clamp(1.05rem, 1.6vw, 1.25rem); max-width: 62ch; line-height: 1.45; }
+.lesson { margin-top: clamp(2rem, 4.5vw, 4rem); }
+.lesson h2 { font: 700 clamp(1.35rem, 2.4vw, 1.85rem)/1.22 var(--display); letter-spacing: -.02em; }
+.lesson h2 span {
+  display: inline-grid;
+  place-items: center;
+  background: var(--signal);
+  border: 1px solid #aac954;
+  border-radius: 50%;
+  width: 1.65em;
+  height: 1.65em;
+  margin-right: .25em;
+  font-size: .78em;
+  vertical-align: .08em;
+}
+.explanation { max-width: 75ch; line-height: 1.65; margin: .75rem 0 1.2rem; }
+.lesson code {
+  display: inline-block;
+  max-width: 100%;
+  font: .91em ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.explanation code { padding: .08em .25em; background: #dfe7d6; border-radius: .2em; }
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(22rem, 100% - var(--diagram-width, 0px), 44%);
+  border-radius: 1rem;
+  background: var(--stage);
+  color: var(--stage-text);
+  overflow: clip;
+}
+.workbench :focus-visible { outline-color: var(--signal); outline-offset: 3px; }
+.preview { display: flex; flex-direction: column; min-width: 0; }
+.drawing {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 13rem;
+  overflow-x: auto;
+  padding-block: 1rem;
+  background: #fbfcf6 radial-gradient(circle, #dae1d6 1px, transparent 1px) center / 18px 18px;
+  color: var(--quiet);
+  justify-content: safe center;
+  scrollbar-color: var(--quiet) var(--paper);
+  border: 1px solid var(--paper-rule);
+  border-radius: 1rem 0 0 1rem;
+}
+.drawing:focus-visible { outline-color: var(--quiet); outline-offset: -5px; }
+.drawing svg { width: 100%; flex: none; display: block; font-family: var(--display); font-weight: 600; }
+.drawing svg > rect { fill: none; }
+.drawing text[data-edge-source], .drawing [data-subgraph-id] text {
+  paint-order: stroke;
+  stroke: #fbfcf6;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.preview:has(.transport, .scroll-hint:not([hidden])) .drawing { border-bottom-left-radius: 0; }
+.scroll-hint { font-size: .875rem; padding: .65rem 1rem; text-align: center; color: var(--stage-quiet); }
+.preview .transport { display: flex; gap: .9rem; }
+.preview .play { min-width: 6.5rem; }
+.draft { min-width: 0; padding: 1rem 1.4rem 1.5rem; }
+.draft label { font: 650 1.1rem/1.3 var(--display); margin-right: auto; }
+.draft button {
+  color: var(--signal);
+  background: transparent;
+  cursor: pointer;
+  border: 0;
+  padding: .7rem .35rem;
+  font: 650 .95rem/1.25 var(--display);
+}
+.draft button:hover { text-decoration: underline; }
+.draft textarea {
+  display: block;
+  width: 100%;
+  min-height: 6.5rem;
+  margin-block: .4rem 1rem;
+  border-radius: .6rem;
+  background: #0c1b15;
+  color: var(--stage-text);
+  caret-color: var(--signal);
+  border: 1px solid var(--stage-rule);
+  overflow: hidden;
+  resize: none;
+  padding: .85rem;
+  font: .875rem/1.55 ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.draft textarea[aria-invalid] { border-color: #ffbc9b; }
+.draft p { color: var(--stage-quiet); font-size: .94rem; line-height: 1.55; overflow-wrap: anywhere; }
+.draft .diagnostic { color: #ffbc9b; }
+.draft .feedback { color: var(--signal); }
+.draft p:not(:last-child, :empty) { margin-bottom: .6rem; }
+.exercise strong { color: var(--stage-text); margin-right: .25rem; }
+.presentation { color: var(--quiet); font-size: .85rem; margin-top: .6rem; }
+.story-nav {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--paper-rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  font: 700 1.1rem var(--display);
+}
+.story-nav a:last-child { display: inline-flex; gap: .65rem; align-items: center; }
+
+@media (max-width: 68rem) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles img { height: 11rem; object-fit: contain; }
+  .preview .transport { flex-wrap: wrap; gap: .5rem; padding: .8rem 1rem; }
+  .preview .time { flex-basis: 100%; text-align: right; }
+}
+@media (max-width: 55rem) {
+  .workbench { grid-template-columns: minmax(0, 1fr); }
+  .drawing { border-radius: 1rem 1rem 0 0; min-height: 9rem; }
+  .preview .transport { border-bottom: 1px solid var(--stage-rule); }
+  .draft { padding: .65rem 1rem 1.25rem; }
+  .draft textarea { font-size: 1rem; }
+}
+@media (max-width: 36rem) {
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tiles img { height: 9rem; }
+  .story-title h1 { margin-top: .7rem; }
+  .explanation { margin-block: .6rem .9rem; }
+}
