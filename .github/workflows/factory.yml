@@ -1,5 +1,5 @@
 name: Asrai factory
-run-name: ${{ github.event_name == 'pull_request' && format('PR #{0} · {1} · {2}', github.event.number, github.event.pull_request.base.sha, github.event.pull_request.draft && 'draft' || 'ready') || github.event.head_commit.message }}
+run-name: "${{ github.event_name == 'pull_request' && format('PR #{0} · {1} · {2}', github.event.number, github.event.pull_request.base.sha, github.event.pull_request.draft && 'draft' || 'ready') || github.event.head_commit.message }}"
 on:
   push:
     branches: [main]
