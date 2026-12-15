@@ -167,18 +167,23 @@ export function sampleNodeStates(timelines, timestampMs) {
   return states;
 }
 
+function isHandoffPort({ shape, x, y, width, height }, port, outside, handoff) {
+  if (shape !== 'rounded' || width < 26 || height < 16 || port.y !== outside.y) return false;
+  if (port.x !== (outside.x > port.x ? x + width : x)) return false;
+  return handoff === 'routed' ? port.y >= y && port.y <= y + height : port.y === y + height / 2;
+}
+
 function isHandoffRoute(direction, label, { source, target, points }, nodes, handoff) {
-  if (direction !== 'LR' || label || source === target || points.length !== 2) return false;
-  const from = nodes.get(source);
-  const to = nodes.get(target);
-  const [start, end] = points;
-  if (start.x === end.x || start.y !== end.y) return false;
-  const forward = start.x < end.x;
-  if (start.x !== (forward ? from.x + from.width : from.x) ||
-      end.x !== (forward ? to.x : to.x + to.width)) return false;
-  return [from, to].every(({ shape, width, height, y }) =>
-    shape === 'rounded' && width >= 26 && height >= 16 &&
-    (handoff === 'routed' ? start.y >= y && start.y <= y + height : forward && start.y === y + height / 2));
+  if (direction !== 'LR' || label || source === target || points.length < 2) return false;
+  if (handoff === 'centered' && (points.length !== 2 || points[0].x >= points[1].x)) return false;
+  for (let index = 1; index < points.length; index++) {
+    const start = points[index - 1];
+    const end = points[index];
+    // Exactly one coordinate must change on every segment.
+    if ((start.x === end.x) === (start.y === end.y)) return false;
+  }
+  return isHandoffPort(nodes.get(source), points[0], points[1], handoff) &&
+    isHandoffPort(nodes.get(target), points.at(-1), points.at(-2), handoff);
 }
 
 export function validateMovementRoutes(movements, model, scene) {
@@ -190,7 +195,7 @@ export function validateMovementRoutes(movements, model, scene) {
     const edge = scene.edges[edgeIndex];
     if (handoff && !isHandoffRoute(model.direction, model.edges[edgeIndex].label, edge, nodes, handoff)) {
       const message = handoff === 'routed'
-        ? 'A routed handoff requires an unlabelled horizontal edge between facing sides of two rounded nodes in an LR graph.'
+        ? 'A routed handoff requires an unlabelled axis-aligned path with horizontal exit and entry at two rounded nodes in an LR graph.'
         : 'A handoff requires an unlabelled forward horizontal edge at the center ports of two rounded nodes in an LR graph.';
       return reject(line, column, message, 'ASRAI_UNSUPPORTED');
     }
@@ -203,27 +208,50 @@ export function validateMovementRoutes(movements, model, scene) {
 function sampleHandoff(length, elapsedMs, durationMs) {
   const quarterTime = 4n * BigInt(elapsedMs);
   const duration = BigInt(durationMs);
-  const inset = 9n;
+  const inset = 9;
   const fullRadius = 3.75;
   // Compare the radius to 0.05 exactly (3.75 / 0.05 = 75) before converting to SVG units.
   if (quarterTime < duration) {
     const { numerator, denominator } = smoothstep(quarterTime, duration);
     if (75n * numerator < denominator) return;
     const eased = Number(numerator) / Number(denominator);
-    return { offset: -Number(inset) * (1 - eased), radius: fullRadius * eased };
+    return { offset: -inset * (1 - eased), radius: fullRadius * eased };
   }
 
   const { numerator, denominator } = smoothstep(quarterTime - duration, 3n * duration);
-  // The straight route's ports are on whole SVG units in the layout.
-  const routeLength = BigInt(length);
-  const distance = (routeLength + inset) * numerator;
-  const offset = Number(distance) / Number(denominator);
+  // Preserve fractional distances from offset bends in the exact radius comparison.
+  // A length of at least one SVG unit has at most 52 binary fractional bits.
+  const unit = 1n << 52n;
+  const routeLength = BigInt(length * Number(unit));
+  const insetLength = BigInt(inset) * unit;
+  const distance = (routeLength + insetLength) * numerator;
+  const offset = Number(distance) / Number(denominator * unit);
   const docking = distance - routeLength * denominator;
   if (docking <= 0n) return { offset, radius: fullRadius };
-  const insetSquared = (inset * denominator) ** 2n;
+  const insetSquared = (insetLength * denominator) ** 2n;
   const radiusFraction = insetSquared - docking ** 2n;
   if (75n * radiusFraction < insetSquared) return;
   return { offset, radius: fullRadius * (Number(radiusFraction) / Number(insetSquared)) };
+}
+
+function segmentLength(start, end) {
+  return Math.abs(end.x - start.x) + Math.abs(end.y - start.y);
+}
+
+function pointAtOffset(points, offset) {
+  for (let index = 1; index < points.length; index++) {
+    const start = points[index - 1];
+    const end = points[index];
+    const length = segmentLength(start, end);
+    // Negative offsets and travel past the final port extend the endpoint segments.
+    if (offset <= length || index === points.length - 1) {
+      return {
+        x: start.x + Math.sign(end.x - start.x) * offset,
+        y: start.y + Math.sign(end.y - start.y) * offset,
+      };
+    }
+    offset -= length;
+  }
 }
 
 export function sampleEdgeMarker(movements, scene, timestampMs) {
@@ -231,14 +259,16 @@ export function sampleEdgeMarker(movements, scene, timestampMs) {
   if (!active) return;
   const { edgeIndex, timeMs, durationMs, handoff } = active;
   const { source, target, points } = scene.edges[edgeIndex];
-  const [start, end] = points;
-  const dx = end.x - start.x;
   const elapsedMs = timestampMs - timeMs;
   if (handoff) {
-    const sample = sampleHandoff(Math.abs(dx), elapsedMs, durationMs);
+    let length = 0;
+    for (let index = 1; index < points.length; index++) length += segmentLength(points[index - 1], points[index]);
+    const sample = sampleHandoff(length, elapsedMs, durationMs);
     if (!sample) return;
-    return { source, target, x: start.x + Math.sign(dx) * sample.offset, y: start.y, radius: sample.radius };
+    return { source, target, ...pointAtOffset(points, sample.offset), radius: sample.radius };
   }
+  const [start, end] = points;
+  const dx = end.x - start.x;
   const progress = elapsedMs / durationMs;
   return { source, target, x: start.x + dx * progress, y: start.y + (end.y - start.y) * progress, radius: 5 };
 }
