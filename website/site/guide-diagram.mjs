@@ -31,6 +31,7 @@ function wrap(text, width, middleWidth = width) {
 export function present(svg, scene, animated) {
   const labels = [];
   let top = 0;
+  let bottom = scene.height;
   let loop = false;
   const grouped = svg.querySelector('[data-subgraph-id]');
   const nodes = new Map(scene.nodes.map(node => [node.id, node]));
@@ -53,6 +54,7 @@ export function present(svg, scene, animated) {
       if (verticalPort) continue;
       diamond.setAttribute('points', `${x},${y - 46} ${box.x + box.width},${y} ${x},${y + 46} ${box.x},${y}`);
       top = Math.min(top, y - 54);
+      bottom = Math.max(bottom, y + 54);
       ports.set(box.id, y - 46);
       wrap(text, 52, 74);
     } else if (!diamond) {
@@ -84,7 +86,7 @@ export function present(svg, scene, animated) {
   }
 
   svg.setAttribute('aria-label', `Flowchart with ${labels.join(', ')}.`);
-  svg.setAttribute('viewBox', `0 ${top} ${scene.width} ${scene.height - top}`);
+  svg.setAttribute('viewBox', `0 ${top} ${scene.width} ${bottom - top}`);
   svg.removeAttribute('height');
   svg.style.minWidth = `${scene.width * (animated ? 0.85 : 0.93)}px`;
   svg.style.maxWidth = `${scene.width * 1.45}px`;

@@ -88,6 +88,12 @@ test('both cake branches stay visible, and the edited loop uses a separate lane'
   await capture(page, 'guide-edited');
   await last.locator('textarea').fill(edit.replace('bake --> test', 'bake --> timer'));
   assert.equal(await last.locator('path[data-edge-source="bake"]').getAttribute('data-edge-target'), 'timer');
+  await last.locator('textarea').fill('flowchart LR\n  wet{Wet batter?} -->|Yes| bake[Bake longer]');
+  assert.ok(await last.locator('polygon').evaluate(diamond => {
+    const box = diamond.getBBox();
+    const view = diamond.ownerSVGElement.viewBox.baseVal;
+    return box.y > view.y && box.y + box.height < view.y + view.height;
+  }));
 });
 
 test('drafts, rejected edits, copy and reset stay local across navigation', async t => {
@@ -163,6 +169,7 @@ test('nested café stations and independent lemonade palettes follow the source'
   assert.equal(await last.locator('marker path').getAttribute('fill'), '#397449');
   assert.equal(await last.locator('path[data-edge-source]').first().getAttribute('marker-end'), 'url(#styling-3-arrow)');
   assert.equal(await lesson(page, 1).locator('[data-node-shape]').first().getAttribute('fill'), '#fff095');
+  await capture(page, 'guide-lemonade');
 });
 
 async function seek(section, ms) {
@@ -192,6 +199,11 @@ test('parcel timestamps, exclusive playback, editing, seek, completion and repla
   assert.equal(await marker.getAttribute('cx'), '112');
   await advance(1750);
   assert.equal(await marker.getAttribute('cx'), '136');
+  await send.getByRole('slider').press('End');
+  assert.equal(await send.locator('input').inputValue(), '2800');
+  assert.equal(await send.locator('.play-label').textContent(), 'Replay');
+  await seek(send, 1250);
+  await enter(send.locator('.play'));
   await enter(send.locator('.play'));
   await advance(2200);
   assert.equal(await send.locator('input').inputValue(), '1250');
@@ -272,7 +284,11 @@ test('phone layouts keep the source expanded and flag scrollable diagrams', asyn
           diagram.getBoundingClientRect().bottom <= input.getBoundingClientRect().top &&
           (diagram.scrollWidth > diagram.clientWidth ? !hint.hidden && diagram.tabIndex === 0 : hint.hidden);
       })), `${slug} at ${width}px`);
-      if (width === 390 && slug === 'decisions') await capture(page, 'guide-cake-mobile');
+      if (slug === 'decisions') {
+        const arrow = page.locator('.explanation').getByText('bake --> test', { exact: true });
+        assert.ok(await arrow.evaluate(el => el.offsetHeight < 30));
+        if (width === 390) await capture(page, 'guide-cake-mobile');
+      }
     }
   }
 });

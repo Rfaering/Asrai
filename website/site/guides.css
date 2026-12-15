@@ -67,7 +67,12 @@
   vertical-align: .08em;
 }
 .explanation { max-width: 75ch; line-height: 1.65; margin: .75rem 0 1.2rem; }
-.lesson code { font: .91em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.lesson code {
+  display: inline-block;
+  max-width: 100%;
+  font: .91em ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
 .explanation code { padding: .08em .25em; background: #dfe7d6; border-radius: .2em; }
 .workbench {
   display: grid;

@@ -108,8 +108,9 @@ export function mountExample(section, step, draft, pauseAll) {
     slider.max = durationMs;
     slider.setAttribute('aria-label', `Playback position for ${step.title}`);
     slider.addEventListener('input', () => {
+      const requested = slider.valueAsNumber;
       pauseAll();
-      void render(slider.valueAsNumber);
+      void render(requested);
     });
     play.addEventListener('click', () => {
       if (playing) return pause();
@@ -154,7 +155,7 @@ export function mountExample(section, step, draft, pauseAll) {
       if (!section.isConnected || text !== source.value) return;
       source.focus();
       source.select();
-      feedback.textContent = 'Clipboard unavailable. Use Copy on the selected source.';
+      feedback.textContent = 'Clipboard unavailable. Select the source and use your device’s Copy command.';
     }
   });
 
