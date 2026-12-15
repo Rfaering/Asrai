@@ -18,7 +18,8 @@ function body(kind = 'implementation', cap = 'FC001') {
   ).join('\n');
   const impact = kind === 'implementation'
     ? '## Website impact\n\nDecision: Internal only\nReason: This validation case has no visible diagram change.\n' : '';
-  return ['Change type: ' + kind, 'Capability: ' + cap, 'Issue: #2', 'Closes #2', '', impact, prose, image].join('\n');
+  const risk = '## Risk\nRating: High\nReason: Shared contract\nBehavior: Review process\nFailure: Blocks trusted checks\nVerification: Independent review\n';
+  return ['Change type: ' + kind, 'Capability: ' + cap, 'Issue: #2', 'Closes #2', '', risk, impact, prose, image].join('\n');
 }
 
 test('feature review requires the selected capability, acceptance entry, and review sections', () => {
@@ -26,6 +27,8 @@ test('feature review requires the selected capability, acceptance entry, and rev
   assert.deepEqual(validateReview(body(), files, policy, backlog, issues).failures, []);
   for (const content of [
     body().replace('## Architecture impact', '## Files'),
+    body().replace('## Risk', '## Notes'),
+    body().replace('Rating: High', 'Rating: Minor'),
     body().replace('## Website impact', '## Notes'),
     body().replace('Decision: Internal only', 'Decision: Extend a guide'),
     body().replace('## How to verify', '## Notes'),
@@ -51,7 +54,8 @@ test('feature review requires the selected capability, acceptance entry, and rev
 test('short reviews cover support work without granting engine acceptance', () => {
   for (const [kind, path] of [['website', 'website/site/playback.mjs'], ['factory', 'docs/reviews/interactive/review.mjs'], ['documentation', 'README.md']]) {
     const review = body(kind, 'none');
-    assert.equal(review.match(/^## /gm).length, 3);
+    assert.equal(review.match(/^## /gm).length, 4);
+    assert.match(validateReview(review.replace('Rating: High', 'Rating: TBD'), [path], policy, backlog, issues).failures.join(), /Risk/);
     assert.deepEqual(validateReview(review, [path], policy, backlog, issues).failures, []);
     assert.ok(validateReview(review, ['src/index.mjs', acceptedPath], policy, backlog, issues).failures.length);
     assert.ok(validateReview(body(kind, 'FC001'), [path], policy, backlog, issues).failures.length);

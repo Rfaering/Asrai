@@ -20,7 +20,7 @@ export function httpsLink(value) {
   }
 }
 
-function visibleLines(body) {
+export function visibleLines(body) {
   const lines = [];
   let fence;
   for (const line of body.replace(/<!--[\s\S]*?(?:-->|$)/g, '').split(/\r?\n/)) {

@@ -6,6 +6,7 @@ import { json, options, root } from '../evaluation/lib/io.mjs';
 import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { isProtectedPath, nextCapability } from './backlog.mjs';
 import { websiteImpact } from './website-impact.mjs';
+import { riskRating } from './risk.mjs';
 
 export const sections=['Outcome','Architecture impact','Evidence'];
 export const featureSections=['Worked example','Related tests','Review','How to verify'];
@@ -34,6 +35,11 @@ export function validateReview(body,files,policy,backlog,issues) {
   if(meta.kind&&actualKind&&meta.kind!==actualKind)failures.push(`Changed paths require Change type: ${actualKind}.`);
   if(!Number.isInteger(meta.issue)||meta.issue<1)failures.push('Link the managing issue with Issue: #N.');
   if(!meta.capability)failures.push('Set Capability: FCxxx or none.');
+  try {
+    riskRating(body, files, policy);
+  } catch (error) {
+    failures.push(error.message);
+  }
   try {
     websiteImpact(body, { kind: actualKind, issue: meta.issue });
   } catch (error) {
@@ -70,7 +76,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const {issues}=await json('factory/github-issues.json');
   const review=validateReview(pr.body??'',files,await json('specs/policy.json'),await readBacklog(),issues);
   if(process.env.GITHUB_OUTPUT&&review.kind)await appendFile(process.env.GITHUB_OUTPUT,`kind=${review.kind}\ncapability=${review.capability??'none'}\n`);
-  const summary=`## PR review context\n\nChange type: **${review.kind??'invalid'}** · Issue: **#${review.issue||'?'}** · Capability: **${review.capability??'invalid'}**\n\n${review.kind==='implementation'?'The base-owned harness checks this feature before merge.':'Owner review covers this '+review.kind+' proposal.'}\n\n${review.failures.length?review.failures.map(f=>'- '+f).join('\n'):'The required review information is present.'}\n`;
+  const summary=`## PR review context\n\nChange type: **${review.kind??'invalid'}** · Issue: **#${review.issue||'?'}** · Capability: **${review.capability??'invalid'}**\n\n${review.kind==='implementation'?'The base-owned harness checks this feature before merge.':'Independent review confirms the risk rating before handoff.'}\n\n${review.failures.length?review.failures.map(f=>'- '+f).join('\n'):'The required review information is present.'}\n`;
   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,summary);
   console.log(summary);process.exitCode=review.failures.length?1:0;
 }
