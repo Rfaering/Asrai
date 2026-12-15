@@ -4,7 +4,8 @@ const blankLine = /^[ \t]*$/;
 const animatedHeader = /^([ \t]*)animated-(flowchart[ \t]+[A-Z]+[ \t]*)$/;
 const animationStart = /^[ \t]*animation[ \t]+\{[ \t]*$/;
 const animationEnd = /^[ \t]*\}[ \t]*$/;
-const eventLine = /^[ \t]*at[ \t]+([0-9]+)ms[ \t]+(activate|complete)[ \t]+([A-Za-z_][A-Za-z0-9_]*)(?:[ \t]+(over)(?:[ \t]+([^ \t\r\n][^\r\n]*))?)?[ \t]*$/d;
+const eventLine = /^[ \t]*at[ \t]+([0-9]+)ms[ \t]+(activate|complete|deactivate)[ \t]+([A-Za-z_][A-Za-z0-9_]*)(?:[ \t]+(over)(?:[ \t]+([^ \t\r\n][^\r\n]*))?)?[ \t]*$/d;
+const nodeState = { activate: 'active', complete: 'complete', deactivate: 'idle' };
 const durationToken = /^([0-9]+)ms[ \t]*$/;
 const moveLine = /^[ \t]*move[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+->[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+from[ \t]+([0-9]+)ms[ \t]+to[ \t]+([0-9]+)ms(?:[ \t]+with[ \t]+(?:(routed)[ \t]+)?(handoff))?[ \t]*$/d;
 
@@ -134,7 +135,7 @@ export function parseAnimationDocument(source) {
       }
     }
     if (!timelines.has(id)) timelines.set(id, []);
-    timelines.get(id).push({ timeMs, durationMs, state: action === 'activate' ? 'active' : 'complete', line: index + 1 });
+    timelines.get(id).push({ timeMs, durationMs, state: nodeState[action], line: index + 1 });
   }
   return reject(lines.length, lines.at(-1).length + 1, 'Expected } to close the animation block.');
 }
