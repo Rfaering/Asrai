@@ -39,6 +39,7 @@ test('diagnoses unresolved storyboard references at the authored token without r
   const graph = 'Intake --> Review; Intake --> Review; Review --> Publish';
   const cases = [
     ['  at 400ms activate Missing', 21, /Unknown node 'Missing'/],
+    ['  at 400ms deactivate Missing', 23, /Unknown node 'Missing'/],
     ['\tat 400ms complete Missing', 20, /Unknown node 'Missing'/],
     ['  move Publish -> Intake from 100ms to 400ms', 8, /No directed edge matches Publish -> Intake/],
     ['  move Intake -> Review from 100ms to 400ms', 8, /Multiple directed edges match Intake -> Review/],
@@ -141,6 +142,49 @@ animation {
   assert.deepEqual(await frame(source, 600), partial);
 });
 
+test('eases back to idle from the preceding activation without drawing a check', async () => {
+  const source = `animated-flowchart LR
+  A
+animation {
+  at 200ms deactivate A over 400ms
+  at 100ms activate A over 100ms
+  at 700ms activate A over 100ms
+  at 800ms deactivate A
+}`;
+  const idle = await execute({ protocolVersion: 1, operation: 'render', source: 'flowchart LR\nA' });
+  const quarter = await frame(source, 300);
+  assert.match(quarter.svg, /fill="#fbe99c" stroke="#83441f"/);
+  assert.doesNotMatch(quarter.svg, /data-completion-node-id/);
+  assert.deepEqual(quarter.scene, idle.scene);
+  assert.match((await frame(source, 200)).svg, /fill="#fde68a" stroke="#92400e"/);
+  for (const ms of [600, 700, 800]) assert.deepEqual(await frame(source, ms), idle);
+  assert.match((await frame(source, 750)).svg, /fill="#f6eec5" stroke="#624c46"/);
+  assert.deepEqual(await frame(source, 300), quarter);
+});
+
+test('clears instant and drawn checks when deactivation starts and respects instant cue order', async () => {
+  const source = `animated-flowchart LR
+  A --> B
+animation {
+  at 0ms complete A
+  at 0ms complete B over 100ms
+  at 100ms deactivate A over 100ms
+  at 100ms deactivate B
+  at 200ms deactivate B
+  at 200ms complete B
+  at 300ms complete B
+  at 300ms deactivate B
+}`;
+  const idle = await execute({ protocolVersion: 1, operation: 'render', source: 'flowchart LR\nA --> B' });
+  const before = await frame(source, 99);
+  assert.match(before.svg, /<text data-completion-node-id="A"/);
+  assert.match(before.svg, /<path data-completion-node-id="B"/);
+  assert.deepEqual(await frame(source, 100), idle);
+  assert.deepEqual(await frame(source, 150), idle);
+  assert.match((await frame(source, 200)).svg, /<text data-completion-node-id="B"/);
+  assert.deepEqual(await frame(source, 300), idle);
+});
+
 test('restarts an existing instant check as a drawn check on timed completion', async () => {
   const source = `animated-flowchart LR
   A
@@ -160,6 +204,10 @@ test('locates invalid durations and reports the earliest later line of a conflic
     ['  at 20ms complete A over 20 ms', 4, 27],
     ['  at 20ms complete A over 9007199254740992ms', 4, 27],
     ['  at 20ms complete A over', 4, 26],
+    ['  at 20ms deactivate A over 0ms', 4, 29],
+    ['  at 20ms deactivate A over 9007199254740991ms', 4, 29],
+    ['  at 300ms complete A\r\n  at 200ms deactivate A over 200ms', 5, 3],
+    ['  at 200ms deactivate A\r\n  at 200ms activate A over 100ms', 5, 3],
     [
       '  at 50ms activate A over 500ms\r\n\tat 400ms complete A\r\n  at 100ms complete A\r\n  at 50ms complete A',
       5,
