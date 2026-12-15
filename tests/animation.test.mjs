@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { validateMovementRoutes } from '../src/animation.mjs';
 import { execute } from '../src/index.mjs';
 
 const frame = (source, timestampMs) => execute({ protocolVersion: 1, operation: 'renderFrame', source, timestampMs });
@@ -347,13 +348,71 @@ animation {
   assert.deepEqual(await markerAt(1300), halfway);
 });
 
-test('limits routed handoffs to straight horizontal routes between rounded nodes', async () => {
+test('follows a bent branch with fractional ports and keeps the static scene through seeks', async () => {
+  // The 13th lane puts both corners at fractional coordinates. Adding the three
+  // segment lengths can produce 143.99999999999997 rather than exactly 144.
+  const graph = 'A(Alpha) --> B(Beta); C(Gamma); ' + 'A --- C; '.repeat(12) + 'A --> C';
+  const source = `animated-flowchart LR\n${graph}\nanimation {\n  move A -> C from 0ms to 1600ms with routed handoff\n}`;
+  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+  const markerAt = handoffSampler(source, baseline);
+  const [start, bend, , end] = baseline.scene.edges.at(-1).points;
+  assert.ok(!Number.isInteger(bend.x));
+  const middle = await markerAt(1000);
+  assert.deepEqual(middle, { from: 'A', to: 'C', x: bend.x, y: 92.5, radius: 3.75 });
+  assert.deepEqual(await markerAt(700), { from: 'A', to: 'C', x: 135.90625, y: start.y, radius: 3.75 });
+  const docking = await markerAt(1450);
+  assert.equal(docking.y, end.y);
+  assert.ok(docking.x > end.x && docking.x < end.x + 9);
+  assert.ok(docking.radius > 0.05 && docking.radius < middle.radius);
+  for (const time of [0, 1599, 1600]) assert.deepEqual(await frame(source, time), baseline);
+  assert.deepEqual(await markerAt(1000), middle);
+});
+
+test('uses one easing clock across all four bends of a reverse bypass', async () => {
+  const graph = 'A(Alpha) --> B(Beta) --> C(Gamma); C --> A';
+  const source = `animated-flowchart LR\n${graph}\nanimation {\n  move C -> A from 0ms to 1600ms with routed handoff\n}`;
+  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+  const markerAt = handoffSampler(source, baseline);
+  assert.deepEqual(await markerAt(200), { from: 'C', to: 'A', x: 308.5, y: 40, radius: 1.875 });
+  // The path goes left, down, left, up and left for 288 units plus the 9-unit inset.
+  for (const [time, x, y] of [[700, 280, 62.40625], [1000, 203.5, 88], [1300, 136, 53.40625], [1450, 115.76171875, 40]]) {
+    assert.deepEqual(await markerAt(time), { from: 'C', to: 'A', x, y, radius: 3.75 });
+  }
+  const docking = await markerAt(1500);
+  assert.equal(docking.x, 108.84375);
+  assert.equal(docking.y, 40);
+  assert.ok(docking.radius < 3.75);
+});
+
+test('rejects degenerate, diagonal and incorrectly attached segments before sampling', () => {
+  const model = { direction: 'LR', nodes: [{ id: 'A', shape: 'rounded' }, { id: 'B', shape: 'rounded' }], edges: [{ label: '' }] };
+  const nodes = [{ x: 0, y: 0, width: 96, height: 48 }, { x: 144, y: 96, width: 96, height: 48 }];
+  const movement = { edgeIndex: 0, handoff: 'routed', line: 4, column: 8 };
+  const validate = points => validateMovementRoutes([movement], model, { nodes, edges: [{ source: 'A', target: 'B', points }] });
+  const start = { x: 96, y: 24 };
+  const first = { x: 120, y: 24 };
+  const last = { x: 120, y: 120 };
+  const end = { x: 144, y: 120 };
+  assert.equal(validate([start, first, last, end]), undefined);
+  for (const points of [
+    [start, first, first, last, end],
+    [start, first, { x: 121, y: 120 }, end],
+    [{ x: 0, y: 24 }, first, last, end],
+    [start, first, last, { x: 240, y: 120 }],
+    [start, { x: 96, y: 120 }, end],
+    [start, { x: 144, y: 24 }, end],
+  ]) {
+    assert.equal(validate(points).diagnostics[0].code, 'ASRAI_UNSUPPORTED');
+  }
+});
+
+test('limits routed handoffs to unlabelled LR routes between rounded nodes', async () => {
   const move = '  move A -> B from 100ms to 900ms with routed handoff';
   for (const graph of [
     'TB\nA(Alpha) --> B(Beta)',
     'RL\nA(Alpha) --> B(Beta)',
     'LR\nA(Alpha) --> B[Beta]',
-    'LR\nA(Alpha) --> C(Gamma); A --> B(Beta)',
+    'LR\nA(Alpha) --> C(Gamma); A --> B[Beta]',
     'LR\nA(Alpha) -->|yes| B(Beta)',
   ]) {
     const source = `animated-flowchart ${graph}\nanimation {\n${move}\n}`;
@@ -375,6 +434,7 @@ test('reports the earliest later handoff conflict and validates inactive routes'
     ['A(Alpha) --> B(Beta) --> C(Gamma)', [first.replace(' with handoff', ''), second], 'ASRAI_UNSUPPORTED', 5, 2],
     ['A(Alpha) -->|next| B(Beta)', [first], 'ASRAI_UNSUPPORTED', 4, 8],
     ['A(Alpha) --> B(Beta); A --- B', [first], 'ASRAI_UNSUPPORTED', 4, 8],
+    ['A(Alpha) --> C(Gamma); A --> B(Beta)', [first], 'ASRAI_UNSUPPORTED', 4, 8],
     ['A(Alpha) --> B(Beta) --> C[Gamma]', [first, second.replace('500ms to 600ms', '800ms to 900ms')], 'ASRAI_UNSUPPORTED', 5, 7],
   ];
   for (const [graph, movements, code, line, column] of cases) {
