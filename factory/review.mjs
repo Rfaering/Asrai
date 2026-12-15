@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { json, options, root } from '../evaluation/lib/io.mjs';
 import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { isProtectedPath, nextCapability } from './backlog.mjs';
+import { websiteImpact } from './website-impact.mjs';
 
 export const sections=['Outcome','Architecture impact','Evidence'];
 export const featureSections=['Worked example','Related tests','Review','How to verify'];
@@ -20,6 +21,7 @@ export function classifyChanges(files,protectedPaths) {
   if(!product && files.includes(acceptedPath))throw new Error('Acceptance entries must ship with their feature source.');
   const contract=files.some(path=>path!==acceptedPath && isProtectedPath(path,{protectedPaths}));
   if(product&&contract)throw new Error('Product implementation and protected acceptance changes require separate PRs.');
+  if(product && files.some(path=>path.startsWith('website/')))throw new Error('Product and website changes require separate PRs.');
   if(product)return 'implementation';
   if(contract)return 'factory';
   return files.some(path=>path.startsWith('website/'))?'website':'documentation';
@@ -32,6 +34,11 @@ export function validateReview(body,files,policy,backlog,issues) {
   if(meta.kind&&actualKind&&meta.kind!==actualKind)failures.push(`Changed paths require Change type: ${actualKind}.`);
   if(!Number.isInteger(meta.issue)||meta.issue<1)failures.push('Link the managing issue with Issue: #N.');
   if(!meta.capability)failures.push('Set Capability: FCxxx or none.');
+  try {
+    websiteImpact(body, { kind: actualKind, issue: meta.issue });
+  } catch (error) {
+    failures.push(error.message);
+  }
   const required=meta.kind==='implementation'?[...sections,...featureSections]:sections;
   if(meta.kind==='implementation') {
     if(nextCapability(backlog)?.id!==meta.capability)failures.push('Implementation must name the next ready capability from the trusted base.');

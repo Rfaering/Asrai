@@ -42,6 +42,11 @@ body:
     attributes:
       label: Scope and boundaries
       description: Optional. What is essential now, and what can wait?
+  - type: textarea
+    id: showcase
+    attributes:
+      label: Public example idea
+      description: Optional. What should a reader try on the website? During planning we record whether to extend a guide, add an example, link existing coverage or keep the change internal.
   - type: dropdown
     id: priority
     attributes:

@@ -6,7 +6,7 @@ Asrai is an experiment in autonomous software production and an independent diag
 
 Use the [workflow guide](docs/github-workflow.md) for both slash commands and plain-language requests. Start at the requested stage and stop at its review point. Reuse existing issues, studies and PRs.
 
-During specification and implementation, the orchestrator [reconciles issues and the wiki](docs/github-workflow.md#keep-issues-and-the-wiki-current) on entry and after observing a merge. Keep exploration lightweight. Include architecture impact in each PR.
+During specification and implementation, the orchestrator [reconciles issues and the wiki](docs/github-workflow.md#keep-issues-and-the-wiki-current) on entry and after observing a merge. Keep exploration lightweight. Include architecture impact in each PR. Record [website impact](docs/github-workflow.md#website-impact) in feature specifications, issues and PRs. Review the decision independently and reconcile linked examples through verified publication. Keep delivery separate from engine acceptance.
 
 - [Explore](.agents/skills/asrai-explore/SKILL.md) (`/asrai-explore`) investigates a question. Give the owner evidence to choose, revise or park a direction. A chat answer can be the entire result.
 - [Specify and break down](.agents/skills/asrai-spec/SKILL.md) (`/asrai-spec`) takes a chosen direction through executable examples, ordered capability issues and independent specification review. For engine changes stop at a draft factory PR. Other work can use reviewed issues alone.
