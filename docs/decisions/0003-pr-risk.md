@@ -1,0 +1,7 @@
+# ADR 0003 · Verified PR handoff
+
+[Issue #94](https://github.com/Rfaering/Asrai/issues/94) narrows the owner-only merge rule in [ADR 0002](0002-github-workflow.md). The owner retains Medium and High merges. A trusted orchestrator can mark verified PRs ready and merge authorized Minor work after fresh checks. Engine features always require owner merge.
+
+Keep CI read-only. The trusted base checks the visible rating and minimum scope. GitHub Actions identifies the PR, base and factory draft state in run titles. The head's check rollup supplies workflow provenance and job results. The local orchestrator receives independent sign-off directly in the trusted session. Its digest binds that decision to the PR, revisions, issue and review state across readiness. The operator and independent reviewer remain responsible for interpreting owner intent, editorial scope and evidence. The command cannot authenticate a human or read private chat instructions.
+
+Use a protected synchronous squash request with the exact reviewed SHA. Native auto-merge would outlive the reviewed session and is disabled here. GitHub enforces the head atomically at merge. Readiness and review metadata lack that guarantee, so recheck before writes and stop on changes. Preserve branch protections and [reconcile merges](../github-workflow.md#risk-and-handoff). No background worker, new credential or deployment is required.
