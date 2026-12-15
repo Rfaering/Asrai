@@ -6,20 +6,25 @@
   <meta name="description" content="Follow an issue through review to merge with Asrai’s flowchart animation extension.">
   <title>Asrai — See how a process unfolds</title>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./guides.css">
   <script type="module" src="./playback.mjs"></script>
+  <script type="module" src="./guide-page.mjs"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="page-width masthead-inner">
-      <a class="wordmark" href="./">
+      <a class="wordmark" href="#">
         <span class="wordmark-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
         Asrai
       </a>
-      <a class="repository" href="https://github.com/Rfaering/Asrai">GitHub</a>
+      <nav class="repository" aria-label="Main">
+        <a href="#guides" hidden>Guides</a>
+        <a href="https://github.com/Rfaering/Asrai">GitHub</a>
+      </nav>
     </div>
   </header>
 
-  <main class="page-width">
+  <main class="page-width" id="home">
     <div class="intro">
       <h1><span>See how a</span> <span>process unfolds</span></h1>
       <p>Asrai adds motion to familiar flowcharts. Play an example, edit its source and replay your changes.</p>
@@ -66,6 +71,40 @@
       </section>
     </section>
   </main>
+
+  <main class="page-width" id="reader" hidden></main>
+  <template id="lesson">
+    <section class="lesson">
+      <h2></h2>
+      <p class="explanation"></p>
+      <div class="workbench">
+        <div class="preview">
+          <div class="drawing" role="region"></div>
+          <p class="scroll-hint" hidden>Scroll sideways to see the full diagram</p>
+          <div class="transport">
+            <button type="button" class="play">
+              <span class="play-symbol" aria-hidden="true"></span>
+              <span class="play-label">Play</span>
+            </button>
+            <input type="range" min="0" value="0">
+            <span class="time" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="draft">
+          <div class="editor-heading">
+            <label>Source</label>
+            <button type="button" class="reset">Reset</button>
+            <button type="button" class="copy">Copy</button>
+          </div>
+          <textarea rows="3" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+          <p class="diagnostic" role="alert"></p>
+          <p class="feedback" role="status"></p>
+          <p class="exercise"><strong>Try it</strong> </p>
+        </div>
+      </div>
+      <p class="presentation"></p>
+    </section>
+  </template>
 
   <footer class="page-width footer">
     <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/flowchart-core.md">Flowchart syntax</a>

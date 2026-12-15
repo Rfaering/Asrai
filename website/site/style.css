@@ -60,6 +60,7 @@ a:hover { text-decoration-thickness: 2px; }
 .wordmark-symbol i { aspect-ratio: 1; background: currentColor; border-radius: 50%; }
 .wordmark-symbol i:nth-child(2) { border-radius: .09rem; }
 .repository, .footer { font-size: .9rem; font-weight: 600; }
+.repository { display: flex; gap: 1.5rem; }
 
 .intro {
   display: grid;
@@ -198,7 +199,7 @@ a:hover { text-decoration-thickness: 2px; }
   align-items: center;
   gap: .85rem;
 }
-#progress {
+.transport input[type="range"] {
   cursor: pointer;
   flex: 1;
   min-width: 1.25rem;
