@@ -15,15 +15,15 @@ The browser keeps a separate draft for each example, including invalid source. *
 
 ## Flowchart guides
 
-Open **Guides** or append `#guides` to the homepage URL. The four shareable links are `#guides/decisions`, `#guides/animation`, `#guides/grouping` and `#guides/styling`. Animation has one complete delivery example. The other guides each have three numbered examples. Guides require JavaScript.
+Open **Guides** or append `#guides` to the homepage URL. The four shareable links are `#guides/decisions`, `#guides/animation`, `#guides/grouping` and `#guides/styling`. Animation has two numbered delivery examples. The other guides each have three numbered examples. Guides require JavaScript.
 
 Edit a source block to update its diagram. For example, change “Add frosting and candles” to “Add strawberries” at the end of Decisions. Remove the closing parenthesis to see a diagnostic, then restore it. **Reset** affects only that step. **Copy** copies the current draft or selects it for manual copying when clipboard access fails. Navigating among guides and the homepage retains drafts in memory until reload.
 
 [Guide content](site/guides.mjs) supplies the stories, examples, exercises and playback windows. The guide uses the same pinned browser engine as the homepage, calling `render` for static drafts and `renderFrame` for animation. The [presentation code](site/guide-diagram.mjs) fits static labels, enlarges horizontal decision diamonds and gives top-row return arrows space above the diagram. These guide adjustments use the returned SVG and scene. They leave the source and engine unchanged. Wider diagrams scroll horizontally.
 
-The parcel animation starts paused and runs for 5500 ms. Editing, navigating or hiding the tab pauses playback. Try moving the second departure from 2700ms to 3500ms, then seek to 3200ms to see the longer wait.
+Each parcel animation starts paused and runs for 5500 ms. Playing one pauses the other. Editing, navigating or hiding the tab also pauses playback. In **Complete the delivery**, try moving the second departure from 2700ms to 3500ms, then seek to 3200ms to see the longer wait.
 
-**Try a bent route** replaces the current draft with a delivery that offers two destinations. Press Play and watch the parcel leave Depot, turn down before Locker and turn right into Home. At 3.763 seconds it should be between the bends. Remove `routed` from the second move to see the diagnostic at `depot`. Restore `with routed handoff` to recover, or use **Reset** to return to the original straight route.
+**Follow a bent route** has its own editor and player below the straight delivery. Press Play and watch the parcel leave Depot, turn down before Locker and turn right into Home. At 3.763 seconds it should be between the bends. Remove `routed` from the second move to see the diagnostic at `depot`. **Reset** restores the bent route and keeps the first example’s edits and position.
 
 ## Build and preview
 
@@ -56,7 +56,7 @@ The tests serve the production build at a repository-style path and compare the 
 
 Editor coverage includes the 1799/1800 ms boundary, marker clearance, error recovery, stale responses, independent drafts and inert markup. Captures include the edited label and completion, the timing boundary and the unknown-node diagnostic.
 
-The [guide checks](test/guides.test.mjs) visit all ten examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
+The [guide checks](test/guides.test.mjs) visit all eleven examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
 
 To check the pin manually, append `highlight amber` to the first `with handoff` in the Animation guide. At 1300 ms the first arrow and parcel should be amber. Replace `amber` with `purple` to check the diagnostic and cleared preview, then restore `amber`. Browser tests also cover the [bent delivery](https://github.com/Rfaering/Asrai/issues/98), [Depot fading to idle](https://github.com/Rfaering/Asrai/issues/100) and [both route highlights](https://github.com/Rfaering/Asrai/issues/102).
 

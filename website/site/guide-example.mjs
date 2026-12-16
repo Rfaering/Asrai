@@ -142,14 +142,9 @@ export function mountExample(section, step, draft, pauseAll) {
   }
 
   source.addEventListener('input', edit);
-  function loadSource(text) {
-    source.value = text;
+  find('.reset').addEventListener('click', () => {
+    source.value = step.source;
     edit();
-  }
-  find('.reset').addEventListener('click', () => loadSource(step.source));
-  find('.variation button')?.addEventListener('click', () => {
-    loadSource(step.variation.source);
-    play.focus();
   });
   find('.copy').addEventListener('click', async () => {
     const text = source.value;

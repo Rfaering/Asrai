@@ -57,7 +57,7 @@ export const guides = [
     name: 'Animation',
     summary: 'Show when a step changes and move a parcel between stops.',
     title: 'Where’s my parcel?',
-    intro: 'Follow a parcel from the shop through the depot to your door. Press Play or drag the slider to see where it is.',
+    intro: 'Follow a parcel from the shop to your door. Compare the straight route with one that turns twice after the depot. Press Play or drag either slider to follow the parcel.',
     steps: [
       {
         title: 'Complete the delivery',
@@ -65,11 +65,13 @@ export const guides = [
         exercise: 'Move the second departure from 2700ms to 3500ms. Watch the parcel wait longer at the depot. Preview through 5500 ms.',
         durationMs: 5500,
         source: delivery('home(Home)', 'handoff'),
-        variation: {
-          label: 'Try a bent route',
-          explanation: 'This replaces your draft and adds Locker as a second destination. Press Play to see how `with routed handoff` follows both bends to Home. Reset restores the straight route.',
-          source: delivery('locker(Locker)\n  depot --> home(Home)', 'routed handoff'),
-        },
+      },
+      {
+        title: 'Follow a bent route',
+        explanation: 'Depot now has two destinations. The parcel is going to Home, so `with routed handoff` makes it follow the arrow down before Locker and then turn right into Home.',
+        exercise: 'Pause between the bends at 3.763 seconds. Remove `routed` from the second move to see why it matters. Reset restores the bent route.',
+        durationMs: 5500,
+        source: delivery('locker(Locker)\n  depot --> home(Home)', 'routed handoff'),
       },
     ],
   },
