@@ -23,6 +23,8 @@ Edit a source block to update its diagram. For example, change “Add frosting a
 
 Each parcel animation starts paused and runs for 5500 ms. Playing one pauses the other. Editing, navigating or hiding the tab also pauses playback. In **Complete the delivery**, try moving the second departure from 2700ms to 3500ms, then seek to 3200ms to see the longer wait.
 
+To leave Depot ready for another parcel, change `at 4400ms complete depot over 300ms` to `at 4400ms deactivate depot over 300ms`. At 4.550 seconds Depot is halfway back to idle. At 4.700 seconds the fade is complete. Play to the end to see checks on Shop and Home only. **Reset** and replay to see all three checks again.
+
 **Follow a bent route** has its own editor and player below the straight delivery. Press Play and watch the parcel leave Depot, turn down before Locker and turn right into Home. At 3.763 seconds it should be between the bends. Remove `routed` from the second move to see the diagnostic at `depot`. **Reset** restores the bent route and keeps the first example’s edits and position.
 
 ## Build and preview

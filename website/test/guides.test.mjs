@@ -248,29 +248,50 @@ for (const width of [1440, 390]) {
     assert.equal(await straight.getByRole('slider').inputValue(), '1000');
     assert.equal(await straight.locator('[data-animation-marker]').getAttribute('data-edge-target'), 'depot');
   });
-}
 
-test('the pinned guide engine returns Depot to idle without a check', async t => {
-  const page = await openPage(t);
-  await page.goto(story('animation'));
-  const delivery = lesson(page, 1);
-  const editor = delivery.locator('textarea');
-  const original = await editor.inputValue();
-  const idle = original.replace('complete depot', 'deactivate depot');
-  await editor.fill(idle.replace('deactivate depot over 300ms', 'deactivate depot over 0ms'));
-  assert.match(await delivery.locator('.diagnostic').textContent(), /Line 10, column 35\b/);
-  assert.equal(await delivery.locator('svg').count(), 0);
-  await editor.fill(idle);
-  await seek(delivery, 4550);
-  const depot = delivery.locator('[data-node-id="depot"] rect');
-  assert.equal(await depot.getAttribute('fill'), '#f6eec5');
-  assert.equal(await depot.getAttribute('stroke'), '#624c46');
-  await seek(delivery, 5500);
-  assert.equal(await depot.getAttribute('fill'), '#eff6ff');
-  assert.deepEqual(await delivery.locator('[data-completion-node-id]').evaluateAll(
-    checks => checks.map(check => check.dataset.completionNodeId)), ['shop', 'home']);
-  await capture(page, 'guide-parcel-idle');
-});
+  test(`the first delivery can return Depot to idle without a check at ${width}px`, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    const advance = await controlClock(page);
+    await page.goto(story('animation'));
+    const delivery = lesson(page, 1);
+    const editor = delivery.getByRole('textbox');
+    const original = await editor.inputValue();
+    const depot = delivery.locator('[data-node-id="depot"] rect');
+    const checks = () => delivery.locator('[data-completion-node-id]').evaluateAll(
+      nodes => nodes.map(node => node.dataset.completionNodeId));
+    assert.match(await delivery.locator('.exercise').innerText(), /complete depot.*deactivate depot/);
+    const idle = original.replace('complete depot', 'deactivate depot');
+    await editor.fill(idle);
+    await enter(delivery.locator('.play'));
+    await advance(4550);
+    assert.equal(await depot.getAttribute('fill'), '#f6eec5');
+    assert.equal(await depot.getAttribute('stroke'), '#624c46');
+    assert.equal(await delivery.locator('[data-node-id="home"] rect').getAttribute('fill'), '#fde68a');
+    await advance(4700);
+    assert.equal(await depot.getAttribute('fill'), '#eff6ff');
+    assert.equal(await depot.getAttribute('stroke'), '#31577d');
+    assert.deepEqual(await checks(), ['shop']);
+    await advance(5500);
+    assert.equal(await depot.getAttribute('fill'), '#eff6ff');
+    assert.deepEqual(await checks(), ['shop', 'home']);
+    await capture(page, width === 390 ? 'guide-parcel-idle-mobile' : 'guide-parcel-idle');
+
+    await seek(delivery, 4550);
+    assert.equal(await depot.getAttribute('fill'), '#f6eec5');
+    await editor.fill(idle.replace('deactivate depot over 300ms', 'deactivate depot over 0ms'));
+    assert.match(await delivery.getByRole('alert').textContent(), /Line 10, column 35\b/);
+    assert.equal(await delivery.locator('svg').count(), 0);
+    if (width === 1440) await capture(page, 'guide-parcel-idle-error');
+    await editor.fill(idle);
+    await seek(delivery, 5500);
+    assert.equal(await delivery.getByRole('alert').textContent(), '');
+    assert.deepEqual(await checks(), ['shop', 'home']);
+    await enter(delivery.locator('.reset'));
+    assert.equal(await editor.inputValue(), original);
+    await seek(delivery, 5500);
+    assert.deepEqual(await checks(), ['shop', 'depot', 'home']);
+  });
+}
 
 test('the delivery editor keeps arrowheads scoped and clears highlights on arrival', async t => {
   const page = await openPage(t, { viewport: { width: 390, height: 844 } });
