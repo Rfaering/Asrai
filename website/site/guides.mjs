@@ -1,3 +1,19 @@
+function delivery(route, handoff) {
+  return `animated-flowchart LR
+  shop(Shop) --> depot(Depot) --> ${route}
+
+animation {
+  at 0ms activate shop
+  move shop -> depot from 300ms to 1900ms with handoff
+  at 1900ms complete shop over 300ms
+  at 1900ms activate depot
+  move depot -> home from 2700ms to 4400ms with ${handoff}
+  at 4400ms complete depot over 300ms
+  at 4400ms activate home
+  at 4900ms complete home over 300ms
+}`;
+}
+
 export const guides = [
   {
     slug: 'decisions',
@@ -41,26 +57,21 @@ export const guides = [
     name: 'Animation',
     summary: 'Show when a step changes and move a parcel between stops.',
     title: 'Where’s my parcel?',
-    intro: 'Follow a parcel from the shop through the depot to your door. Press Play or drag the slider to see where it is.',
+    intro: 'Follow a parcel from the shop to your door. Compare the straight route with one that turns twice after the depot. Press Play or drag either slider to follow the parcel.',
     steps: [
       {
         title: 'Complete the delivery',
         explanation: 'In the `animation` block, each `move` sets a departure and arrival time. `with handoff` eases the parcel between stops. Each `complete` cue draws a check `over 300ms`.',
         exercise: 'Move the second departure from 2700ms to 3500ms. Watch the parcel wait longer at the depot. Preview through 5500 ms.',
         durationMs: 5500,
-        source: `animated-flowchart LR
-  shop(Shop) --> depot(Depot) --> home(Home)
-
-animation {
-  at 0ms activate shop
-  move shop -> depot from 300ms to 1900ms with handoff
-  at 1900ms complete shop over 300ms
-  at 1900ms activate depot
-  move depot -> home from 2700ms to 4400ms with handoff
-  at 4400ms complete depot over 300ms
-  at 4400ms activate home
-  at 4900ms complete home over 300ms
-}`,
+        source: delivery('home(Home)', 'handoff'),
+      },
+      {
+        title: 'Follow a bent route',
+        explanation: 'Depot now has two destinations. The parcel is going to Home, so `with routed handoff` makes it follow the arrow down before Locker and then turn right into Home.',
+        exercise: 'Pause between the bends at 3.763 seconds. Remove `routed` from the second move to see why it matters. Reset restores the bent route.',
+        durationMs: 5500,
+        source: delivery('locker(Locker)\n  depot --> home(Home)', 'routed handoff'),
       },
     ],
   },

@@ -14,7 +14,7 @@ const story = slug => url + '#guides/' + slug;
 const lesson = (page, n) => page.locator('.lesson').nth(n - 1);
 const enter = link => link.press('Enter');
 
-test('four keyboard-accessible tiles, direct URLs, reload, back and ten live previews', async t => {
+test('four keyboard-accessible tiles, direct URLs, reload, back and eleven live previews', async t => {
   const page = await openPage(t);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -38,12 +38,12 @@ test('four keyboard-accessible tiles, direct URLs, reload, back and ten live pre
     await page.goto(story(slug));
     await page.reload();
     assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), guides[i].title);
-    const count = slug === 'animation' ? 1 : 3;
+    const count = slug === 'animation' ? 2 : 3;
     assert.equal(await page.locator('.lesson').count(), count);
     for (let n = 1; n <= count; n++) {
       const section = lesson(page, n);
       const step = guides[i].steps[n - 1];
-      assert.equal(await section.locator('h2').textContent(), count === 1 ? step.title : `${n} ${step.title}`);
+      assert.equal(await section.locator('h2').textContent(), `${n} ${step.title}`);
       assert.equal(await section.getByRole('textbox').inputValue(), step.source);
       assert.ok(await section.locator('svg').isVisible(), step.title);
       assert.equal(await section.locator('.diagnostic').textContent(), '');
@@ -54,7 +54,10 @@ test('four keyboard-accessible tiles, direct URLs, reload, back and ten live pre
     if (slug === 'decisions') await capture(page, 'guide-cake');
     if (slug === 'grouping') await capture(page, 'guide-cafe');
     await enter(page.getByRole('link', { name: /Next guide/ }));
-    await page.waitForURL(story(topics[(i + 1) % topics.length]));
+    const next = topics[(i + 1) % topics.length];
+    await page.waitForURL(story(next));
+    // The hash changes before the reader replaces the previous guide's links.
+    await page.waitForSelector(`#${next}-1`);
     await enter(page.locator('.story-nav a').first());
     await page.waitForSelector('.tiles');
   }
@@ -180,24 +183,79 @@ async function seek(section, ms) {
   }, ms);
 }
 
-test('the pinned guide engine follows bends and returns Depot to idle without a check', async t => {
+for (const width of [1440, 390]) {
+  test(`the second delivery follows both bends and resets independently at ${width}px`, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    const advance = await controlClock(page);
+    await page.goto(story('animation'));
+    const straight = lesson(page, 1);
+    const delivery = lesson(page, 2);
+    const firstEditor = straight.getByRole('textbox');
+    const original = await firstEditor.inputValue();
+    const editor = delivery.getByRole('textbox');
+    const slider = delivery.getByRole('slider');
+    const play = delivery.locator('.play');
+    const ball = delivery.locator('[data-animation-marker]');
+    const delayed = original.replace('2700ms', '3500ms');
+    await firstEditor.fill(delayed);
+    await enter(straight.locator('.play'));
+    const start = 1000;
+    await advance(start);
+    const bent = await editor.inputValue();
+    assert.equal(bent, original.replace('depot(Depot) --> home', 'depot(Depot) --> locker(Locker)\n  depot --> home')
+      .replace('4400ms with handoff', '4400ms with routed handoff'));
+    assert.equal(await slider.inputValue(), '0');
+    assert.equal(await slider.getAttribute('max'), '5500');
+    assert.equal(await play.getAttribute('data-mode'), 'play');
+    assert.ok(await delivery.locator('[data-node-id="locker"]').isVisible());
+    if (width === 390) await play.click();
+    else await enter(play);
+    assert.equal(await straight.locator('.play').getAttribute('data-mode'), 'resume');
+    for (const [ms, x, y] of [[3200, 257.53, 40], [3763, 280, 92.59], [4040, 283.30, 136]]) {
+      await advance(start + ms);
+      assert.equal(await ball.getAttribute('data-edge-target'), 'home');
+      assert.ok(Math.abs(Number(await ball.getAttribute('cx')) - x) < 0.01, `x at ${ms}ms`);
+      assert.ok(Math.abs(Number(await ball.getAttribute('cy')) - y) < 0.01, `y at ${ms}ms`);
+    }
+    const radius = Number(await ball.getAttribute('r'));
+    await advance(start + 4300);
+    assert.ok(Number(await ball.getAttribute('cx')) > 304);
+    assert.ok(Number(await ball.getAttribute('r')) < radius);
+    await advance(start + 4400);
+    assert.equal(await ball.count(), 0);
+    await seek(delivery, 3763);
+    assert.equal(await ball.getAttribute('cx'), '280');
+    await capture(page, width === 390 ? 'guide-parcel-bend-mobile' : 'guide-parcel-bend');
+    await seek(delivery, 4400);
+    assert.equal(await ball.count(), 0);
+
+    await editor.fill(bent.replace('routed ', ''));
+    assert.match(await delivery.getByRole('alert').textContent(), /Line 10, column 8\b/);
+    assert.equal(await delivery.locator('svg').count(), 0);
+    assert.ok(await straight.locator('svg').isVisible());
+    if (width === 1440) await capture(page, 'guide-parcel-bend-error');
+    await editor.fill(bent);
+    await seek(delivery, 3763);
+    assert.equal(await delivery.getByRole('alert').textContent(), '');
+    assert.equal(await ball.getAttribute('cx'), '280');
+    await editor.fill(bent.replace('locker(Locker)', 'locker(Pickup)'));
+    await seek(delivery, 3763);
+    await enter(delivery.locator('.reset'));
+    assert.equal(await editor.inputValue(), bent);
+    assert.equal(await slider.inputValue(), '0');
+    assert.deepEqual(await delivery.locator('[data-node-id] text').allTextContents(), ['Shop', 'Depot', 'Locker', 'Home']);
+    assert.equal(await firstEditor.inputValue(), delayed);
+    assert.equal(await straight.getByRole('slider').inputValue(), '1000');
+    assert.equal(await straight.locator('[data-animation-marker]').getAttribute('data-edge-target'), 'depot');
+  });
+}
+
+test('the pinned guide engine returns Depot to idle without a check', async t => {
   const page = await openPage(t);
   await page.goto(story('animation'));
   const delivery = lesson(page, 1);
   const editor = delivery.locator('textarea');
   const original = await editor.inputValue();
-  const bent = original.replace('depot(Depot) --> home', 'depot(Depot) --> locker(Locker)\n  depot --> home')
-    .replace('4400ms with handoff', '4400ms with routed handoff');
-  await editor.fill(bent.replace('routed ', ''));
-  assert.match(await delivery.locator('.diagnostic').textContent(), /Line 10, column 8\b/);
-  assert.equal(await delivery.locator('svg').count(), 0);
-  await editor.fill(bent);
-  await seek(delivery, 3763);
-  const ball = delivery.locator('[data-animation-marker]');
-  assert.equal(await ball.getAttribute('cx'), '280');
-  assert.ok(Math.abs(Number(await ball.getAttribute('cy')) - 92.59) < 0.01);
-  await capture(page, 'guide-parcel-bend');
-
   const idle = original.replace('complete depot', 'deactivate depot');
   await editor.fill(idle.replace('deactivate depot over 300ms', 'deactivate depot over 0ms'));
   assert.match(await delivery.locator('.diagnostic').textContent(), /Line 10, column 35\b/);
@@ -243,16 +301,17 @@ test('the delivery editor keeps arrowheads scoped and clears highlights on arriv
   assert.equal((await routeColors(delivery)).ball, green);
 });
 
-test('only the complete delivery renders, with both transfers, editing, seek and replay', async t => {
+test('the first delivery keeps both transfers, editing, seek and replay', async t => {
   const page = await openPage(t);
   const advance = await controlClock(page);
   await page.goto(story('animation'));
   const deliver = lesson(page, 1);
-  const slider = page.getByRole('slider');
+  const slider = deliver.getByRole('slider');
   const play = deliver.locator('.play');
   const marker = deliver.locator('[data-animation-marker]');
-  assert.deepEqual(await page.locator('.lesson h2').allTextContents(), ['Complete the delivery']);
-  assert.equal(await page.getByRole('textbox').count(), 1);
+  assert.deepEqual(await page.locator('.lesson h2').allTextContents(), ['1 Complete the delivery', '2 Follow a bent route']);
+  assert.equal(await page.getByRole('textbox').count(), 2);
+  assert.equal(await page.getByRole('slider').count(), 2);
   assert.equal(await slider.inputValue(), '0');
   assert.equal(await slider.getAttribute('max'), '5500');
   assert.equal(await deliver.locator('.play-label').textContent(), 'Play');
