@@ -6,16 +6,21 @@ export function sampleTime(from, elapsed, duration) {
   return from + Math.floor(Math.max(0, elapsed) / step) * step;
 }
 
-// Only parse successful output from the pinned engine. Each inline SVG
-// needs its own marker ID, particularly when arrows have different colors.
+// Scope each arrow definition to its inline SVG, preserving the edge's
+// choice of the default or highlighted arrowhead.
 export function parseDiagram(xml, id) {
   const svg = new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement;
   if (!(svg instanceof SVGSVGElement)) throw new Error('Invalid diagram');
-  const marker = svg.querySelector('marker');
-  if (id && marker) {
-    marker.id = id;
+  if (id) {
+    const references = new Map();
+    for (const [index, marker] of svg.querySelectorAll('marker').entries()) {
+      const scoped = index === 0 ? id : `${id}-${index}`;
+      references.set(`url(#${marker.id})`, `url(#${scoped})`);
+      marker.id = scoped;
+    }
     for (const edge of svg.querySelectorAll('[marker-end]')) {
-      edge.setAttribute('marker-end', `url(#${id})`);
+      const reference = references.get(edge.getAttribute('marker-end'));
+      if (reference) edge.setAttribute('marker-end', reference);
     }
   }
   return svg;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { browser, url, capture, controlClock, interceptFrame } from '../browser-tools.mjs';
+import { browser, url, capture, controlClock, interceptFrame, routeColors } from '../browser-tools.mjs';
 import { examples } from '../site/storyboard.mjs';
 
 async function assertStatic(page) {
@@ -60,8 +60,8 @@ test('one verified engine serves both examples and preserves Simple steps playba
   const declaredPin = JSON.parse(await readFile(new URL('../engine.json', import.meta.url), 'utf8'));
   const servedPin = await (await page.request.get(new URL('engine.json', url).href)).json();
   assert.deepEqual(servedPin, declaredPin);
-  assert.equal(declaredPin.commit, '4dd0b97cf8204d91afaac4aae7a3890b05d085c2');
-  assert.equal(declaredPin.report, 'https://github.com/Rfaering/Asrai/actions/runs/48833926815/job/150155760630');
+  assert.equal(declaredPin.commit, 'ee282503bd435b80d8d072c6302446fd859d47ff');
+  assert.equal(declaredPin.report, 'https://github.com/Rfaering/Asrai/actions/runs/49727473094/job/153185486906');
   for (const spec of ['flowchart-core', 'animation-handoffs']) {
     assert.equal(await page.locator(`a[href="https://github.com/Rfaering/Asrai/blob/${declaredPin.commit}/specs/${spec}.md"]`).count(), 1);
   }
@@ -172,6 +172,34 @@ async function seek(page, ms) {
     input.dispatchEvent(new Event('input'));
   }, ms);
 }
+
+test('edited handoffs keep distinct accents on the dark canvas and describe a fade to idle', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(url);
+  const diagram = page.locator('#diagram');
+  const plain = 'rgb(182, 199, 185)';
+  const amber = 'rgb(251, 191, 36)';
+  const green = 'rgb(74, 222, 128)';
+  await seek(page, 1550);
+  assert.deepEqual(await routeColors(diagram), { edges: [[plain, plain], [plain, plain]], ball: 'rgb(220, 252, 117)' });
+  await page.locator('#source').fill(examples.handoffs.source
+    .replace('2250ms with handoff', '2250ms with handoff highlight amber')
+    .replace('4500ms with handoff', '4500ms with handoff highlight green'));
+  await seek(page, 1550);
+  assert.deepEqual(await routeColors(diagram), { edges: [[amber, amber], [plain, plain]], ball: amber });
+  await capture(page, 'homepage-highlight');
+  await seek(page, 3900);
+  assert.deepEqual(await routeColors(diagram), { edges: [[plain, plain], [green, green]], ball: green });
+  await page.locator('#source').fill(`animated-flowchart LR
+  review(Review)
+animation {
+  at 0ms activate review
+  at 200ms deactivate review over 400ms
+}`);
+  await seek(page, 400);
+  assert.equal(await page.getByRole('status').textContent(), 'Review is changing state');
+});
 
 test('Two handoffs preserves intermediate paint, transfers and drawn checks across pauses and seeks', async t => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

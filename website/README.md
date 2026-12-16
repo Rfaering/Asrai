@@ -37,9 +37,11 @@ Open [the local homepage](http://127.0.0.1:4173/). Rebuild after changing source
 
 ## Engine interface
 
-[engine.json](engine.json) pins the homepage and guides to the merged FC020 revision. The merge and reviewed head share the same `src/` Git tree, `46ff66373cd68185b13134629aecb55bb494ba97`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/76) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/48833926815/job/150155760630)
+[engine.json](engine.json) pins the homepage and guides to the merged FC024 revision. The merge and reviewed head share the same `src/` Git tree, `dd7f300ecae53c2dbde7d849726761ac4f941981`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/103) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/49727473094/job/153185486906)
 
 The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. Playback and seeking send `renderFrame` with the current draft and an integer `timestampMs`. The engine owns parsing, layout, easing, checks and marker geometry. The website owns drafts, diagnostics, the clock and controls. It renders diagnostics as text, clears rejected previews and displays only a successful engine SVG. It maps the sampled fill to the dark palette and fits labels between the marker ports. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
+
+For [routed handoffs, deactivation and highlights](../specs/animation-review-loop.md), the guides preserve the engine colors and give each SVG arrowhead its own local ID. The homepage maps amber and green to brighter shades on the dark canvas. Both editors preserve the selected edge, arrowhead and ball across seeks.
 
 ## Verify
 
@@ -53,6 +55,8 @@ The tests serve the production build at a repository-style path and compare the 
 Editor coverage includes the 1799/1800 ms boundary, marker clearance, error recovery, stale responses, independent drafts and inert markup. Captures include the edited label and completion, the timing boundary and the unknown-node diagnostic.
 
 The [guide checks](test/guides.test.mjs) visit all ten examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
+
+To check the pin manually, append `highlight amber` to the first `with handoff` in the Animation guide. At 1300 ms the first arrow and parcel should be amber. Replace `amber` with `purple` to check the diagnostic and cleared preview, then restore `amber`. Browser tests also cover the [bent delivery](https://github.com/Rfaering/Asrai/issues/98), [Depot fading to idle](https://github.com/Rfaering/Asrai/issues/100) and [both route highlights](https://github.com/Rfaering/Asrai/issues/102).
 
 ## Deploy
 

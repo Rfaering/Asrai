@@ -92,7 +92,8 @@ function describeFrame(ms) {
     if (node.querySelector('text[data-completion-node-id]')) return `${label} is complete`;
     const fill = node.querySelector('[data-node-shape]').getAttribute('fill');
     if (fill === '#fde68a') return `${label} is active`;
-    if (fill !== '#eff6ff') return `Activating ${label}`;
+    // An edited timeline can reach the same paint on its way back to idle.
+    if (fill !== '#eff6ff') return source.value === example.source ? `Activating ${label}` : `${label} is changing state`;
   }
   return playing ? 'Starting workflow' : ms ? 'Paused' : 'Ready to play';
 }
