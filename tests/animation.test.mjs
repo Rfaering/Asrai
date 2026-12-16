@@ -366,6 +366,63 @@ test('samples adjacent handoffs in time order and docks each marker inside the r
   assert.deepEqual(await markerAt(250), emerging);
 });
 
+test('highlights only the chosen directed lane, including times when its ball is hidden', async () => {
+  const graph = 'A(Alpha) --> B(Beta) --> C(Gamma); B --- C';
+  const source = `animated-flowchart LR
+${graph}
+animation {
+  move B -> C from 800ms to 1600ms with routed handoff highlight green
+  move A -> B from 0ms to 800ms with handoff highlight amber
+  move B -> C from 1700ms to 2500ms with routed handoff
+}`;
+  const baseline = await execute({ protocolVersion: 1, operation: 'render', source: `flowchart LR\n${graph}` });
+  const shafts = svg => svg.match(/<path data-edge-source="[^>]+>/g);
+  const original = shafts(baseline.svg);
+  for (const [ms, selected, color, visible] of [
+    [800, 1, '#15803d', false],
+    [200, 0, '#b45309', true],
+    [799, 0, '#b45309', false],
+    [1000, 1, '#15803d', true],
+  ]) {
+    const { scene, svg } = await frame(source, ms);
+    assert.deepEqual(scene, baseline.scene);
+    const paths = shafts(svg);
+    assert.equal(paths.length, original.length);
+    for (const [index, path] of paths.entries()) {
+      if (index !== selected) assert.equal(path, original[index]);
+    }
+    assert.ok(paths[selected].includes(`stroke="${color}" stroke-width="2.5"`));
+    const arrows = new Map(Array.from(svg.matchAll(/<marker id="([^"]+)"[^>]*><path [^>]+fill="([^"]+)"/g),
+      ([, id, fill]) => [id, fill]));
+    const arrowFill = path => arrows.get(path.match(/marker-end="url\(#([^)]+)\)"/)[1]);
+    assert.equal(arrowFill(paths[selected]), color);
+    assert.equal(arrowFill(paths[1 - selected]), '#475569');
+    const ball = svg.match(/<circle [^>]+fill="([^"]+)"/);
+    assert.equal(ball?.[1], visible ? color : undefined);
+  }
+  assert.deepEqual(await frame(source, 1600), baseline);
+  assert.deepEqual(await frame(source, 1900), await frame(source.replaceAll(/ highlight \w+/g, ''), 1900));
+});
+
+test('diagnoses invalid highlights on future moves at the offending token', async () => {
+  const move = '\tmove A -> B from 100ms to 200ms';
+  for (const [suffix, token, code] of [
+    [' with routed handoff highlight\tconstructor', 'constructor', 'ASRAI_SYNTAX'],
+    [' with handoff highlight #15803d', '#15803d', 'ASRAI_SYNTAX'],
+    [' with handoff highlight', '', 'ASRAI_SYNTAX'],
+    [' highlight green', 'highlight', 'ASRAI_UNSUPPORTED'],
+  ]) {
+    const statement = move + suffix;
+    const source = `animated-flowchart LR\r\nA(Alpha) --> B(Beta)\r\nanimation {\r\n${statement}\r\n}`;
+    const response = await frame(source, 0);
+    assert.equal(response.accepted, false);
+    const [diagnostic] = response.diagnostics;
+    assert.equal(diagnostic.code, code);
+    assert.equal(diagnostic.line, 4);
+    assert.equal(diagnostic.column, statement.lastIndexOf(token) + 1);
+  }
+});
+
 test('mixes centered and routed handoffs and follows fractional ports in either direction', async () => {
   // Extra open edges shift both directed lanes above center without making either selector ambiguous.
   const graph = 'A(Alpha) --> B(Beta) --> C(Gamma) --> B; B --- C; B --- C; B --- C';

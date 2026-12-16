@@ -7,7 +7,7 @@ const animationEnd = /^[ \t]*\}[ \t]*$/;
 const eventLine = /^[ \t]*at[ \t]+([0-9]+)ms[ \t]+(activate|complete|deactivate)[ \t]+([A-Za-z_][A-Za-z0-9_]*)(?:[ \t]+(over)(?:[ \t]+([^ \t\r\n][^\r\n]*))?)?[ \t]*$/d;
 const nodeState = { activate: 'active', complete: 'complete', deactivate: 'idle' };
 const durationToken = /^([0-9]+)ms[ \t]*$/;
-const moveLine = /^[ \t]*move[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+->[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+from[ \t]+([0-9]+)ms[ \t]+to[ \t]+([0-9]+)ms(?:[ \t]+with[ \t]+(?:(routed)[ \t]+)?(handoff))?[ \t]*$/d;
+const moveLine = /^[ \t]*move[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+->[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+from[ \t]+([0-9]+)ms[ \t]+to[ \t]+([0-9]+)ms(?:[ \t]+with[ \t]+(?:(routed)[ \t]+)?(handoff))?(?:[ \t]+(highlight)(?:[ \t]+([^ \t\r\n]+))?)?[ \t]*$/d;
 
 function firstConflictLine(timelines, lastLine) {
   const hasConflict = throughLine => {
@@ -88,8 +88,14 @@ export function parseAnimationDocument(source) {
 
     const move = moveLine.exec(line);
     if (move) {
-      const [, from, to, startTime, endTime, routed, preset] = move;
+      const [, from, to, startTime, endTime, routed, preset, highlight, accent] = move;
       const handoff = preset && (routed ? 'routed' : 'centered');
+      if (highlight && !handoff) {
+        return reject(index + 1, move.indices[7][0] + 1, 'Highlighting requires a handoff.', 'ASRAI_UNSUPPORTED');
+      }
+      if (highlight && accent !== 'amber' && accent !== 'green') {
+        return reject(index + 1, (move.indices[8]?.[0] ?? line.length) + 1, 'Expected amber or green after highlight.');
+      }
       if (movements.length && (!handoff || !movements[0].handoff)) {
         return reject(index + 1, column(index), 'Multiple marker movements require the handoff preset on every move.', 'ASRAI_UNSUPPORTED');
       }
@@ -113,7 +119,7 @@ export function parseAnimationDocument(source) {
       if (edgeIndex === null) {
         return reject(index + 1, selectorColumn, `Multiple directed edges match ${from} -> ${to}.`);
       }
-      movements.push({ edgeIndex, timeMs: startMs, durationMs: endMs - startMs, handoff, line: index + 1, column: selectorColumn });
+      movements.push({ edgeIndex, timeMs: startMs, durationMs: endMs - startMs, handoff, accent, line: index + 1, column: selectorColumn });
       continue;
     }
 
@@ -255,21 +261,25 @@ function pointAtOffset(points, offset) {
   }
 }
 
-export function sampleEdgeMarker(movements, scene, timestampMs) {
+export function sampleMovement(movements, scene, timestampMs) {
   const active = movements.find(({ timeMs, durationMs }) => timestampMs >= timeMs && timestampMs - timeMs < durationMs);
   if (!active) return;
-  const { edgeIndex, timeMs, durationMs, handoff } = active;
-  const { source, target, points } = scene.edges[edgeIndex];
-  const elapsedMs = timestampMs - timeMs;
+  const { edgeIndex, timeMs, durationMs, handoff, accent } = active;
+  // The accent lasts for the whole interval, even when the ball is too small to draw.
+  const marker = sampleMarker(scene.edges[edgeIndex].points, timestampMs - timeMs, durationMs, handoff);
+  return { edgeIndex, accent, marker };
+}
+
+function sampleMarker(points, elapsedMs, durationMs, handoff) {
   if (handoff) {
     let length = 0;
     for (let index = 1; index < points.length; index++) length += segmentLength(points[index - 1], points[index]);
     const sample = sampleHandoff(length, elapsedMs, durationMs);
     if (!sample) return;
-    return { source, target, ...pointAtOffset(points, sample.offset), radius: sample.radius };
+    return { ...pointAtOffset(points, sample.offset), radius: sample.radius };
   }
   const [start, end] = points;
   const dx = end.x - start.x;
   const progress = elapsedMs / durationMs;
-  return { source, target, x: start.x + dx * progress, y: start.y + (end.y - start.y) * progress, radius: 5 };
+  return { x: start.x + dx * progress, y: start.y + (end.y - start.y) * progress, radius: 5 };
 }
