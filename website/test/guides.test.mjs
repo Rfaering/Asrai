@@ -54,7 +54,10 @@ test('four keyboard-accessible tiles, direct URLs, reload, back and ten live pre
     if (slug === 'decisions') await capture(page, 'guide-cake');
     if (slug === 'grouping') await capture(page, 'guide-cafe');
     await enter(page.getByRole('link', { name: /Next guide/ }));
-    await page.waitForURL(story(topics[(i + 1) % topics.length]));
+    const next = topics[(i + 1) % topics.length];
+    await page.waitForURL(story(next));
+    // The hash changes before the reader replaces the previous guide's links.
+    await page.waitForSelector(`#${next}-1`);
     await enter(page.locator('.story-nav a').first());
     await page.waitForSelector('.tiles');
   }
