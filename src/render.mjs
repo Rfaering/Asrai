@@ -8,7 +8,9 @@ const activePaint = {
   primaryBorderColor: '#92400e',
 };
 const completionColor = '#166534';
+const accentColors = { amber: '#b45309', green: '#15803d' };
 const arrowId = 'asrai-arrow';
+const accentArrowId = 'asrai-highlight-arrow';
 const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\r': '&#13;' };
 
 function renderLabel(label, attributes) {
@@ -103,41 +105,48 @@ function renderEdgeLabel(label, endpoints, points, canvasWidth) {
   return renderLabel(label, `${endpoints} x="${x + (right ? 6 : -6)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="central" font-size="${fontSize}"`);
 }
 
-function renderEdge({ source, target, points }, { label, directed }, canvasWidth, lineColor) {
-  const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
-  const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
-  const marker = directed ? ` marker-end="url(#${arrowId})"` : '';
-  const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
-  return `<path ${endpoints} d="${path}" fill="none" stroke="${lineColor}" stroke-width="1.5" stroke-linejoin="round"${marker}/>${text}`;
+function renderArrow(id, color) {
+  return `<marker id="${id}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${color}"/></marker>`;
 }
 
-export function renderFlowchart(model, scene, overrides, { nodeStates, edgeMarker } = {}) {
+function renderEdge({ source, target, points }, { label, directed }, canvasWidth, lineColor, accent) {
+  const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
+  const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
+  const marker = directed ? ` marker-end="url(#${accent ? accentArrowId : arrowId})"` : '';
+  const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
+  return `<path ${endpoints} d="${path}" fill="none" stroke="${accent ?? lineColor}" stroke-width="${accent ? 2.5 : 1.5}" stroke-linejoin="round"${marker}/>${text}`;
+}
+
+function renderBall({ source, target }, { x, y, radius }, fill = '#1d4ed8') {
+  return `<circle data-animation-marker="true" data-edge-source="${source}" data-edge-target="${target}" cx="${x}" cy="${y}" r="${radius}" fill="${fill}"/>`;
+}
+
+export function renderFlowchart(model, scene, overrides, { nodeStates, movement } = {}) {
   const { width, height } = scene;
   const palette = { ...defaultPalette, ...overrides };
+  const accent = accentColors[movement?.accent];
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
-  const edges = scene.edges.map((edge, index) => renderEdge(edge, model.edges[index], width, palette.lineColor));
+  const edges = scene.edges.map((edge, index) =>
+    renderEdge(edge, model.edges[index], width, palette.lineColor, index === movement?.edgeIndex ? accent : undefined));
   const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index], palette, nodeStates?.get(node.id)));
   const subgraphs = (model.subgraphs ?? []).map(({ id, label }, index) => {
     const { x, y, width, height } = scene.subgraphs[index];
     const text = renderLabel(label, `x="${x + 16}" y="${y + 22}" font-size="${labelSize(label, width - 32, 14)}"`);
     return `<g data-subgraph-id="${id}"><rect data-subgraph-shape="true" x="${x}" y="${y}" width="${width}" height="${height}" fill="none" stroke="#64748b" stroke-width="1.5"/>${text}</g>`;
   });
-  const marker = model.edges.some(({ directed }) => directed)
-    ? `<defs><marker id="${arrowId}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${palette.lineColor}"/></marker></defs>`
-    : '';
-  const movingMarker = edgeMarker
-    ? `<circle data-animation-marker="true" data-edge-source="${edgeMarker.source}" data-edge-target="${edgeMarker.target}" cx="${edgeMarker.x}" cy="${edgeMarker.y}" r="${edgeMarker.radius}" fill="#1d4ed8"/>`
+  const arrows = model.edges.some(({ directed }) => directed)
+    ? `<defs>${renderArrow(arrowId, palette.lineColor)}${accent ? renderArrow(accentArrowId, accent) : ''}</defs>`
     : '';
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" role="img" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="sans-serif" fill="#172b44">`,
     '<title>Flowchart</title>',
-    marker,
+    arrows,
     `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
     ...subgraphs,
     ...edges,
     ...nodes,
-    movingMarker,
+    movement?.marker && renderBall(scene.edges[movement.edgeIndex], movement.marker, accent),
     '</svg>',
   ].filter(Boolean).join('\n');
 }

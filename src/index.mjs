@@ -1,4 +1,4 @@
-import { parseAnimationDocument, sampleEdgeMarker, sampleNodeStates, validateMovementRoutes } from './animation.mjs';
+import { parseAnimationDocument, sampleMovement, sampleNodeStates, validateMovementRoutes } from './animation.mjs';
 import { parseFlowchart, parseFlowchartDocument, validateFlowchart } from './flowchart.mjs';
 import { layoutFlowchart } from './layout.mjs';
 import { renderFlowchart } from './render.mjs';
@@ -26,8 +26,8 @@ export async function execute(request) {
       const invalidRoute = validateMovementRoutes(parsed.movements, parsed.model, scene);
       if (invalidRoute) return invalidRoute;
       const nodeStates = sampleNodeStates(parsed.timelines, timestampMs);
-      const edgeMarker = sampleEdgeMarker(parsed.movements, scene, timestampMs);
-      return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette, { nodeStates, edgeMarker }) };
+      const movement = sampleMovement(parsed.movements, scene, timestampMs);
+      return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette, { nodeStates, movement }) };
     }
     if (operation === 'layout' || operation === 'render') {
       if (typeof source !== 'string') {
