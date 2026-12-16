@@ -180,24 +180,71 @@ async function seek(section, ms) {
   }, ms);
 }
 
-test('the pinned guide engine follows bends and returns Depot to idle without a check', async t => {
+for (const width of [1440, 390]) {
+  test(`the optional parcel route follows both bends to Home and resets at ${width}px`, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    const advance = await controlClock(page);
+    await page.goto(story('animation'));
+    const delivery = lesson(page, 1);
+    const editor = page.getByRole('textbox');
+    const original = await editor.inputValue();
+    const slider = page.getByRole('slider');
+    const play = delivery.locator('.play');
+    const ball = delivery.locator('[data-animation-marker]');
+    await enter(play);
+    const start = 1000;
+    await advance(start);
+    const load = page.getByRole('button', { name: 'Try a bent route' });
+    if (width === 390) await load.click();
+    else await enter(load);
+    assert.ok(await play.evaluate(button => button === document.activeElement));
+    const bent = await editor.inputValue();
+    assert.equal(bent, original.replace('depot(Depot) --> home', 'depot(Depot) --> locker(Locker)\n  depot --> home')
+      .replace('4400ms with handoff', '4400ms with routed handoff'));
+    assert.equal(await slider.inputValue(), '0');
+    assert.equal(await slider.getAttribute('max'), '5500');
+    assert.equal(await play.getAttribute('data-mode'), 'play');
+    assert.ok(await delivery.locator('[data-node-id="locker"]').isVisible());
+    await enter(play);
+    for (const [ms, x, y] of [[3200, 257.53, 40], [3763, 280, 92.59], [4040, 283.30, 136]]) {
+      await advance(start + ms);
+      assert.equal(await ball.getAttribute('data-edge-target'), 'home');
+      assert.ok(Math.abs(Number(await ball.getAttribute('cx')) - x) < 0.01, `x at ${ms}ms`);
+      assert.ok(Math.abs(Number(await ball.getAttribute('cy')) - y) < 0.01, `y at ${ms}ms`);
+    }
+    const radius = Number(await ball.getAttribute('r'));
+    await advance(start + 4300);
+    assert.ok(Number(await ball.getAttribute('cx')) > 304);
+    assert.ok(Number(await ball.getAttribute('r')) < radius);
+    await advance(start + 4400);
+    assert.equal(await ball.count(), 0);
+    await seek(delivery, 3763);
+    assert.equal(await ball.getAttribute('cx'), '280');
+    await capture(page, width === 390 ? 'guide-parcel-bend-mobile' : 'guide-parcel-bend');
+    await seek(delivery, 4400);
+    assert.equal(await ball.count(), 0);
+
+    await editor.fill(bent.replace('routed ', ''));
+    assert.match(await delivery.getByRole('alert').textContent(), /Line 10, column 8\b/);
+    assert.equal(await delivery.locator('svg').count(), 0);
+    if (width === 1440) await capture(page, 'guide-parcel-bend-error');
+    await editor.fill(bent);
+    await seek(delivery, 3763);
+    assert.equal(await delivery.getByRole('alert').textContent(), '');
+    assert.equal(await ball.getAttribute('cx'), '280');
+    await enter(delivery.locator('.reset'));
+    assert.equal(await editor.inputValue(), original);
+    assert.equal(await slider.inputValue(), '0');
+    assert.deepEqual(await delivery.locator('[data-node-id] text').allTextContents(), ['Shop', 'Depot', 'Home']);
+  });
+}
+
+test('the pinned guide engine returns Depot to idle without a check', async t => {
   const page = await openPage(t);
   await page.goto(story('animation'));
   const delivery = lesson(page, 1);
   const editor = delivery.locator('textarea');
   const original = await editor.inputValue();
-  const bent = original.replace('depot(Depot) --> home', 'depot(Depot) --> locker(Locker)\n  depot --> home')
-    .replace('4400ms with handoff', '4400ms with routed handoff');
-  await editor.fill(bent.replace('routed ', ''));
-  assert.match(await delivery.locator('.diagnostic').textContent(), /Line 10, column 8\b/);
-  assert.equal(await delivery.locator('svg').count(), 0);
-  await editor.fill(bent);
-  await seek(delivery, 3763);
-  const ball = delivery.locator('[data-animation-marker]');
-  assert.equal(await ball.getAttribute('cx'), '280');
-  assert.ok(Math.abs(Number(await ball.getAttribute('cy')) - 92.59) < 0.01);
-  await capture(page, 'guide-parcel-bend');
-
   const idle = original.replace('complete depot', 'deactivate depot');
   await editor.fill(idle.replace('deactivate depot over 300ms', 'deactivate depot over 0ms'));
   assert.match(await delivery.locator('.diagnostic').textContent(), /Line 10, column 35\b/);

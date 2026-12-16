@@ -23,6 +23,8 @@ Edit a source block to update its diagram. For example, change “Add frosting a
 
 The parcel animation starts paused and runs for 5500 ms. Editing, navigating or hiding the tab pauses playback. Try moving the second departure from 2700ms to 3500ms, then seek to 3200ms to see the longer wait.
 
+**Try a bent route** replaces the current draft with a delivery that offers two destinations. Press Play and watch the parcel leave Depot, turn down before Locker and turn right into Home. At 3.763 seconds it should be between the bends. Remove `routed` from the second move to see the diagnostic at `depot`. Restore `with routed handoff` to recover, or use **Reset** to return to the original straight route.
+
 ## Build and preview
 
 Use Node.js 24.13.1 and a Git checkout with the full engine commit from [engine.json](engine.json). Run these commands from the repository root.

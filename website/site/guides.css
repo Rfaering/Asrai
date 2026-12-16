@@ -73,7 +73,25 @@
   font: .91em ui-monospace, Consolas, monospace;
   overflow-wrap: anywhere;
 }
-.explanation code { padding: .08em .25em; background: #dfe7d6; border-radius: .2em; }
+.explanation code, .variation code { padding: .08em .25em; background: #dfe7d6; border-radius: .2em; }
+.variation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1rem;
+  margin-bottom: 1.2rem;
+}
+.variation button {
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--signal);
+  border: 1px solid #aac954;
+  border-radius: .6rem;
+  padding: .75rem 1rem;
+  font: 650 1rem/1.2 var(--display);
+}
+.variation button:hover { border-color: var(--ink); }
+.variation p { flex: 1 1 28rem; max-width: 74ch; line-height: 1.55; }
 .workbench {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(22rem, 100% - var(--diagram-width, 0px), 44%);

@@ -58,6 +58,18 @@ function story(guide) {
     if (guide.steps.length > 1) title.append(element('span', String(i + 1)), ' ');
     title.append(step.title);
     appendCopy(section.querySelector('.explanation'), step.explanation);
+    if (step.variation) {
+      const option = element('div');
+      option.className = 'variation';
+      const button = element('button', step.variation.label);
+      button.type = 'button';
+      const hint = element('p');
+      hint.id = `${title.id}-variation`;
+      button.setAttribute('aria-describedby', hint.id);
+      appendCopy(hint, step.variation.explanation);
+      option.append(button, hint);
+      section.querySelector('.workbench').before(option);
+    }
     appendCopy(section.querySelector('.exercise'), step.exercise);
     reader.append(section);
     if (!drafts.has(step)) drafts.set(step, { source: step.source, ms: 0 });
