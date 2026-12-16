@@ -141,9 +141,12 @@ a:hover { text-decoration-thickness: 2px; }
 #diagram [data-node-id] > text[data-completion-node-id] { fill: var(--signal); font: 650 11px system-ui, sans-serif; }
 #diagram path[data-completion-node-id] { stroke: var(--signal); }
 #diagram .light path[data-completion-node-id] { stroke: var(--ink); }
-#diagram path[data-edge-source] { stroke: #b6c7b9; }
-#diagram marker path { fill: #b6c7b9; }
-#diagram [data-animation-marker] { fill: var(--signal); stroke: var(--canvas); stroke-width: 1.25; }
+/* Map the pinned renderer's light-canvas accents to the dark stage. */
+#diagram :is([stroke="#b45309"], [fill="#b45309"]) { --route-accent: #fbbf24; }
+#diagram :is([stroke="#15803d"], [fill="#15803d"]) { --route-accent: #4ade80; }
+#diagram path[data-edge-source] { stroke: var(--route-accent, #b6c7b9); }
+#diagram marker path { fill: var(--route-accent, #b6c7b9); }
+#diagram [data-animation-marker] { fill: var(--route-accent, var(--signal)); stroke: var(--canvas); stroke-width: 1.25; }
 
 .transport { min-height: 4.75rem; }
 .play {

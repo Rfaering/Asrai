@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { browser, url, capture, controlClock, interceptFrame } from '../browser-tools.mjs';
+import { browser, url, capture, controlClock, interceptFrame, routeColors } from '../browser-tools.mjs';
 import { guides } from '../site/guides.mjs';
 
 async function openPage(t, options = {}) {
@@ -179,6 +179,69 @@ async function seek(section, ms) {
     slider.dispatchEvent(new Event('input'));
   }, ms);
 }
+
+test('the pinned guide engine follows bends and returns Depot to idle without a check', async t => {
+  const page = await openPage(t);
+  await page.goto(story('animation'));
+  const delivery = lesson(page, 1);
+  const editor = delivery.locator('textarea');
+  const original = await editor.inputValue();
+  const bent = original.replace('depot(Depot) --> home', 'depot(Depot) --> locker(Locker)\n  depot --> home')
+    .replace('4400ms with handoff', '4400ms with routed handoff');
+  await editor.fill(bent.replace('routed ', ''));
+  assert.match(await delivery.locator('.diagnostic').textContent(), /Line 10, column 8\b/);
+  assert.equal(await delivery.locator('svg').count(), 0);
+  await editor.fill(bent);
+  await seek(delivery, 3763);
+  const ball = delivery.locator('[data-animation-marker]');
+  assert.equal(await ball.getAttribute('cx'), '280');
+  assert.ok(Math.abs(Number(await ball.getAttribute('cy')) - 92.59) < 0.01);
+  await capture(page, 'guide-parcel-bend');
+
+  const idle = original.replace('complete depot', 'deactivate depot');
+  await editor.fill(idle.replace('deactivate depot over 300ms', 'deactivate depot over 0ms'));
+  assert.match(await delivery.locator('.diagnostic').textContent(), /Line 10, column 35\b/);
+  assert.equal(await delivery.locator('svg').count(), 0);
+  await editor.fill(idle);
+  await seek(delivery, 4550);
+  const depot = delivery.locator('[data-node-id="depot"] rect');
+  assert.equal(await depot.getAttribute('fill'), '#f6eec5');
+  assert.equal(await depot.getAttribute('stroke'), '#624c46');
+  await seek(delivery, 5500);
+  assert.equal(await depot.getAttribute('fill'), '#eff6ff');
+  assert.deepEqual(await delivery.locator('[data-completion-node-id]').evaluateAll(
+    checks => checks.map(check => check.dataset.completionNodeId)), ['shop', 'home']);
+  await capture(page, 'guide-parcel-idle');
+});
+
+test('the delivery editor keeps arrowheads scoped and clears highlights on arrival', async t => {
+  const page = await openPage(t, { viewport: { width: 390, height: 844 } });
+  await page.goto(story('animation'));
+  const delivery = lesson(page, 1);
+  const editor = delivery.locator('textarea');
+  const accented = (await editor.inputValue())
+    .replace('1900ms with handoff', '1900ms with handoff highlight amber')
+    .replace('4400ms with handoff', '4400ms with handoff highlight green');
+  await editor.fill(accented);
+  const plain = 'rgb(71, 85, 105)';
+  const amber = 'rgb(180, 83, 9)';
+  const green = 'rgb(21, 128, 61)';
+  for (const [ms, first, second, ball] of [
+    [300, amber, plain, null], [1300, amber, plain, amber], [1900, plain, plain, null],
+    [2700, plain, green, null], [4400, plain, plain, null], [3763, plain, green, green],
+  ]) {
+    await seek(delivery, ms);
+    assert.deepEqual(await routeColors(delivery), { edges: [[first, first], [second, second]], ball }, ms + 'ms');
+  }
+  await capture(page, 'guide-parcel-highlight');
+  await editor.fill(accented.replace('green', 'purple'));
+  assert.equal(await delivery.locator('svg').count(), 0);
+  assert.match(await delivery.locator('.diagnostic').textContent(), /Line 9, column 67\b/);
+  await capture(page, 'guide-parcel-invalid-accent');
+  await editor.fill(accented);
+  await seek(delivery, 3763);
+  assert.equal((await routeColors(delivery)).ball, green);
+});
 
 test('only the complete delivery renders, with both transfers, editing, seek and replay', async t => {
   const page = await openPage(t);
