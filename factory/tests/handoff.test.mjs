@@ -102,6 +102,18 @@ test('controlled GitHub calls ready once, wait for the rerun, then squash once w
   assert.equal(writes.length, 2);
 });
 
+test('the live website PR still needs its demo after checks pass', () => {
+  const pr = pull(true);
+  pr.body = body.replace('Minor', 'Medium');
+  rollup(pr).contexts = jobs(true, true);
+  const website = () => inspect(pr, base, ['website/site/editor.mjs'], policy);
+  const demo = '\n## Demo\n\nReplay the edit to see the new label.\n\nhttps://github.com/user-attachments/assets/8b62001f-76b0-46d6-b83b-1694ce9ae64f';
+  pr.body += demo;
+  assert.equal(website().action, 'ready');
+  pr.body = pr.body.replace(demo, '');
+  assert.throws(website, /Demo/);
+});
+
 test('a clean draft still requires readiness and a separate passing run', () => {
   const pr = pull(true);
   pr.mergeStateStatus = 'CLEAN';

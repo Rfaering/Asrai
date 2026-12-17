@@ -82,6 +82,16 @@ Use the [template](../.github/pull_request_template.md). For all work include [r
 
 Engine changes use `implementation` and the selected ID. Add the fenced worked example, related tests, independent review and verification instructions above. For other changes use `Capability: none`. Protected changes including explorer work take `factory`, otherwise website changes take `website` and remaining changes take `documentation`.
 
+### Website demos
+
+Every PR that changes the website needs a short Capture video in the PR description, including factory PRs that also change the site. This covers `website/site/`, the engine pin, build, dependencies and preview. Changes confined to website documentation, tests, test helpers, saved evidence or ignore rules need no video. An engine PR that only records website impact keeps its existing explorer evidence.
+
+1. Follow [Build and preview](../website/README.md#build-and-preview) and [Verify](../website/README.md#verify) at the reviewed head. Use the Capture skill `capture-demo-video` to record just the built site. Show the action and its visible result. For a static change, navigate to the changed view and pause there. Check readability and remove private information before sharing.
+2. Use `share-demo-video` to attach the final video to the GitHub PR. Follow [PR #105](https://github.com/Rfaering/Asrai/pull/105). Add one `## Demo` section before Evidence, describe what to watch for in a sentence and paste the new GitHub attachment URL on a line by itself. For example, “Play the edited delivery. The parcel and the arrow to Home turn green while the Locker arrow stays gray.” Keep recordings out of Git and retain the browser tests and screenshots.
+3. The trusted PR check and handoff check the section and URL format. A GitHub attachment URL alone cannot establish what was uploaded. The independent reviewer plays the video from the PR and checks that it matches the current build. On updates, reuse footage only if it still demonstrates the reviewed result. Replace stale footage before renewed sign-off.
+
+If capture, upload or playback fails, report the gap, keep the PR in draft and retry before handoff. A local file, screenshot or CI artifact cannot stand in for the attachment.
+
 ## Risk and handoff
 
 Open in draft. Include one visible section in every PR alongside any website record. Use one field per line. For example, after checking the guide, a reviewer might confirm this assessment.

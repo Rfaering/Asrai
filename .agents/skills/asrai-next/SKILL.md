@@ -33,4 +33,6 @@ Use a separate candidate based on the planned main SHA. Track the issue stage, i
 
 ## Finish either route
 
+For every PR that changes the website, follow [website demos](../../../docs/github-workflow.md#website-demos). Use Capture to record the built site and attach the video under `## Demo` in the PR body. Have the reviewer verify playback against the current head before handoff.
+
 Open a draft PR with `Closes #N` or update the matching PR. Verify the published head and watch checks through completion. Resolve recoverable failures using the repo workflow. Report the PR, independent review, checks and any remaining blockers. Follow [risk and handoff](../../../docs/github-workflow.md#risk-and-handoff). Obtain independent confirmation on the final revision. Respect holds. Mark verified drafts ready and check the new run. Only authorized Minor work can merge through the trusted command. Reconcile observed merges and leave Medium and High open.

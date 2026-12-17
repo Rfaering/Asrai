@@ -12,6 +12,9 @@ const { capabilities: caps } = await readBacklog();
 const backlog = { capabilities: caps, accepted: new Set() };
 const example = '```json\n{"accepted": true}\n```';
 const image = '![Example](https://raw.githubusercontent.com/Rfaering/Asrai/' + 'a'.repeat(40) + '/docs/reviews/FC001/header-tb-validate.png)';
+const video = 'https://github.com/user-attachments/assets/8b62001f-76b0-46d6-b83b-1694ce9ae64f';
+const caption = 'Play the delivery to see the parcel and arrow turn green together.';
+const demo = '\n## Demo\n\n' + caption + '\n\n' + video + '\n';
 function body(kind = 'implementation', cap = 'FC001') {
   const prose = [...sections, ...(kind === 'implementation' ? featureSections : [])].map((section) =>
     '## ' + section + '\n\nConcrete behavior and evidence for the owner.\n' + (section === 'Worked example' ? example + '\n' : ''),
@@ -52,7 +55,7 @@ test('feature review requires the selected capability, acceptance entry, and rev
 });
 
 test('short reviews cover support work without granting engine acceptance', () => {
-  for (const [kind, path] of [['website', 'website/site/playback.mjs'], ['factory', 'docs/reviews/interactive/review.mjs'], ['documentation', 'README.md']]) {
+  for (const [kind, path] of [['website', 'website/README.md'], ['factory', 'docs/reviews/interactive/review.mjs'], ['documentation', 'README.md']]) {
     const review = body(kind, 'none');
     assert.equal(review.match(/^## /gm).length, 4);
     assert.match(validateReview(review.replace('Rating: High', 'Rating: TBD'), [path], policy, backlog, issues).failures.join(), /Risk/);
@@ -63,6 +66,33 @@ test('short reviews cover support work without granting engine acceptance', () =
   assert.equal(classifyChanges(['website/build.mjs', '.github/workflows/website.yml'], policy.protectedPaths), 'factory');
 });
 
+test('site changes require the PR #105 demo format even alongside protected changes', () => {
+  const check = (files, evidence, kind = 'website') =>
+    validateReview(body(kind, 'none') + evidence, files, policy, backlog, issues).failures;
+  for (const path of ['website/site/playback.mjs', 'website/site/style.css', 'website/engine.json',
+    'website/build.mjs', 'website/package.json', 'website/package-lock.json']) {
+    assert.match(check([path], '').join(), /Demo/);
+    assert.deepEqual(check([path], demo.replaceAll('\n', '\r\n')), []);
+  }
+  const mixed = ['website/site/guides.mjs', 'factory/check.mjs'];
+  assert.match(check(mixed, '', 'factory').join(), /Demo/);
+  assert.deepEqual(check(mixed, demo, 'factory'), []);
+  assert.deepEqual(check(['website/test/homepage.test.mjs', 'website/evidence/guide.png', 'website/README.md'], ''), []);
+});
+
+test('only visible demo text and a standalone GitHub attachment in that section count', () => {
+  for (const invalid of [
+    demo + demo, '\n<!--' + demo + '-->', '\n~~~' + demo + '~~~', demo.replace(caption, ''),
+    demo.replace(video, '<!-- ' + video + ' -->'), demo.replace(video, '```\n' + video + '\n```'),
+    demo.replace(video, '## More\n' + video), demo.replace(video, image), demo.replace(video, 'file:///demo.webm'),
+    demo.replace('github.com', 'github.com.example.org'), demo.replace(video, video + '?token=123'),
+    demo.replace(video, '[Watch](' + video + ')'), demo.replace(video, 'https://github.com/user-attachments/assets/placeholder'),
+  ]) {
+    const review = validateReview(body('website', 'none') + invalid, ['website/site/index.html'], policy, backlog, issues);
+    assert.match(review.failures.join(), /Demo/, invalid);
+  }
+});
+
 test('every PR explains architecture impact, including when no page needs changing', () => {
   for (const [kind, cap, files] of [
     ['implementation', 'FC001', ['src/index.mjs', acceptedPath]],
@@ -70,7 +100,7 @@ test('every PR explains architecture impact, including when no page needs changi
     ['website', 'none', ['website/site/playback.mjs']],
     ['documentation', 'none', ['README.md']],
   ]) {
-    const review = body(kind, cap);
+    const review = body(kind, cap) + (kind === 'website' ? demo : '');
     const check = replacement => validateReview(review.replace(/## Architecture impact[^#]*/, replacement), files, policy, backlog, issues).failures;
     for (const incomplete of ['', '## Architecture impact\n<!-- Fill in the affected pages here. -->\n', '## Architecture impact\nTBD\n']) {
       assert.match(check(incomplete).join('\n'), /Architecture impact/);

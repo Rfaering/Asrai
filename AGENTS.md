@@ -24,6 +24,8 @@ Only a specified capability with accepted dependencies can enter implementation.
 
 ## Implementation and review
 
+For every PR that changes the website, use Capture to record the built site and attach the video in the PR description. Follow [website demos](docs/github-workflow.md#website-demos) even for mixed changes. Verify playback before marking the PR ready.
+
 Use GitHub issues for requested outcomes and PRs for the owner's verification. For a product feature, the controlling agent orchestrates separate builder and reviewer subagents, optionally delegates corrections to a fixer, and delegates opening or updating the feature PR to a separate PR author. Follow `factory/workflow.json` and the handoffs in `docs/github-workflow.md`. The reviewer verifies the final candidate using the trusted base after any source correction.
 
 For engine features, the PR author includes the technical change, worked example, related tests, the independent review outcome and live test explorer screenshots at immutable PR-head URLs. The engine PR adds exactly one ID to `specs/accepted.json` and uses `Closes #N`. The owner accepts the feature by merging. Calculate readiness from the specification state and accepted dependencies. Track development progress on the linked issue. Never enable native auto-merge.
