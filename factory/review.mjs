@@ -5,11 +5,38 @@ import { spawnSync } from 'node:child_process';
 import { json, options, root } from '../evaluation/lib/io.mjs';
 import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { isProtectedPath, nextCapability } from './backlog.mjs';
-import { websiteImpact } from './website-impact.mjs';
+import { visibleLines, websiteImpact } from './website-impact.mjs';
 import { riskRating } from './risk.mjs';
 
 export const sections=['Outcome','Architecture impact','Evidence'];
 export const featureSections=['Worked example','Related tests','Review','How to verify'];
+
+// Check the paths even for a factory PR that also changes the site.
+function changesSite(path) {
+  return path.startsWith('website/') && !/^website\/(?:test\/|evidence\/|[^/]+\.md$|\.gitignore$|browser-tools\.mjs$)/.test(path);
+}
+
+// GitHub attachment URLs do not identify media type. Reviewers check playback.
+const attachment = /^https:\/\/github\.com\/user-attachments\/assets\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+export function requireWebsiteDemo(body, files) {
+  if (!files.some(changesSite)) return;
+  const lines = visibleLines(body);
+  const headings = lines.filter(line => /^## Demo$/i.test(line));
+  if (headings.length !== 1) throw new Error('Include one ## Demo section with the Capture video for this website change.');
+  let video = false;
+  const description = [];
+  for (const line of lines.slice(lines.indexOf(headings[0]) + 1)) {
+    if (/^#{1,2}\s/.test(line)) break;
+    if (attachment.test(line)) video = true;
+    else if (!/^(?:\s|#|https?:|!|\[)/i.test(line)) description.push(line);
+  }
+  if (!video) throw new Error('Put the GitHub video attachment URL on its own line under ## Demo.');
+  const text = description.join(' ').trim();
+  if (!/\S\s+\S/.test(text) || /\b(TBD|TODO|FIXME)\b/i.test(text)) {
+    throw new Error('Describe the action and visible result under ## Demo.');
+  }
+}
+
 export function reviewMetadata(body='') {
   const clean=body.replace(/<!--[\s\S]*?-->/g,'');
   const kind=/^Change type: (implementation|factory|website|documentation)\s*$/m.exec(clean)?.[1];
@@ -42,6 +69,7 @@ export function validateReview(body,files,policy,backlog,issues) {
   }
   try {
     websiteImpact(body, { kind: actualKind, issue: meta.issue });
+    requireWebsiteDemo(body, files);
   } catch (error) {
     failures.push(error.message);
   }

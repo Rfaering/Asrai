@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { json, root } from '../evaluation/lib/io.mjs';
 import { verifyAcceptance } from '../evaluation/lib/integrity.mjs';
 import { riskRating } from './risk.mjs';
-import { reviewMetadata } from './review.mjs';
+import { requireWebsiteDemo, reviewMetadata } from './review.mjs';
 
 const repository = 'Rfaering/Asrai';
 const factoryJobs = ['Foundation (ubuntu-24.04)', 'Foundation (windows-latest)',
@@ -92,6 +92,7 @@ export function inspect(pr, base, files, policy) {
     throw new Error('Resolve conflicts, reviews and branch protection requirements first.');
   }
   const rating = riskRating(pr.body, files, policy);
+  requireWebsiteDemo(pr.body, files);
   const digest = createHash('sha256').update(JSON.stringify(review)).digest('hex');
   const runs = checkRuns(pr, files);
   const action = isDraft ? 'ready' : rating === 'Minor' ? 'merge' : 'owner';

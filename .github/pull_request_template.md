@@ -34,6 +34,16 @@ Decision:
 
 <!-- Name affected pages and changed interfaces or responsibilities, or explain why they stay the same. -->
 
+<!-- For website changes, including mixed PRs, use Capture on the built site.
+     Move this section outside the comment and replace the instructions. See docs/github-workflow.md#website-demos.
+
+## Demo
+
+Describe the action and what viewers should notice.
+
+Paste the uploaded GitHub video attachment URL on its own line.
+-->
+
 ## Evidence
 
 <!-- Show results, review findings and how to reproduce them. For engine PRs, use the generated screenshots at the final head SHA. -->
