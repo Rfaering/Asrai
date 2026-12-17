@@ -143,6 +143,7 @@
 .draft .diagnostic { color: #ffbc9b; }
 .draft .feedback { color: var(--signal); }
 .draft p:not(:last-child, :empty) { margin-bottom: .6rem; }
+.exercise { white-space: pre-line; }
 .exercise strong { color: var(--stage-text); margin-right: .25rem; }
 .presentation { color: var(--quiet); font-size: .85rem; margin-top: .6rem; }
 .story-nav {

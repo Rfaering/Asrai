@@ -291,36 +291,63 @@ for (const width of [1440, 390]) {
     await seek(delivery, 5500);
     assert.deepEqual(await checks(), ['shop', 'depot', 'home']);
   });
-}
 
-test('the delivery editor keeps arrowheads scoped and clears highlights on arrival', async t => {
-  const page = await openPage(t, { viewport: { width: 390, height: 844 } });
-  await page.goto(story('animation'));
-  const delivery = lesson(page, 1);
-  const editor = delivery.locator('textarea');
-  const accented = (await editor.inputValue())
-    .replace('1900ms with handoff', '1900ms with handoff highlight amber')
-    .replace('4400ms with handoff', '4400ms with handoff highlight green');
-  await editor.fill(accented);
-  const plain = 'rgb(71, 85, 105)';
-  const amber = 'rgb(180, 83, 9)';
-  const green = 'rgb(21, 128, 61)';
-  for (const [ms, first, second, ball] of [
-    [300, amber, plain, null], [1300, amber, plain, amber], [1900, plain, plain, null],
-    [2700, plain, green, null], [4400, plain, plain, null], [3763, plain, green, green],
-  ]) {
-    await seek(delivery, ms);
-    assert.deepEqual(await routeColors(delivery), { edges: [[first, first], [second, second]], ball }, ms + 'ms');
-  }
-  await capture(page, 'guide-parcel-highlight');
-  await editor.fill(accented.replace('green', 'purple'));
-  assert.equal(await delivery.locator('svg').count(), 0);
-  assert.match(await delivery.locator('.diagnostic').textContent(), /Line 9, column 67\b/);
-  await capture(page, 'guide-parcel-invalid-accent');
-  await editor.fill(accented);
-  await seek(delivery, 3763);
-  assert.equal((await routeColors(delivery)).ball, green);
-});
+  test(`the parcel and active arrow share a highlight until arrival at ${width}px`, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    const advance = await controlClock(page);
+    await page.goto(story('animation'));
+    const delivery = lesson(page, 1);
+    const editor = delivery.getByRole('textbox');
+    const original = await editor.inputValue();
+    const highlights = await delivery.locator('.exercise code').allTextContents();
+    assert.deepEqual(highlights.filter(text => text.startsWith('highlight ')), ['highlight amber', 'highlight green']);
+    const accented = original
+      .replace('1900ms with handoff', '1900ms with handoff highlight amber')
+      .replace('4400ms with handoff', '4400ms with handoff highlight green');
+    const plain = 'rgb(71, 85, 105)';
+    const amber = 'rgb(180, 83, 9)';
+    const green = 'rgb(21, 128, 61)';
+    const samples = [
+      [300, amber, plain, null], [1300, amber, plain, amber], [1900, plain, plain, null],
+      [2700, plain, green, null], [3763, plain, green, green], [4400, plain, plain, null],
+    ];
+    async function checkColors([ms, first, second, ball]) {
+      assert.deepEqual(await routeColors(delivery), { edges: [[first, first], [second, second]], ball }, ms + 'ms');
+    }
+
+    await seek(delivery, 3763);
+    const unaccented = await routeColors(delivery);
+    await editor.fill(accented);
+    await enter(delivery.locator('.play'));
+    for (const sample of samples) {
+      await advance(sample[0]);
+      await checkColors(sample);
+      if (sample[0] === 1300 && width === 1440) await capture(page, 'guide-parcel-amber');
+      if (sample[0] === 3763 && width === 390) await capture(page, 'guide-parcel-highlight');
+    }
+    await advance(5500);
+    assert.deepEqual(await delivery.locator('[data-completion-node-id]').evaluateAll(
+      nodes => nodes.map(node => node.dataset.completionNodeId)), ['shop', 'depot', 'home']);
+    for (const sample of [...samples.toReversed(), ...samples]) {
+      await seek(delivery, sample[0]);
+      await checkColors(sample);
+    }
+
+    await editor.fill(accented.replace('green', 'purple'));
+    assert.equal(await delivery.locator('svg').count(), 0);
+    assert.match(await delivery.getByRole('alert').textContent(), /Line 9, column 67\b/);
+    if (width === 390) await capture(page, 'guide-parcel-invalid-accent');
+    await editor.fill(accented);
+    await seek(delivery, 3763);
+    assert.equal(await delivery.getByRole('alert').textContent(), '');
+    assert.equal((await routeColors(delivery)).ball, green);
+    await enter(delivery.locator('.reset'));
+    assert.equal(await editor.inputValue(), original);
+    assert.equal(await delivery.getByRole('slider').inputValue(), '0');
+    await seek(delivery, 3763);
+    assert.deepEqual(await routeColors(delivery), unaccented);
+  });
+}
 
 test('the first delivery keeps both transfers, editing, seek and replay', async t => {
   const page = await openPage(t);

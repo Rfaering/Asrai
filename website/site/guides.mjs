@@ -62,7 +62,11 @@ export const guides = [
       {
         title: 'Complete the delivery',
         explanation: 'In the `animation` block, each `move` sets a departure and arrival time. `with handoff` eases the parcel between stops. Each `complete` cue draws a check `over 300ms`.',
-        exercise: 'Move the second departure from 2700ms to 3500ms to make the parcel wait longer. Or change `complete depot` to `deactivate depot` at 4400ms. As Home receives the parcel, Depot fades back to idle. Only Shop and Home finish with checks.',
+        exercise: [
+          'Move the second departure from 2700ms to 3500ms to make the parcel wait longer.',
+          'Or change `complete depot` to `deactivate depot` at 4400ms. Depot fades back to idle. Only Shop and Home finish with checks.',
+          'To follow the parcel by color, press Reset. Add `highlight amber` after `with handoff` on the first move and `highlight green` on the second. Press Play. The parcel matches each arrow until it arrives, then the arrow turns gray again.',
+        ].join('\n\n'),
         durationMs: 5500,
         source: delivery('home(Home)', 'handoff'),
       },
