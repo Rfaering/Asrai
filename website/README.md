@@ -25,6 +25,15 @@ Each parcel animation starts paused and runs for 5500 ms. Playing one pauses the
 
 To leave Depot ready for another parcel, change `at 4400ms complete depot over 300ms` to `at 4400ms deactivate depot over 300ms`. At 4.550 seconds Depot is halfway back to idle. At 4.700 seconds the fade is complete. Play to the end to see checks on Shop and Home only. **Reset** and replay to see all three checks again.
 
+To follow the parcel by color, **Reset** the first example and edit its two moves. Keep the cues between them.
+
+```text
+  move shop -> depot from 300ms to 1900ms with handoff highlight amber
+  move depot -> home from 2700ms to 4400ms with handoff highlight green
+```
+
+Press **Play**. At 1.300 seconds the parcel and the arrow to Depot are amber. At 3.763 seconds the parcel and the arrow to Home are green. Each arrow turns gray again on arrival. The checks appear at the same times as before.
+
 **Follow a bent route** has its own editor and player below the straight delivery. Press Play and watch the parcel leave Depot, turn down before Locker and turn right into Home. At 3.763 seconds it should be between the bends. Remove `routed` from the second move to see the diagnostic at `depot`. **Reset** restores the bent route and keeps the first example’s edits and position.
 
 ## Build and preview
@@ -60,7 +69,7 @@ Editor coverage includes the 1799/1800 ms boundary, marker clearance, error reco
 
 The [guide checks](test/guides.test.mjs) visit all eleven examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
 
-To check the pin manually, append `highlight amber` to the first `with handoff` in the Animation guide. At 1300 ms the first arrow and parcel should be amber. Replace `amber` with `purple` to check the diagnostic and cleared preview, then restore `amber`. Browser tests also cover the [bent delivery](https://github.com/Rfaering/Asrai/issues/98), [Depot fading to idle](https://github.com/Rfaering/Asrai/issues/100) and [both route highlights](https://github.com/Rfaering/Asrai/issues/102).
+Try [both route highlights](https://github.com/Rfaering/Asrai/issues/102) above. Replace `green` with `purple` to check the diagnostic at line 9, column 67 and the cleared preview. Restore `green`, then **Reset** to replay the original delivery without highlights. Browser tests also cover the [bent delivery](https://github.com/Rfaering/Asrai/issues/98) and [Depot fading to idle](https://github.com/Rfaering/Asrai/issues/100).
 
 ## Deploy
 
