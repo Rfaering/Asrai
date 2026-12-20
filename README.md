@@ -4,6 +4,8 @@
 
 Asrai validates, parses, lays out and renders a specified subset of flowcharts. It also renders animation frames at a given timestamp. Start with the [agent instructions](AGENTS.md), [development guide](docs/development.md) and [live test explorer](docs/reviews/interactive/README.md).
 
+Browse [Mermaid coverage](docs/discoveries/mermaid-coverage.md) to compare verified flowchart examples and choose one gap for `/asrai-spec`.
+
 ## Working on Asrai
 
 In an Asrai checkout, type `/` in Codex and choose the stage that fits the work. Review each result before moving on.
