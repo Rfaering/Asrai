@@ -65,6 +65,8 @@ export function compareResponse(actual, check) {
     return failures;
   }
   if (check.operation === 'parse') {
+    // Extension cases include optional fields and authored edge order. Do not discard either.
+    if (check.expected.ordered) return isDeepStrictEqual(actual.model, check.expected.model) ? [] : ['ordered semantic model differs'];
     try { return isDeepStrictEqual(normalizeModel(actual.model), normalizeModel(check.expected.model)) ? [] : ['semantic model differs']; }
     catch (error) { return [error.message]; }
   }

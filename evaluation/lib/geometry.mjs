@@ -66,7 +66,9 @@ export function geometryFailures(scene, model) {
     if (!Array.isArray(edge?.points) || edge.points.length < 2 || edge.points.some(p=>!p || !finite(p.x) || !finite(p.y))) { failures.push('invalid edge path'); continue; }
     if(edge.points.some(p=>p.x<0||p.y<0||p.x>scene.width||p.y>scene.height))failures.push('edge outside canvas');
     for (const [id,point] of [[edge.source,edge.points[0]],[edge.target,edge.points.at(-1)]]) {
-      const node=byId.get(id);
+      const groupSource = id === edge.source && model.edges.some(e =>
+        e.groupSource && e.source === edge.source && e.target === edge.target);
+      const node = groupSource ? scene.subgraphs?.find(group => group.id === id) : byId.get(id);
       if (!node) { failures.push('unknown edge endpoint'); continue; }
       const inside = point.x >= node.x-2 && point.x <= node.x+node.width+2 && point.y >= node.y-2 && point.y <= node.y+node.height+2;
       const boundary = Math.min(Math.abs(point.x-node.x),Math.abs(point.x-node.x-node.width),Math.abs(point.y-node.y),Math.abs(point.y-node.y-node.height)) <= 2;

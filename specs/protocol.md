@@ -53,6 +53,12 @@ For each subgraph draw one `<g data-subgraph-id="ID">` with a direct `<rect data
 
 Invalid transport, thrown exceptions, nonzero exits, malformed results, timeout, missing browser tools, permission errors and unsupported product responses are hard failures. Nothing is silently skipped. The adapter is a factory integration seam, not a commitment to a final public Mermaid drop-in API.
 
+## Flowchart extension requests
+
+[FC025–FC050](flowchart-extensions.md) reuse these operations. The exact ordered model for each example is the fixture's `graph`. In addition to the base fields, edges can carry `stroke`, `startTip`, `endTip`, `minSpan`, `invisible`, `groupSource`, `color`, `id` or `animate`. Nodes can carry `fill` or `bold` and six new shape names. Groups can carry `direction` or `collapsed`. Omit absent fields. The optional `projection` replaces the graph solely for visible layout and rendering. An outgoing group link attaches to its frame.
+
+FC050 also permits `renderFrame` on the specified ordinary flowchart with named edge animation. Use its source unchanged for the static render at phase zero. The only added presentation attribute is `stroke-dashoffset` for timestamped dash positions and that static baseline. The [sampling rule](flowchart-extensions.md#named-edges-and-motion) is independent of the following storyboard grammar.
+
 ## Timestamped flowchart frames
 
 The [animation frame specification](animation-frames.md) defines the `renderFrame` operation. Its request has `protocolVersion: 1`, `operation: "renderFrame"`, the complete animated document in `source`, and `timestampMs` as a nonnegative safe integer.

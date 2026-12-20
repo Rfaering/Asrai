@@ -12,7 +12,23 @@ export async function readBacklog() {
 }
 
 export async function readCases(ids, seed) {
-  return [...await json('fixtures/flowchart/cases.json'), ...generatedChecks(ids, seed)];
+  const cases = await json('fixtures/flowchart/cases.json');
+  // A selected successor replaces exactly one historical rejection on the same input.
+  // Keep the rejection live for every earlier capability and accepted-only run.
+  const replaced = new Set();
+  for (const fixture of cases) {
+    if (!fixture.graph) continue;
+    const { supersedes, graph, projection = graph, checks } = fixture;
+    if (supersedes && ids.has(checks[0].capability)) replaced.add(supersedes);
+    for (const { operation, expected } of checks) {
+      if (operation === 'parse') expected.model = graph;
+      if (operation === 'layout' || operation === 'render') {
+        expected.model = projection;
+        expected.inspectFlow = true;
+      }
+    }
+  }
+  return [...cases.filter(({ id }) => !replaced.has(id)), ...generatedChecks(ids, seed)];
 }
 
 export async function readFrameCases() {
@@ -42,7 +58,7 @@ export async function readFrameCases() {
     const seenTimes = new Set();
     const uniqueEdge = ({ source, target }) => graph.edges.filter(edge =>
       edge.directed && edge.source === source && edge.target === target).length === 1;
-    for (const { timestampMs, activeNodes, completedNodes = [], marker, highlight, nodePaint, drawnChecks, sameAsTimestampMs } of samples) {
+    for (const { timestampMs, activeNodes, completedNodes = [], dash, marker, highlight, nodePaint, drawnChecks, sameAsTimestampMs } of samples) {
       if (!Number.isSafeInteger(timestampMs) || timestampMs < 0 || !Array.isArray(activeNodes) ||
           !Array.isArray(completedNodes)) {
         throw new Error(`Invalid frame expectation in ${id} at ${timestampMs} ms.`);
@@ -50,6 +66,9 @@ export async function readFrameCases() {
       const states = [...activeNodes, ...completedNodes];
       if (new Set(states).size !== states.length || states.some((nodeId) => !nodeIds.has(nodeId))) {
         throw new Error(`Invalid node states in ${id} at ${timestampMs} ms.`);
+      }
+      if (dash && (!uniqueEdge(dash) || !Number.isFinite(dash.offset))) {
+        throw new Error(`Invalid edge dash in ${id} at ${timestampMs} ms.`);
       }
       if (marker) {
         const { progress, handoff, routed } = marker;

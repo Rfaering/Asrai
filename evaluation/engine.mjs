@@ -1,3 +1,4 @@
+import { layoutFlowFailures, drawingFlowFailures, dashFailures } from './lib/flow.mjs';
 import { performance } from 'node:perf_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { adapterPath, candidateExchange, candidateRequest } from './lib/process.mjs';
@@ -142,6 +143,7 @@ export function createEngine(candidate) {
   }
 
   async function runFrameCase({ id, source, baselineSource, model, samples, diagnostic }, policy) {
+    const inspectFlow = samples?.some(sample => sample.dash);
     const request = async (input, { diagnostic: expectedDiagnostic, marker } = {}) => {
       try {
         const { actual, output } = await exchange(input, policy);
@@ -157,7 +159,7 @@ export function createEngine(candidate) {
         const failures = compareResponse(actual, { operation: input.operation });
         if (failures.length) return { actual, output, failures };
         if (typeof actual.svg !== 'string') return { actual, output, failures: ['missing SVG'] };
-        const drawing = await inspect(actual.svg, { recordFrame: true, markerProgress: marker?.progress,
+        const drawing = await inspect(actual.svg, { recordFrame: true, inspectFlow, markerProgress: marker?.progress,
           route: marker?.routed ? marker : undefined });
         failures.push(...geometryFailures(actual.scene, model), ...svgFailures(actual, model, drawing));
         if (!drawing.failures.length && !drawing.title?.trim()) failures.push('SVG needs a nonempty diagram title');
@@ -177,6 +179,7 @@ export function createEngine(candidate) {
       baseline.failures.push('unexpected animation decorations in static render');
     }
     const results = [];
+    if (inspectFlow && !baseline.failures.length) baseline.failures.push(...drawingFlowFailures(model,baseline.drawing.flow));
     const activePaint = new Map();
     const outputByTime = new Map();
     for (const sample of samples) {
@@ -184,6 +187,9 @@ export function createEngine(candidate) {
       const frame = await request({ operation: 'renderFrame', source, timestampMs }, sample);
       const failures = [...baseline.failures.map((failure) => `static baseline: ${failure}`), ...frame.failures];
       if (!failures.length) failures.push(...compareFrame(baseline, frame, sample, activePaint));
+      if (sample.dash && !failures.length) {
+        failures.push(...dashFailures(model,baseline.drawing.flow,frame.drawing.flow,sample.dash));
+      }
       const earlier = outputByTime.get(timestampMs);
       if (earlier && frame.output && !earlier.equals(frame.output)) failures.push('repeated timestamp response bytes differ');
       if (sameAsTimestampMs !== undefined) {
@@ -207,6 +213,7 @@ export function createEngine(candidate) {
       return { actual, elapsedMs: performance.now() - start };
     };
     const checks = checksFor(fixture.checks, operation);
+    const inspectFlow = checks.some(({ expected }) => expected.inspectFlow);
     const recordPalette = checks.some(({ expected }) => expected.palette);
     let observation;
     try { observation = await request(); }
@@ -233,6 +240,10 @@ export function createEngine(candidate) {
           if (operation === 'layout' || operation === 'render') {
             row.failures.push(...geometryFailures(actual.scene, check.expected.model));
             if (!row.failures.length) row.metrics.quality = qualityMetrics(actual.scene);
+            if (check.expected.inspectFlow && !row.failures.length) {
+              const plain = check.expected.spanControl && await request(check.expected.spanControl);
+              row.failures.push(...layoutFlowFailures(actual.scene, check.expected, plain?.actual.scene));
+            }
             if (directionDiffers(actual.scene, check)) row.failures.push('layout direction differs');
           }
 
@@ -246,9 +257,12 @@ export function createEngine(candidate) {
           if (operation === 'render') {
             if (typeof actual.svg !== 'string') row.failures.push('missing SVG');
             else {
-              inspection ??= inspect(actual.svg, { recordPalette });
+              inspection ??= inspect(actual.svg, { recordPalette, inspectFlow });
               const drawing = await inspection;
               row.failures.push(...svgFailures(actual, check.expected.model, drawing));
+              if (check.expected.inspectFlow && !row.failures.length) {
+                row.failures.push(...drawingFlowFailures(check.expected.model, drawing.flow));
+              }
               if (check.expected.palette && !drawing.failures.length) {
                 row.failures.push(...paletteFailures(check.expected.palette, drawing.palette));
               }
