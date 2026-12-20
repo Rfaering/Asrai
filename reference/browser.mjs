@@ -43,6 +43,33 @@ export async function observe(browser, source, config, { render=false, recordPal
       try { parsed=await mermaid.parse(source,{suppressErrors:true}); }
       catch(error) { return {accepted:false,error:String(error.message)}; }
       if (!parsed) return {accepted:false};
+      if (parsed.diagramType === 'xychart') {
+        // Public rendered output only. The zero tick, not the padded rectangle bottom, anchors values.
+        const {svg} = await mermaid.render('asraiOracle', source);
+        document.body.innerHTML = svg;
+        await document.fonts.ready;
+        const boxes = selector => [...document.querySelectorAll('svg ' + selector)].map(el => {
+          const {x, y, width, height} = el.getBoundingClientRect();
+          return {text: el.textContent.trim(), center: x + width / 2, y, width, height};
+        });
+        const labels = boxes('text');
+        const ticks = boxes('.ticks :is(line,path)').filter(t => t.width && !t.height);
+        const tick = value => {
+          const label = labels.find(l => l.text === String(value));
+          const matches = ticks.filter(t => label && Math.abs(t.y - label.y - label.height / 2) < 4);
+          if (matches.length !== 1) throw new Error('Missing XY tick ' + value);
+          return matches[0].y;
+        };
+        const zero = tick(0), span = zero - tick(10);
+        if (!(span > 0)) throw new Error('Invalid XY range');
+        const bars = boxes('[class^="bar-plot-"] rect').sort((a,b) => a.center - b.center).map(rect => {
+          const label = labels.find(l => l.y > zero && Math.abs(l.center - rect.center) < 3);
+          if (!label || !rect.width || !rect.height) throw new Error('Missing XY bar or category');
+          return {label: label.text, value: Number(((zero - rect.y) * 10 / span).toFixed(3))};
+        });
+        return {accepted:true, diagramType:parsed.diagramType, svg,
+          model:{type:'xychart', orientation:'vertical', domain:[0,10], bars}, visual:{tickSpan:span}};
+      }
       // Reference-only observation adapter. DB methods are version-specific, never product APIs.
       const diagram=await mermaid.mermaidAPI.getDiagramFromText(source);
       const db=diagram.db;
@@ -99,11 +126,11 @@ export async function observe(browser, source, config, { render=false, recordPal
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route }={}) {
+export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route, xy=false }={}) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
-    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame,markerProgress,route})=>{
+    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame,markerProgress,route,xy})=>{
       const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
       const failures=[];
       if (doc.querySelector('parsererror') || doc.documentElement.localName!=='svg' || doc.documentElement.namespaceURI!=='http://www.w3.org/2000/svg') return {failures:['invalid SVG XML']};
@@ -125,6 +152,7 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       if (failures.length) return {failures:[...new Set(failures)]};
       document.body.append(document.importNode(doc.documentElement,true));
       const svgElement=document.querySelector('svg');
+      if (xy) return {failures};
       const visible=el=>{
         for(let current=el;current&&current!==document.body;current=current.parentElement){const style=getComputedStyle(current);if(style.display==='none'||style.visibility==='hidden'||Number(style.opacity)===0)return false;}
         return true;
@@ -372,7 +400,79 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       }
       if (recordPalette || recordFrame) result.title = svgElement.querySelector(':scope > title')?.textContent;
       return result;
-    },{svg,recordPalette,recordFrame,markerProgress,route}));
+    },{svg,recordPalette,recordFrame,markerProgress,route,xy}));
+    if (xy && !inspected.failures.length) return await bounded(page.evaluate(measureBars));
     return inspected;
   } finally { await page.close(); }
+}
+
+
+// Runs in Chromium after the common inert XML and attribute checks. XY001 uses a
+// small flat drawing vocabulary so no metadata, clipping or transforms can hide a bar.
+function measureBars() {
+  const svg = document.querySelector('svg');
+  const fail = message => ({failures: [message]});
+  const profile = {
+    svg: ['xmlns','role','width','height','viewBox'],
+    title: [],
+    rect: ['x','y','width','height','fill'],
+    line: ['x1','y1','x2','y2','stroke','stroke-width'],
+    text: ['x','y','fill','font-size','text-anchor','dominant-baseline','font-family'],
+  };
+  for (const el of [svg, ...svg.querySelectorAll('*')]) {
+    const allowed = profile[el.localName];
+    if (!allowed || el.namespaceURI !== svg.namespaceURI || (el !== svg && (el.parentElement !== svg || el.localName === 'svg')) ||
+        el.getAttributeNames().some(name => !allowed.includes(name))) return fail('unsupported XY drawing');
+  }
+  const {x, y, width, height} = svg.viewBox.baseVal;
+  if (x || y || !width || !height || Number(svg.getAttribute('width')) !== width ||
+      Number(svg.getAttribute('height')) !== height || svg.getAttribute('role') !== 'img' ||
+      svg.querySelectorAll('title').length !== 1) return fail('invalid XY viewport or accessible image');
+  const elements = tag => [...svg.querySelectorAll(tag)];
+  const rects = elements('rect'), lines = elements('line'), texts = elements('text');
+  if (rects.length !== 3 || lines.length !== 2 || texts.length !== 5) return fail('missing or extra XY marks');
+  const context = document.createElement('canvas').getContext('2d', {willReadFrequently:true});
+  for (const el of [...rects, ...lines, ...texts]) {
+    const style = getComputedStyle(el);
+    const color = el.localName === 'line' ? style.stroke : style.fill;
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = 'transparent';
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    const [r,g,b,a] = context.getImageData(0, 0, 1, 1).data;
+    if (a !== 255 || Math.min(r,g,b) > 230 || color.includes('url(')) return fail('invisible XY paint');
+  }
+  const box = el => {
+    const {x,y,width,height} = el.getBBox();
+    return {x,y,width,height};
+  };
+  const labels = texts.map(el => ({...box(el), text:el.textContent.trim()}));
+  for (const [i, label] of labels.entries()) {
+    const {x,y,width:w,height:h} = label;
+    if (w <= 0 || h < 8 || x < 0 || y < 0 || x + w > width || y + h > height ||
+        labels.slice(0,i).some(b => x < b.x+b.width && x+w > b.x && y < b.y+b.height && y+h > b.y)) {
+      return fail('clipped or overlapping XY labels');
+    }
+  }
+  const bars = rects.map(box).sort((a,b) => a.x - b.x);
+  const ticks = lines.sort((a,b) => box(a).y - box(b).y);
+  const [tenY, zeroY] = ticks.map(el => box(el).y);
+  for (const [i, line] of ticks.entries()) {
+    const tick = box(line), stroke = parseFloat(getComputedStyle(line).strokeWidth);
+    const label = labels.find(l => l.text === (i ? '0' : '10'));
+    if (!label || tick.height !== 0 || !(stroke >= 1 && stroke <= 2) ||
+        tick.x < 0 || tick.x + tick.width > width || tick.x > bars[0].x ||
+        tick.x + tick.width < bars[2].x + bars[2].width ||
+        label.x + label.width > tick.x || Math.abs(label.y + label.height / 2 - tick.y) > 3) {
+      return fail('XY scale or tick label differs');
+    }
+  }
+  const categories = labels.filter(l => l.y > zeroY).sort((a,b) => a.x - b.x);
+  if (categories.length !== 3) return fail('missing XY categories below bars');
+  for (const [i, bar] of bars.entries()) {
+    const label = categories[i];
+    if (Math.abs(label.x + label.width / 2 - bar.x - bar.width / 2) > 2) return fail('misaligned XY category');
+    bar.label = label.text;
+  }
+  return {failures:[], title:svg.querySelector('title').textContent.trim(), scene:{width,height,zeroY,tenY,bars}};
 }

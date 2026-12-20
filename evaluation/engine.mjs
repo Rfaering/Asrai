@@ -2,6 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { adapterPath, candidateExchange, candidateRequest } from './lib/process.mjs';
 import { compareResponse } from './lib/compare.mjs';
+import { xyGeometryFailures, xyDrawingFailures } from './lib/xy.mjs';
 import { geometryFailures, qualityMetrics } from './lib/geometry.mjs';
 import { checksFor, operationFor, productOperations } from './lib/operations.mjs';
 import { paletteFailures } from './lib/palette.mjs';
@@ -230,7 +231,10 @@ export function createEngine(candidate) {
       try {
         row.failures.push(...compareResponse(actual, check));
         if (actual?.status === 'ok') {
-          if (operation === 'layout' || operation === 'render') {
+          const xy = check.expected.model?.type === 'xychart';
+          if (xy && (operation === 'layout' || operation === 'render')) {
+            row.failures.push(...xyGeometryFailures(actual.scene, check.expected.model));
+          } else if (operation === 'layout' || operation === 'render') {
             row.failures.push(...geometryFailures(actual.scene, check.expected.model));
             if (!row.failures.length) row.metrics.quality = qualityMetrics(actual.scene);
             if (directionDiffers(actual.scene, check)) row.failures.push('layout direction differs');
@@ -245,7 +249,12 @@ export function createEngine(candidate) {
 
           if (operation === 'render') {
             if (typeof actual.svg !== 'string') row.failures.push('missing SVG');
-            else {
+            else if (xy) {
+              if (!row.failures.length) {
+                inspection ??= inspect(actual.svg, { xy: true });
+                row.failures.push(...xyDrawingFailures(actual.scene, check.expected.model, await inspection));
+              }
+            } else {
               inspection ??= inspect(actual.svg, { recordPalette });
               const drawing = await inspection;
               row.failures.push(...svgFailures(actual, check.expected.model, drawing));

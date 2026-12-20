@@ -1,0 +1,46 @@
+[
+  {
+    "id": "xy-week",
+    "source": "xychart\n  x-axis [Mon, Tue, Wed]\n  y-axis 0 --> 10\n  bar [3, 7, 5]",
+    "oracle": {"accepted":true,"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":7},{"label":"Wed","value":5}]}},
+    "checks": [
+      {"capability":"XY001","operation":"validate","expected":{"accepted":true,"diagramType":"xychart"}},
+      {"capability":"XY001","operation":"parse","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":7},{"label":"Wed","value":5}]}}},
+      {"capability":"XY001","operation":"layout","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":7},{"label":"Wed","value":5}]}}},
+      {"capability":"XY001","operation":"render","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":7},{"label":"Wed","value":5}]}}},
+      {"capability":"XY001","operation":"determinism","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":7},{"label":"Wed","value":5}]}}}
+    ]
+  },
+  {
+    "id": "xy-reordered",
+    "source": "xychart\n  x-axis [Wed, Mon, Tue]\n  y-axis 0 --> 10\n  bar [7, 5, 3]",
+    "oracle": {"accepted":true,"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Wed","value":7},{"label":"Mon","value":5},{"label":"Tue","value":3}]}},
+    "checks": [
+      {"capability":"XY001","operation":"validate","expected":{"accepted":true,"diagramType":"xychart"}},
+      {"capability":"XY001","operation":"parse","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Wed","value":7},{"label":"Mon","value":5},{"label":"Tue","value":3}]}}},
+      {"capability":"XY001","operation":"layout","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Wed","value":7},{"label":"Mon","value":5},{"label":"Tue","value":3}]}}},
+      {"capability":"XY001","operation":"render","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Wed","value":7},{"label":"Mon","value":5},{"label":"Tue","value":3}]}}},
+      {"capability":"XY001","operation":"determinism","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Wed","value":7},{"label":"Mon","value":5},{"label":"Tue","value":3}]}}}
+    ]
+  },
+  {
+    "id": "xy-edit",
+    "source": "xychart\n  x-axis [Mon, Tue, Wed]\n  y-axis 0 --> 10\n  bar [3, 4, 5]",
+    "oracle": {"accepted":true,"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":4},{"label":"Wed","value":5}]}},
+    "checks": [
+      {"capability":"XY001","operation":"validate","expected":{"accepted":true,"diagramType":"xychart"}},
+      {"capability":"XY001","operation":"parse","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":4},{"label":"Wed","value":5}]}}},
+      {"capability":"XY001","operation":"layout","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":4},{"label":"Wed","value":5}]}}},
+      {"capability":"XY001","operation":"render","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":4},{"label":"Wed","value":5}]}}},
+      {"capability":"XY001","operation":"determinism","expected":{"model":{"type":"xychart","orientation":"vertical","domain":[0,10],"bars":[{"label":"Mon","value":3},{"label":"Tue","value":4},{"label":"Wed","value":5}]}}}
+    ]
+  },
+  {
+    "id": "xy-missing",
+    "source": "xychart\n  x-axis [Mon, Tue, Wed]\n  y-axis 0 --> 10\n  bar [3, , 5]",
+    "oracle": {"accepted":false},
+    "checks": [
+      {"capability":"XY001","operation":"validate","expected":{"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":4}}
+    ]
+  }
+]

@@ -650,6 +650,42 @@
         "authored-review-loop:renderFrame"
       ],
       "specification": "specified"
+    },
+    {
+      "id": "XY001",
+      "priority": 100,
+      "milestone": "xy-bar-v1",
+      "description": "Draw three vertical bars from a true zero baseline",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/xy-bar.md",
+        "fixtures": [
+          "xy-week",
+          "xy-reordered",
+          "xy-edit",
+          "xy-missing"
+        ]
+      },
+      "dependencies": [],
+      "acceptanceCriteria": [
+        "xy-week:validate",
+        "xy-week:parse",
+        "xy-week:layout",
+        "xy-week:render",
+        "xy-week:determinism",
+        "xy-reordered:validate",
+        "xy-reordered:parse",
+        "xy-reordered:layout",
+        "xy-reordered:render",
+        "xy-reordered:determinism",
+        "xy-edit:validate",
+        "xy-edit:parse",
+        "xy-edit:layout",
+        "xy-edit:render",
+        "xy-edit:determinism",
+        "xy-missing:validate"
+      ],
+      "specification": "specified"
     }
   ]
 }

@@ -8,8 +8,8 @@ The CLI and explorer call the same evaluation engine. It executes the adapter in
 
 | Checks | Rule |
 | --- | --- |
-| Validation and Model | Match acceptance or rejection, structured diagnostics, and canonical graph semantics |
-| Layout | Require finite, contained bounds, node and edge coverage, attached paths, and direction where specified |
+| Validation and Model | Match acceptance or rejection, structured diagnostics, and canonical graph semantics or ordered XY pairs |
+| Layout | Require finite, contained bounds, node and edge coverage, attached paths, and direction where specified. For [XY bars](../specs/xy-bar.md), check the shared zero baseline and heights against the explicit scale |
 | SVG | Inspect the drawn SVG for safety, geometry, visible labels, accessibility, and agreement with the scene |
 | Determinism and benchmark | Compare fresh render responses and enforce per-request time and output limits. Median timing and geometry quality metrics are advisory |
 | Infrastructure | A check that cannot run blocks evaluation. The explorer marks it unavailable |

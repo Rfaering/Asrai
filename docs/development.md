@@ -45,6 +45,7 @@ On Linux, Chromium system libraries may be needed: `npm exec --prefix reference 
 | `src/` | Engine, adapter, parsing, layout, animation and SVG rendering |
 | `reference/` | Isolated pinned Mermaid/Chromium environment and observed reference results |
 | `specs/` | Scope, protocol, capability DAG, protected acceptance inputs and merge state |
+| `fixtures/xy/` | Ordered bar examples and malformed input for the XY milestone |
 | `fixtures/flowchart/` | Authored, independently oracle-verified examples and expectations |
 | `evaluation/` | Shared engine, trusted contract loading and integrity, process boundary and checks |
 | `factory/` | Work selection, agent handoffs, PR validation and the trusted merge gate |

@@ -34,6 +34,14 @@ function normalizeSubgraphs(subgraphs, nodeIds) {
 }
 
 export function normalizeModel(model) {
+  if (model?.type === 'xychart') {
+    if (model.orientation !== 'vertical' || !isDeepStrictEqual(model.domain, [0, 10]) ||
+        !Array.isArray(model.bars) || model.bars.length !== 3 ||
+        new Set(model.bars.map(bar => bar?.label)).size !== 3 ||
+        model.bars.some(bar => typeof bar?.label !== 'string' || !/^[A-Za-z]+$/.test(bar.label) ||
+          !Number.isInteger(bar.value) || bar.value <= 0 || bar.value >= 10)) throw new Error('invalid XY model');
+    return model;
+  }
   if (!model || model.type !== 'flowchart' || !['TB','BT','LR','RL'].includes(model.direction)) throw new Error('invalid model header');
   if (!Array.isArray(model.nodes) || !Array.isArray(model.edges)) throw new Error('model needs nodes and edges');
   const nodes = model.nodes.map(({ id, label, shape }) => {
@@ -57,7 +65,7 @@ export function compareResponse(actual, check) {
     if (actual.accepted !== check.expected.accepted) failures.push('syntax acceptance differs');
     if (!Array.isArray(actual.diagnostics)) failures.push('diagnostics must be an array');
     if (actual.accepted === true && actual.diagnostics?.length) failures.push('accepted validation must have no diagnostics');
-    if (actual.accepted === true && actual.diagramType !== 'flowchart') failures.push('diagram type differs');
+    if (actual.accepted === true && actual.diagramType !== (check.expected.diagramType ?? 'flowchart')) failures.push('diagram type differs');
     if (actual.accepted === false && (!Array.isArray(actual.diagnostics) || !actual.diagnostics.length || actual.diagnostics.some(d => typeof d?.code !== 'string' || !d.code || d.severity !== 'error' || !Number.isInteger(d.line) || d.line < 1 || !Number.isInteger(d.column) || d.column < 1 || typeof d.message !== 'string' || !d.message))) failures.push('invalid structured diagnostic');
     if (check.expected.diagnosticCode && actual.diagnostics?.[0]?.code !== check.expected.diagnosticCode) failures.push('diagnostic code differs');
     if (check.expected.diagnosticLine && actual.diagnostics?.[0]?.line !== check.expected.diagnosticLine) failures.push('diagnostic line differs');

@@ -8,8 +8,9 @@
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
   "fixturesSha256": "091a9942a52da0f721e7e45464ecaf3a035b0d888bb05162123a535aab63c30b",
-  "adapterSha256": "06ed53d89e0fbd68117ba8be1474b222e5833e7dbf434db2a03418f2d99a6898",
-  "cliSha256": "0ba21eb94c3a6bf184f91e19598668a0a989fd7c9ce388a3cbf1ce5c42e0c754",
+  "xyFixturesSha256": "2da7bbd630180fa2d6318d14f8162503767cc48b70f1683caffca4a40d2e885d",
+  "adapterSha256": "8d4284e6346a15b6848051772a5f6dbc2ddd7b88f4c2fcf9ab064800f178ee42",
+  "cliSha256": "555a2b30d23afbf49b3d142e3e2b439c3c116b5d738ff3b391265f3ddf9ead72",
   "failures": 0,
   "observations": [
     {
@@ -1585,6 +1586,107 @@
     },
     {
       "id": "theme-unclosed",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "xy-week",
+      "accepted": true,
+      "diagramType": "xychart",
+      "model": {
+        "type": "xychart",
+        "orientation": "vertical",
+        "domain": [
+          0,
+          10
+        ],
+        "bars": [
+          {
+            "label": "Mon",
+            "value": 3
+          },
+          {
+            "label": "Tue",
+            "value": 7
+          },
+          {
+            "label": "Wed",
+            "value": 5
+          }
+        ]
+      },
+      "visual": {
+        "tickSpan": 451
+      },
+      "svgSha256": "669e4f35d10aa5af16644328d1ba3cfd3cb90e5ed1b4861c1050c3fdf442d29a",
+      "failures": []
+    },
+    {
+      "id": "xy-reordered",
+      "accepted": true,
+      "diagramType": "xychart",
+      "model": {
+        "type": "xychart",
+        "orientation": "vertical",
+        "domain": [
+          0,
+          10
+        ],
+        "bars": [
+          {
+            "label": "Wed",
+            "value": 7
+          },
+          {
+            "label": "Mon",
+            "value": 5
+          },
+          {
+            "label": "Tue",
+            "value": 3
+          }
+        ]
+      },
+      "visual": {
+        "tickSpan": 451
+      },
+      "svgSha256": "1619040373656a8b1a501e83ee27e01d64ee788dc93b0fb7c53388551dcc7b27",
+      "failures": []
+    },
+    {
+      "id": "xy-edit",
+      "accepted": true,
+      "diagramType": "xychart",
+      "model": {
+        "type": "xychart",
+        "orientation": "vertical",
+        "domain": [
+          0,
+          10
+        ],
+        "bars": [
+          {
+            "label": "Mon",
+            "value": 3
+          },
+          {
+            "label": "Tue",
+            "value": 4
+          },
+          {
+            "label": "Wed",
+            "value": 5
+          }
+        ]
+      },
+      "visual": {
+        "tickSpan": 451
+      },
+      "svgSha256": "8d0ec2d8471861314654911d1cef3ac50c3adc9b08013a332348b2f3d0c8e06a",
+      "failures": []
+    },
+    {
+      "id": "xy-missing",
       "accepted": false,
       "failures": []
     }

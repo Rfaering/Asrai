@@ -4,11 +4,13 @@ import { json } from '../../evaluation/lib/io.mjs';
 import { validateBacklog } from '../validate.mjs';
 import { generatedChecks } from '../../evaluation/lib/properties.mjs';
 import { selectedIds } from '../../evaluation/run.mjs';
-import { acceptedPath, readFrameCases } from '../../evaluation/lib/contract.mjs';
+import { acceptedPath, authoredCases, readFrameCases } from '../../evaluation/lib/contract.mjs';
 import { capabilityStage, nextCapability } from '../backlog.mjs';
+import { explorerEvidence } from '../explorer-evidence.mjs';
+import { reviewMetadata } from '../review.mjs';
 import { capabilityIssue } from '../github.mjs';
 test('backlog validates; cycles, unknown fixtures, empty criteria and unearned acceptance fail',async()=>{
-  const original=await json('specs/capabilities.json'),fixtures=await json('fixtures/flowchart/cases.json');
+  const original=await json('specs/capabilities.json'),fixtures=await authoredCases();
   const accepted = await json(acceptedPath);
   const frames = await readFrameCases();
   assert.deepEqual(validateBacklog(original,fixtures,accepted,frames),[]);
@@ -42,7 +44,7 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
 });
 test('specified animation issues retain FC titles and become ready in accepted dependency order', async () => {
   const document = await json('specs/capabilities.json');
-  const fixtures = await json('fixtures/flowchart/cases.json');
+  const fixtures = await authoredCases();
   const frames = await readFrameCases();
   const animation = document.capabilities.filter(({ milestone }) => milestone === 'flowchart-animation-v1');
   // Model the acceptance state immediately before the first animation capability.
@@ -125,4 +127,20 @@ test('generated properties are deterministic, seed-sensitive and have independen
   assert.deepEqual(generatedChecks(ids),generatedChecks(ids));
   assert.notDeepEqual(generatedChecks(ids,1),generatedChecks(ids,2));
   assert.equal(generatedChecks(ids)[0].oracle.model.nodes.length,3);
+});
+
+test('XY has an independent milestone, issue, review and explorer evidence', async () => {
+  const {capabilities} = await json('specs/capabilities.json');
+  const xy = capabilities.find(c => c.id === 'XY001');
+  const {issues} = await json('factory/github-issues.json');
+  assert.equal(issues.XY001, 141);
+  assert.deepEqual(xy.dependencies, []);
+  assert.equal(capabilityStage(xy, new Set()), 'ready');
+  assert.equal(reviewMetadata('Capability: XY001').capability, 'XY001');
+  const draft = capabilityIssue(xy, await authoredCases());
+  assert.match(draft.body, /xychart/);
+  assert.doesNotMatch(draft.body, /flowchart/);
+  const proof = explorerEvidence({requestedCapability:xy.id, summary:{failed:0},
+    results:[{capability:xy.id,caseId:'xy-week',operation:'render',outcome:'pass'}]});
+  assert.equal(proof[0].path, 'docs/reviews/XY001/xy-week-render.png');
 });

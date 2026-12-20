@@ -1,5 +1,5 @@
 <!-- Change type: implementation (engine), factory, website or documentation.
-     Capability: FCxxx for engine changes, none otherwise. Keep Closes only for completed work. -->
+     Capability: FCxxx or XYxxx for engine changes, none otherwise. Keep Closes only for completed work. -->
 Change type: factory
 Capability: none
 Issue: #0

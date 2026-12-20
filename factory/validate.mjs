@@ -11,7 +11,7 @@ export function validateBacklog(document,fixtures,accepted,frameCases=[]) {
   for(const c of caps) {
     const allowed=['id','priority','milestone','description','referenceBehaviour','dependencies','acceptanceCriteria','specification'];
     if(Object.keys(c).some(key=>!allowed.includes(key)))errors.push(`${c.id} unknown field`);
-    if(!/^FC\d{3}$/.test(c.id) || typeof c.description!=='string' || !c.description || !Number.isInteger(c.priority) || c.priority<1 || typeof c.milestone!=='string' || !['specified','deferred'].includes(c.specification))errors.push(`invalid capability ${c.id}`);
+    if(!/^(?:FC|XY)\d{3}$/.test(c.id) || typeof c.description!=='string' || !c.description || !Number.isInteger(c.priority) || c.priority<1 || typeof c.milestone!=='string' || !['specified','deferred'].includes(c.specification))errors.push(`invalid capability ${c.id}`);
     for(const key of ['dependencies','acceptanceCriteria']) {
       if(!Array.isArray(c[key]) || c[key].some(v=>typeof v!=='string') || new Set(c[key]).size!==c[key].length)errors.push(`${c.id} invalid ${key}`);
     }

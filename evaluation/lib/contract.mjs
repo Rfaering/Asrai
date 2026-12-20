@@ -11,8 +11,12 @@ export async function readBacklog() {
   return { capabilities, accepted: new Set(accepted) };
 }
 
+export async function authoredCases() {
+  return [...await json('fixtures/flowchart/cases.json'), ...await json('fixtures/xy/cases.json')];
+}
+
 export async function readCases(ids, seed) {
-  return [...await json('fixtures/flowchart/cases.json'), ...generatedChecks(ids, seed)];
+  return [...await authoredCases(), ...generatedChecks(ids, seed)];
 }
 
 export async function readFrameCases() {
