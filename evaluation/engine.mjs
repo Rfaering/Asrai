@@ -240,11 +240,17 @@ export function createEngine(candidate) {
           if (operation === 'layout' || operation === 'render') {
             row.failures.push(...geometryFailures(actual.scene, check.expected.model));
             if (!row.failures.length) row.metrics.quality = qualityMetrics(actual.scene);
-            if (check.expected.inspectFlow && !row.failures.length) {
-              const plain = check.expected.spanControl && await request(check.expected.spanControl);
-              row.failures.push(...layoutFlowFailures(actual.scene, check.expected, plain?.actual.scene));
-            }
             if (directionDiffers(actual.scene, check)) row.failures.push('layout direction differs');
+          }
+
+          let controlScene;
+          if (check.expected.inspectFlow && !row.failures.length) {
+            if (check.expected.spanControl) {
+              const { actual: control } = await request(check.expected.spanControl);
+              if (control.status !== 'ok') row.failures.push('span control failed');
+              controlScene = control.scene;
+            }
+            row.failures.push(...layoutFlowFailures(actual.scene, check.expected, controlScene));
           }
 
           if (operation === 'layout' && check.expected.baselineSource && !row.failures.length) {
@@ -261,6 +267,7 @@ export function createEngine(candidate) {
               const drawing = await inspection;
               row.failures.push(...svgFailures(actual, check.expected.model, drawing));
               if (check.expected.inspectFlow && !row.failures.length) {
+                row.failures.push(...layoutFlowFailures(drawing.scene, check.expected, controlScene));
                 row.failures.push(...drawingFlowFailures(check.expected.model, drawing.flow));
               }
               if (check.expected.palette && !drawing.failures.length) {

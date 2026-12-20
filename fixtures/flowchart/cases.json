@@ -3433,7 +3433,7 @@
       {
         "capability": "FC043",
         "operation": "validate",
-        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":5}
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":3}
       }
     ]
   },

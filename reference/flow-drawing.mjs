@@ -4,6 +4,10 @@ export function inspectFlowDrawing() {
   const svg = document.querySelector('svg');
   const all = (root, selector) => [...root.querySelectorAll(selector)];
   const close = (x, y) => Math.abs(x - y) < 0.1;
+  function translatedOnly(el) {
+    const { a,b,c,d } = svg.getCTM().inverse().multiply(el.getCTM());
+    return a === 1 && d === 1 && !b && !c;
+  }
   function painted(el, property) {
     const css = getComputedStyle(el);
     for (let p = el; p && p !== document.body; p = p.parentElement) {
@@ -14,12 +18,12 @@ export function inspectFlowDrawing() {
   }
   function outline(el) {
     const { x, y, width: w, height: h } = el.getBBox();
-    if (el.closest('defs,marker') || el.querySelector('[transform]') || !w || !h) return 'invalid';
+    if (!translatedOnly(el) || el.closest('defs,marker') || el.querySelector('[transform]') || !w || !h) return 'invalid';
     const tag = el.localName;
     const children = [...el.children];
     const border = shape => painted(shape, 'stroke') && painted(shape, 'fill');
     if (tag !== 'g' && !border(el)) return 'invalid';
-    if (tag === 'circle') return 'circle';
+    if (tag === 'circle' && close(w,h)) return 'circle';
     if (tag === 'rect') {
       if (el.rx.baseVal.value === 0 && el.ry.baseVal.value === 0) return 'rect';
       if (w > h && close(el.rx.baseVal.value, h / 2) && close(el.ry.baseVal.value || el.rx.baseVal.value, h / 2)) return 'stadium';
@@ -70,7 +74,15 @@ export function inspectFlowDrawing() {
     const [shape, second] = marker.children;
     if (!shape) return 'invalid';
     const box = shape.getBBox();
-    if (box.width <= 0 || box.height <= 0) return 'invalid';
+    const viewport = marker.hasAttribute('viewBox') ? marker.viewBox.baseVal :
+      {x:0, y:0, width:marker.markerWidth.baseVal.value, height:marker.markerHeight.baseVal.value};
+    const contains = (x,y) => x >= viewport.x && x <= viewport.x + viewport.width &&
+      y >= viewport.y && y <= viewport.y + viewport.height;
+    if (box.width <= 0 || box.height <= 0 || !contains(box.x,box.y) ||
+        !contains(box.x+box.width,box.y+box.height) ||
+        !contains(marker.refX.baseVal.value,marker.refY.baseVal.value) ||
+        marker.markerWidth.baseVal.value * box.width < 2 * viewport.width ||
+        marker.markerHeight.baseVal.value * box.height < 2 * viewport.height) return 'invalid';
     if (shape.matches('line') && second?.matches('line') && marker.children.length === 2) {
       const slope = l => (l.x2.baseVal.value-l.x1.baseVal.value)*(l.y2.baseVal.value-l.y1.baseVal.value);
       const other = second.getBBox();
@@ -93,7 +105,8 @@ export function inspectFlowDrawing() {
       id: group.dataset.nodeId, shape: outline(el), fill: getComputedStyle(el).fill,
       stroke: getComputedStyle(el).stroke,
       weights: labels.flatMap(text => [text,...all(text,'tspan')].map(t=>getComputedStyle(t).fontWeight)),
-      visible: labels.every(t => painted(t,'fill') && t.getBBox().width > 0),
+      visible: labels.every(t => painted(t,'fill') && t.getBBox().width > 0 &&
+        [t,...all(t,'tspan')].every(part => getComputedStyle(part).fill === 'rgb(23, 43, 68)')),
     };
   });
   const paths = all(svg,'path[data-edge-source][data-edge-target]');
@@ -106,10 +119,18 @@ export function inspectFlowDrawing() {
       arrowFill: marker?.firstElementChild && getComputedStyle(marker.firstElementChild).fill,
       color: css.stroke, width: parseFloat(css.strokeWidth), dash: css.strokeDasharray,
       offset: parseFloat(css.strokeDashoffset), d: path.getAttribute('d'),
-      visible: !path.closest('defs,marker') && painted(path,'stroke') && path.getTotalLength() > 0,
+      visible: translatedOnly(path) && !path.closest('defs,marker') && painted(path,'stroke') && path.getTotalLength() > 0,
     };
   });
-  const extras = all(svg,'line,ellipse,rect,circle,path,polygon,polyline,text').filter(el =>
+  const artwork = all(svg,'line,ellipse,rect,circle,path,polygon,polyline,text').filter(el => !el.closest('defs,marker'));
+  // The engine paints an opaque white rect behind the entire scene.
+  const background = artwork[0];
+  const canvas = svg.viewBox.baseVal;
+  if (background?.matches('svg > rect') && !background.hasAttribute('transform') &&
+      ['x','y','width','height'].every(k => background.getBBox()[k] === canvas[k]) &&
+      getComputedStyle(background).fill === 'rgb(255, 255, 255)' && getComputedStyle(background).stroke === 'none' &&
+      !background.rx.baseVal.value && !background.ry.baseVal.value) artwork.shift();
+  const extras = artwork.filter(el =>
     !el.closest('defs,marker,g[data-node-id],g[data-subgraph-id]') && !paths.includes(el) &&
     !el.matches('text[data-edge-source][data-edge-target]'));
   return { nodes, edges, extra: extras.length,

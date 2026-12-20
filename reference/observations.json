@@ -7,7 +7,7 @@
   "platform": "win32",
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
-  "fixturesSha256": "1017b7433b419fb662a241bb1be9155c106cf88a2c5bb958e62c69f2840f7e25",
+  "fixturesSha256": "f14086d4cf51cd490e8178ebac4f896abe8ec9b2157246f75aa9dcc29013ac6f",
   "adapterSha256": "300357fb5af9b2df61ee9ecf19150f369e85581fdc4ac30be3f6811a693ee84e",
   "cliSha256": "c720b9bc5dfcf3ef96b37c6c25d509e9417496585b3e2f7fdb376edc991f5669",
   "flowSha256": "72f94b5b91e4808ce56f9783bd55128bb9dc521d97342c47a74d00160efa98f4",
@@ -2388,7 +2388,7 @@
           }
         ]
       },
-      "svgSha256": "39b5120c5c647f2914319335d64661fda267b27cba9cfbff1ef07a786abbab51",
+      "svgSha256": "0e34e2369e9ebeafb04a9968f7b7a63a8954188683a6720eb6bb4b42e4c6f149",
       "failures": []
     },
     {
@@ -2452,7 +2452,7 @@
           }
         ]
       },
-      "svgSha256": "e69fc250fde403b065eda56d7130c1d5518b060d8627f6a216595fc6fb6087f4",
+      "svgSha256": "34236b073fc7bdd7882ce376bbb0b8087ac3fb6b04b4d8d483c9bd97286fabb0",
       "failures": []
     },
     {
@@ -2697,7 +2697,7 @@
           }
         ]
       },
-      "svgSha256": "7c6137e5b65185ad524acf79385348d7751024f1d7c35bca003cfaf6b534b9ee",
+      "svgSha256": "9c01a34c2995bce67e42051a8c9c5d986cc11f526e6fb5e311c42c19d2fee944",
       "failures": []
     },
     {
@@ -2761,7 +2761,7 @@
           }
         ]
       },
-      "svgSha256": "9b8fc203a08ef653aec88da7f25a4c89ba7978e7bca1888da056ecd2b73a82a5",
+      "svgSha256": "732b252504d0f4dff86f0c47eb479a02368bd3787743e4a86d4add86ac76f2da",
       "failures": []
     },
     {

@@ -126,6 +126,7 @@ if (fixture?.samples?.[0].dash && ['render', 'renderFrame'].includes(operation))
   ], { windowsHide: true });
   const suiteCapture = await capture(output);
   assert.ok(suiteCapture.stdout.includes('frame-storyboard-unknown-node-0ms-renderFrame.png'));
+  assert.ok(suiteCapture.stdout.includes('frame-edge-motion-control-samples-100ms-renderFrame.png'));
   for (const time of [1999, 2000]) {
     assert.ok(suiteCapture.stdout.includes(screenshot(time)));
     await copyFile(resolve(candidate, 'docs/reviews/animation', screenshot(time)), resolve(root, evidence, screenshot(time)));

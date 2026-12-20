@@ -20,7 +20,7 @@ Use the [flowchart cases](../fixtures/flowchart/cases.json) by the names below. 
 
 - Start with `flowchart LR`, except the two vertical group examples. Read ↵ as a line break. Use existing ASCII identifiers and full statement boundaries. Preserve the [core language](flowchart-core.md), inert label policy and [protocol](protocol.md) outside the explicitly extended forms.
 - `validate` accepts the positive inputs without diagnostics. `parse` returns the exact `graph` in first mention order with edges in source order. The new optional properties appear only when used. Keep the existing source, target, label and directed fields. Resolve node names once. Keep independent facts such as stroke and tip separate.
-- `layout` and `render` use the graph or its explicit `projection` for visible geometry. Keep finite bounds, nonoverlap, group containment, edge multiplicity and attached endpoints. The SVG must agree with the scene and have visible, fitting text and an accessible title. Use the existing node, edge and group attributes. Draw paths in authored order. Use the default palette and normal text weight 400 unless overridden. Controls measure computed paint in Chromium.
+- `layout` and `render` use the graph or its explicit `projection` for visible geometry. Keep finite bounds, nonoverlap, group containment, edge multiplicity and attached endpoints. The SVG must agree with the scene and have visible, fitting text and an accessible title. Use the existing node, edge and group attributes. Draw paths in authored order. Use the default palette and normal text weight 400 unless overridden. Keep the opaque white canvas behind all artwork. The stroke controls use unscaled paths and node outlines. Keep each marker and its reference point within its viewport. Controls measure computed paint in Chromium.
 - The examples specify small positive forms and selected rejections. Unsupported combinations remain outside each increment. Preserve accepted features when adding a neighbor. No general CSS, embedded HTML, script, arbitrary metadata, alternate diagram family, integration or inspector is authorized.
 - Proposal order follows numeric priority. Only FC034, FC035, FC047 and FC050 wait on new work. Follow [the workflow](../docs/github-workflow.md) for a separate engine PR per issue, developer tests, trusted evaluation and explorer evidence. Each website record is a planning decision. Reconcile delivery before feature handoff, independently of acceptance.
 
@@ -265,7 +265,7 @@ A two-way relationship is one authored edge with two outward tips. Preserve sour
 
 ``A <--> B`` · See `both-tips`, `both-tips-control`.
 
-Reject ``A <-->`` with `ASRAI_SYNTAX` on line 2. Keep reciprocal pairs as two distinct paths. No mixed tips or extra movement semantics.
+Reject ``A <-->`` with `ASRAI_SYNTAX` on line 2. Keep reciprocal pairs as two distinct paths. No mixed tips or extra movement semantics. Future guide delivery must scope both marker references per preview.
 
 #### Website impact
 
@@ -355,7 +355,7 @@ Read a pair across the page inside a vertical diagram. Preserve the outer TB dir
 
 ``subgraph Box ↵ direction LR ↵ A --> B ↵ end`` · See `group-direction`, `group-direction-outer`.
 
-Reject ``subgraph Box ↵ direction ZZ ↵ A --> B ↵ end`` with `ASRAI_SYNTAX` on line 5. Replace only the FC014 local direction rejection. No nested overrides or cross-boundary direction rules.
+Reject ``subgraph Box ↵ direction ZZ ↵ A --> B ↵ end`` with `ASRAI_SYNTAX` on line 3. Replace only the FC014 local direction rejection. No nested overrides or cross-boundary direction rules.
 
 #### Website impact
 

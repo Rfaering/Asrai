@@ -9,7 +9,7 @@ const graph = id => cases.find(f => f.id === id).graph;
 const svg = body => '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="150" viewBox="0 0 360 150" role="img"><title>Control</title>'+body+'</svg>';
 const box = '<rect width="100" height="60"/>';
 const node = (id, primitive = box, paint = '#eff6ff', bold = 400) =>
-  `<g data-node-id="${id}" transform="translate(${id==='A'?10:220} 20)">${primitive.replace(/^(<\w+)/,'$1 data-node-shape="true" fill="'+paint+'" stroke="#31577d"')}<text font-size="12" x="35" y="33" font-weight="${bold}">${id}</text></g>`;
+  `<g data-node-id="${id}" transform="translate(${id==='A'?10:220} 20)">${primitive.replace(/^(<\w+)/,'$1 data-node-shape="true" fill="'+paint+'" stroke="#31577d"')}<text fill="#172b44" font-size="12" x="35" y="33" font-weight="${bold}">${id}</text></g>`;
 const triangle = '<path fill="#475569" d="M0 0 L8 4 L0 8 Z"/>';
 const circle = '<circle cx="4" cy="4" r="3" fill="#475569"/>';
 const cross = '<line stroke="#475569" x1="0" x2="8" y1="0" y2="8"/><line stroke="#475569" x1="0" x2="8" y1="8" y2="0"/>';
@@ -28,6 +28,13 @@ test('browser distinguishes widths, gaps, each tip, paint and deterministic dash
     return drawing.flow;
   }
   const solid=await inspect(connection());
+  const background = '<rect width="360" height="150" fill="#ffffff"/>';
+  const dotted = connection({pattern:'2 3'});
+  const checkDots = async markup => drawingFlowFailures(graph('dotted'),await inspect(markup));
+  assert.deepEqual(await checkDots(dotted.replace('</title>','</title>'+background)),[]);
+  assert.ok((await checkDots(dotted.replace('</svg>',background+'</svg>'))).length);
+  assert.ok((await checkDots(dotted.replace('<marker ','<marker viewBox="50 50 8 8" '))).length);
+  assert.ok((await checkDots(dotted.replace('#172b44','#eff6ff'))).length);
   const controls = {
     dotted:{pattern:'2 3'},'dotted-open':{pattern:'2 3',end:false},
     thick:{width:3.5},'thick-open':{width:3.5,end:false},
@@ -76,6 +83,8 @@ test('each new outline is measured independently of metadata and rejects a recta
     return d.flow;
   };
   const rect=await measure(box);
+  const stretched=await measure('<circle transform="scale(2 1)" cx="25" cy="30" r="30"/>');
+  assert.ok(drawingFlowFailures(graph('circle'),stretched).length);
   for(const [id,primitive] of Object.entries(examples)){
     assert.deepEqual(drawingFlowFailures(graph(id),await measure(primitive)),[],id);
     assert.ok(drawingFlowFailures(graph(id),rect).length);

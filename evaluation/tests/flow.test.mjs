@@ -59,6 +59,21 @@ test('each FC014 rejection stays live until its own exact successor is evaluated
   }
 });
 
+test('reject the invalid direction at its declaration and catch box-corner circle attachment',()=>{
+  const [check] = cases.find(f=>f.id==='group-direction-invalid').checks;
+  const response = line => ({status:'ok',accepted:false,
+    diagnostics:[{code:'ASRAI_SYNTAX',severity:'error',message:'bad direction',line,column:11}]});
+  assert.deepEqual(compareResponse(response(3),check),[]);
+  assert.ok(compareResponse(response(5),check).length);
+  const control = cases.find(f=>f.id==='circle-attached').checks.find(c=>c.operation==='render');
+  const scene = {width:180,height:80,nodes:[
+    {id:'X',x:10,y:10,width:60,height:60},{id:'Y',x:100,y:10,width:60,height:60}],
+    edges:[{source:'X',target:'Y',points:[{x:70,y:40},{x:100,y:40}]}]};
+  assert.deepEqual(layoutFlowFailures(scene,control.expected),[]);
+  scene.edges[0].points[0].y=10;
+  assert.ok(layoutFlowFailures(scene,control.expected).length);
+});
+
 test('group attachment requires the actual frame, not the inner member',()=>{
   const model = cases.find(f=>f.id==='group-edge').graph;
   const scene = {width:300,height:200, nodes:[
