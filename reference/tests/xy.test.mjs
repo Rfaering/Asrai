@@ -40,6 +40,7 @@ test('XY render checks measure the visible drawing independently of a correct sc
     [svg.replace('y="80" width="40" height="140"', 'y="20" width="40" height="200"'), /wrong bar height/],
     [svg.replace('x="60"', 'x="60" fill="transparent"'), /invisible/],
     [svg.replace('x="60"', 'x="60" onclick="bad()"'), /unsafe/],
+    [svg.replace('x="80" y="244"', 'x="80 80 80" y="244"'), /one position/],
     [svg.replace('>10<','>7<'), /scale/],
     [svg.replace('Tue: 7','Tue: 3'), /accessible/],
     [svg.replace('x="60"', 'x="55"').replace('width="40"', 'width="50"'), /declared scene/],

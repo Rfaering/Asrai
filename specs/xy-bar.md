@@ -53,7 +53,7 @@ Render returns the scene and deterministic inert SVG. The browser applies the sh
 
 - Use one SVG root with namespace, numeric width and height, matching `viewBox="0 0 W H"` and `role="img"`. Give it a direct `title` with the ordered pairs joined by comma and space, e.g. `Mon: 3, Tue: 7, Wed: 5`.
 - Use three filled `rect` elements with x, y, width and height. Two horizontal `line` elements span all three bars at 0 and 10 with stroke width 1–2. Use five `text` elements. Center the endpoint numbers vertically within 3 units of their rules on the left. Center each category within 2 units of its bar below zero. Keep text boxes at least 8 units high, fully contained and disjoint.
-- Use direct children and simple presentation attributes only. Text supports x, y, fill, font-size, font-family, text-anchor and dominant-baseline. Use opaque fills and strokes distinguishable from white (at least one RGB channel at most 230). No groups, transforms, hidden marks, extra shapes or active content. The [browser checks](../reference/tests/xy.test.mjs) use fixed test responses to challenge these rules.
+- Use direct children and simple presentation attributes only. Each text element uses a single x and y position for the whole label. Text supports fill, font-size, font-family, text-anchor and dominant-baseline. Use opaque fills and strokes distinguishable from white (at least one RGB channel at most 230). No groups, transforms, hidden marks, extra shapes or active content. The [browser checks](../reference/tests/xy.test.mjs) use fixed test responses to challenge these rules.
 
 ## Reference and scope of comparison
 

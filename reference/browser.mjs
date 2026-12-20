@@ -446,6 +446,9 @@ function measureBars() {
     const {x,y,width,height} = el.getBBox();
     return {x,y,width,height};
   };
+  if (texts.some(el => el.x.baseVal.numberOfItems !== 1 || el.y.baseVal.numberOfItems !== 1)) {
+    return fail('XY labels require one position per word');
+  }
   const labels = texts.map(el => ({...box(el), text:el.textContent.trim()}));
   for (const [i, label] of labels.entries()) {
     const {x,y,width:w,height:h} = label;

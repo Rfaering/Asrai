@@ -80,10 +80,10 @@
     "fixtures/xy/cases.json": "2da7bbd630180fa2d6318d14f8162503767cc48b70f1683caffca4a40d2e885d",
     "package-lock.json": "cd55f058d59af5e605d293d9459741653f7fa9817ed4773d15d334cb49773417",
     "package.json": "ad252cbd0cd704e57f47996f45645f596fa28c69b1a57f204621e1a2d3627733",
-    "reference/browser.mjs": "8d4284e6346a15b6848051772a5f6dbc2ddd7b88f4c2fcf9ab064800f178ee42",
+    "reference/browser.mjs": "eea2c146de6bf2337ddf088c29f0ace8ee17b407b929fd944f52217e68336c04",
     "reference/cli.mjs": "555a2b30d23afbf49b3d142e3e2b439c3c116b5d738ff3b391265f3ddf9ead72",
     "reference/config.json": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
-    "reference/observations.json": "d0559069fe1d940b8080cac6541f52f7bad4d3cf74d25faae8bb2d869b9564f5",
+    "reference/observations.json": "fe8947df43973244d8093002e6d45a6a9f474090c8b3de686493b3a232ae18b0",
     "reference/package-lock.json": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
     "reference/package.json": "56401c982304bcdea7c3d68d9f79b7f82be51b86134729e1061f5c9d419526d8",
     "reference/tests/animation.test.mjs": "9f83d6868d6ea4ee158792080a62bddd03980391e77c18696d0b6d8d81fbf45d",
@@ -93,7 +93,7 @@
     "reference/tests/runner.test.mjs": "8956b16b10c38ebb8364a5e18aca332a07a95d568dc7a9c18c996b1cea004225",
     "reference/tests/storyboard.test.mjs": "d9c3946739f9572bfe9c93979c6a9e5d206da4e0bb62082fc87be0412eb5dff2",
     "reference/tests/svg.test.mjs": "56d90a30eaec0169100fc42beea6029b86619650ed60218a15701a0f78d4382a",
-    "reference/tests/xy.test.mjs": "4b73c74a0f43caa3e19780b925a8e8f830e1ba6e322ab6fd677d20e59a51ae4b",
+    "reference/tests/xy.test.mjs": "34901a70881d63977fb65133a07be4e33bc97b83f9feccdb015f7d19140691d9",
     "specs/animation-frames.md": "cb50c07d68efba72f60bd654ceeff2b66e8adf7334587ebbe7656e717f283d0b",
     "specs/animation-handoffs.md": "aa49426cf3fef9485f7646d93b2cb452adf75c0706a6cd5ed95af37d26ee61e1",
     "specs/animation-review-loop.md": "1c7cb31f0d08b0f97a33cc130fb03affd025d07d63a5422deb80ec494749744c",
@@ -103,6 +103,6 @@
     "specs/flowchart-core.md": "c83d597546a7e33fd1a9497fd0245c5999d80d1e6244e9b677a70e67eee8c9b5",
     "specs/policy.json": "320bdad4840288d12d6c2da4ef2202d741f70d20a62c458cf8258ceac9a87e48",
     "specs/protocol.md": "7e4eb3ce031aadc5c1733ffc4f5affdbfb5fa3797ffa4d8f7e69e47af96558ad",
-    "specs/xy-bar.md": "8f05b1fb0f37b874f76f871ce545d81b2d2c7b61c2bc87a83644377853bf0363"
+    "specs/xy-bar.md": "3845ba737b140f342a16590cafc22547d057109fdc4a413e200a657730076171"
   }
 }
