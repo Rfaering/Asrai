@@ -2501,5 +2501,1266 @@
         }
       }
     ]
+  },
+  {
+    "id": "dotted",
+    "source": "flowchart LR\nA -.-> B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC025","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC025","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC025","operation":"layout","expected":{}},
+      {"capability":"FC025","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"stroke":"dotted"}]
+    }
+  },
+  {
+    "id": "dotted-open",
+    "source": "flowchart LR\nA -.- B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC025","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC025","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC025","operation":"layout","expected":{}},
+      {"capability":"FC025","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":false,"stroke":"dotted"}]
+    }
+  },
+  {
+    "id": "dotted-control",
+    "source": "flowchart LR\nA -.-> B\nB -.- C\nC --> D\nD --- E",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC025","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC025","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC025","operation":"layout","expected":{}},
+      {"capability":"FC025","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"A","label":"A","shape":"rect"},
+        {"id":"B","label":"B","shape":"rect"},
+        {"id":"C","label":"C","shape":"rect"},
+        {"id":"D","label":"D","shape":"rect"},
+        {"id":"E","label":"E","shape":"rect"}
+      ],
+      "edges": [
+        {"source":"A","target":"B","label":"","directed":true,"stroke":"dotted"},
+        {"source":"B","target":"C","label":"","directed":false,"stroke":"dotted"},
+        {"source":"C","target":"D","label":"","directed":true},
+        {"source":"D","target":"E","label":"","directed":false}
+      ]
+    }
+  },
+  {
+    "id": "dotted-invalid",
+    "source": "flowchart LR\nA -.->",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC025",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "thick",
+    "source": "flowchart LR\nA ==> B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC026","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC026","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC026","operation":"layout","expected":{}},
+      {"capability":"FC026","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"stroke":"thick"}]
+    }
+  },
+  {
+    "id": "thick-open",
+    "source": "flowchart LR\nA === B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC026","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC026","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC026","operation":"layout","expected":{}},
+      {"capability":"FC026","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":false,"stroke":"thick"}]
+    }
+  },
+  {
+    "id": "thick-control",
+    "source": "flowchart LR\nA ==> B\nB === C\nC --> D\nD --- E",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC026","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC026","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC026","operation":"layout","expected":{}},
+      {"capability":"FC026","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"A","label":"A","shape":"rect"},
+        {"id":"B","label":"B","shape":"rect"},
+        {"id":"C","label":"C","shape":"rect"},
+        {"id":"D","label":"D","shape":"rect"},
+        {"id":"E","label":"E","shape":"rect"}
+      ],
+      "edges": [
+        {"source":"A","target":"B","label":"","directed":true,"stroke":"thick"},
+        {"source":"B","target":"C","label":"","directed":false,"stroke":"thick"},
+        {"source":"C","target":"D","label":"","directed":true},
+        {"source":"D","target":"E","label":"","directed":false}
+      ]
+    }
+  },
+  {
+    "id": "thick-invalid",
+    "source": "flowchart LR\nA ==>",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC026",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "circle",
+    "source": "flowchart LR\nA((Stop))",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC027","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC027","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC027","operation":"layout","expected":{}},
+      {"capability":"FC027","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"Stop","shape":"circle"}],"edges":[]}
+  },
+  {
+    "id": "circle-attached",
+    "source": "flowchart LR\nX((Stop)) --> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC027","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC027","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC027","operation":"layout","expected":{}},
+      {"capability":"FC027","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"Stop","shape":"circle"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "circle-invalid",
+    "source": "flowchart LR\nA((Stop)",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC027",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "cylinder",
+    "source": "flowchart LR\nA[(Orders)]",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC028","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC028","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC028","operation":"layout","expected":{}},
+      {"capability":"FC028","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"Orders","shape":"cylinder"}],"edges":[]}
+  },
+  {
+    "id": "cylinder-attached",
+    "source": "flowchart LR\nX[(Orders)] --> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC028","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC028","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC028","operation":"layout","expected":{}},
+      {"capability":"FC028","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"Orders","shape":"cylinder"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "cylinder-invalid",
+    "source": "flowchart LR\nA[(Orders]",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC028",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "stadium",
+    "source": "flowchart LR\nA([Start])",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC029","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC029","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC029","operation":"layout","expected":{}},
+      {"capability":"FC029","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"Start","shape":"stadium"}],"edges":[]}
+  },
+  {
+    "id": "stadium-attached",
+    "source": "flowchart LR\nX([Start]) --> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC029","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC029","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC029","operation":"layout","expected":{}},
+      {"capability":"FC029","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"Start","shape":"stadium"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "stadium-invalid",
+    "source": "flowchart LR\nA([Start)",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC029",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "subroutine",
+    "source": "flowchart LR\nA[[Review]]",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC030","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC030","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC030","operation":"layout","expected":{}},
+      {"capability":"FC030","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"Review","shape":"subroutine"}],"edges":[]}
+  },
+  {
+    "id": "subroutine-attached",
+    "source": "flowchart LR\nX[[Review]] --> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC030","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC030","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC030","operation":"layout","expected":{}},
+      {"capability":"FC030","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"Review","shape":"subroutine"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "subroutine-invalid",
+    "source": "flowchart LR\nA[[Review]",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC030",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "hexagon",
+    "source": "flowchart LR\nA{{Setup}}",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC031","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC031","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC031","operation":"layout","expected":{}},
+      {"capability":"FC031","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"Setup","shape":"hexagon"}],"edges":[]}
+  },
+  {
+    "id": "hexagon-attached",
+    "source": "flowchart LR\nX{{Setup}} --> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC031","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC031","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC031","operation":"layout","expected":{}},
+      {"capability":"FC031","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"Setup","shape":"hexagon"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "hexagon-invalid",
+    "source": "flowchart LR\nA{{Setup}",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC031",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "document",
+    "source": "flowchart LR\nA@{ shape: doc, label: \"Invoice\" }",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC032","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC032","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC032","operation":"layout","expected":{}},
+      {"capability":"FC032","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"Invoice","shape":"doc"}],"edges":[]}
+  },
+  {
+    "id": "document-attached",
+    "source": "flowchart LR\nX@{ shape: doc, label: \"Invoice\" } --> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC032","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC032","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC032","operation":"layout","expected":{}},
+      {"capability":"FC032","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"Invoice","shape":"doc"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "document-invalid",
+    "source": "flowchart LR\nA@{ shape: doc, label: \"Invoice\"",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC032",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "inline-solid",
+    "source": "flowchart LR\nA -- yes --> B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC033","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC033","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC033","operation":"layout","expected":{}},
+      {"capability":"FC033","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"yes","directed":true}]
+    }
+  },
+  {
+    "id": "inline-solid-variant",
+    "source": "flowchart LR\nX -- pass --> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC033","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC033","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC033","operation":"layout","expected":{}},
+      {"capability":"FC033","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"pass","directed":true}]
+    }
+  },
+  {
+    "id": "inline-solid-invalid",
+    "source": "flowchart LR\nA -- yes -->",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC033",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "inline-dotted",
+    "source": "flowchart LR\nA -. retry .-> B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC034","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC034","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC034","operation":"layout","expected":{}},
+      {"capability":"FC034","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"retry","directed":true,"stroke":"dotted"}]
+    }
+  },
+  {
+    "id": "inline-dotted-variant",
+    "source": "flowchart LR\nX -. wait .-> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC034","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC034","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC034","operation":"layout","expected":{}},
+      {"capability":"FC034","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"wait","directed":true,"stroke":"dotted"}]
+    }
+  },
+  {
+    "id": "inline-dotted-invalid",
+    "source": "flowchart LR\nA -. retry .->",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC034",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "inline-thick",
+    "source": "flowchart LR\nA == rush ==> B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC035","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC035","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC035","operation":"layout","expected":{}},
+      {"capability":"FC035","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"rush","directed":true,"stroke":"thick"}]
+    }
+  },
+  {
+    "id": "inline-thick-variant",
+    "source": "flowchart LR\nX == now ==> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC035","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC035","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC035","operation":"layout","expected":{}},
+      {"capability":"FC035","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"now","directed":true,"stroke":"thick"}]
+    }
+  },
+  {
+    "id": "inline-thick-invalid",
+    "source": "flowchart LR\nA == rush ==>",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC035",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "circle-tip",
+    "source": "flowchart LR\nA --o B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC036","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC036","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC036","operation":"layout","expected":{}},
+      {"capability":"FC036","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"endTip":"circle"}]
+    }
+  },
+  {
+    "id": "circle-tip-control",
+    "source": "flowchart LR\nX --o Y\nY --- Z",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC036","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC036","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC036","operation":"layout","expected":{}},
+      {"capability":"FC036","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"},{"id":"Z","label":"Z","shape":"rect"}],
+      "edges": [
+        {"source":"X","target":"Y","label":"","directed":true,"endTip":"circle"},
+        {"source":"Y","target":"Z","label":"","directed":false}
+      ]
+    }
+  },
+  {
+    "id": "circle-tip-invalid",
+    "source": "flowchart LR\nA --o",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC036",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "cross-tip",
+    "source": "flowchart LR\nA --x B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC037","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC037","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC037","operation":"layout","expected":{}},
+      {"capability":"FC037","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"endTip":"cross"}]
+    }
+  },
+  {
+    "id": "cross-tip-control",
+    "source": "flowchart LR\nX --x Y\nY --- Z",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC037","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC037","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC037","operation":"layout","expected":{}},
+      {"capability":"FC037","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"},{"id":"Z","label":"Z","shape":"rect"}],
+      "edges": [
+        {"source":"X","target":"Y","label":"","directed":true,"endTip":"cross"},
+        {"source":"Y","target":"Z","label":"","directed":false}
+      ]
+    }
+  },
+  {
+    "id": "cross-tip-invalid",
+    "source": "flowchart LR\nA --x",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC037",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "both-tips",
+    "source": "flowchart LR\nA <--> B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC038","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC038","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC038","operation":"layout","expected":{}},
+      {"capability":"FC038","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"startTip":"arrow"}]
+    }
+  },
+  {
+    "id": "both-tips-control",
+    "source": "flowchart LR\nX <--> Y\nY --> Z",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC038","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC038","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC038","operation":"layout","expected":{}},
+      {"capability":"FC038","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"},{"id":"Z","label":"Z","shape":"rect"}],
+      "edges": [
+        {"source":"X","target":"Y","label":"","directed":true,"startTip":"arrow"},
+        {"source":"Y","target":"Z","label":"","directed":true}
+      ]
+    }
+  },
+  {
+    "id": "both-tips-invalid",
+    "source": "flowchart LR\nA <-->",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC038",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "long-span",
+    "source": "flowchart LR\nA ---> B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC039","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC039","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC039","operation":"layout","expected":{"spanControl":"flowchart LR\nA --> B"}},
+      {"capability":"FC039","operation":"render","expected":{"spanControl":"flowchart LR\nA --> B","inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"minSpan":2}]
+    }
+  },
+  {
+    "id": "long-span-control",
+    "source": "flowchart LR\nA ---> B\nA --> C",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC039","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC039","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC039","operation":"layout","expected":{"spanControl":"flowchart LR\nA --> B\nA --> C"}},
+      {"capability":"FC039","operation":"render","expected":{"spanControl":"flowchart LR\nA --> B\nA --> C","inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"},{"id":"C","label":"C","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"minSpan":2},{"source":"A","target":"C","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "long-span-invalid",
+    "source": "flowchart LR\nA --->",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC039",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "invisible",
+    "source": "flowchart LR\nA ~~~ B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC040","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC040","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC040","operation":"layout","expected":{"leftOf":["A","B"]}},
+      {"capability":"FC040","operation":"render","expected":{"leftOf":["A","B"],"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":false,"invisible":true}]
+    },
+    "projection": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": []
+    }
+  },
+  {
+    "id": "invisible-control",
+    "source": "flowchart LR\nA ~~~ B\nB --> C",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC040","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC040","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC040","operation":"layout","expected":{"leftOf":["A","B"]}},
+      {"capability":"FC040","operation":"render","expected":{"leftOf":["A","B"],"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"},{"id":"C","label":"C","shape":"rect"}],
+      "edges": [
+        {"source":"A","target":"B","label":"","directed":false,"invisible":true},
+        {"source":"B","target":"C","label":"","directed":true}
+      ]
+    },
+    "projection": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"},{"id":"C","label":"C","shape":"rect"}],
+      "edges": [{"source":"B","target":"C","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "invisible-invalid",
+    "source": "flowchart LR\nA ~~~",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC040",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "fan-out",
+    "source": "flowchart LR\nA --> B & C",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC041","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC041","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC041","operation":"layout","expected":{}},
+      {"capability":"FC041","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"},{"id":"C","label":"C","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true},{"source":"A","target":"C","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "fan-out-order",
+    "source": "flowchart LR\nX --> Z & Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC041","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC041","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC041","operation":"layout","expected":{}},
+      {"capability":"FC041","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Z","label":"Z","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Z","label":"","directed":true},{"source":"X","target":"Y","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "fan-out-invalid",
+    "source": "flowchart LR\nA --> B &",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC041",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "group-edge",
+    "source": "flowchart TB\nBox --> B\nsubgraph Box\nA\nend",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC042","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC042","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC042","operation":"layout","expected":{}},
+      {"capability":"FC042","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "TB",
+      "nodes": [{"id":"B","label":"B","shape":"rect"},{"id":"A","label":"A","shape":"rect"}],
+      "edges": [{"source":"Box","target":"B","label":"","directed":true,"groupSource":true}],
+      "subgraphs": [{"id":"Box","label":"Box","parentId":null,"nodeIds":["A"]}]
+    },
+    "supersedes": "subgraph-endpoint"
+  },
+  {
+    "id": "group-edge-variant",
+    "source": "flowchart TB\nTeam --> Out\nsubgraph Team [Desk]\nTask\nend",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC042","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC042","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC042","operation":"layout","expected":{}},
+      {"capability":"FC042","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "TB",
+      "nodes": [{"id":"Out","label":"Out","shape":"rect"},{"id":"Task","label":"Task","shape":"rect"}],
+      "edges": [{"source":"Team","target":"Out","label":"","directed":true,"groupSource":true}],
+      "subgraphs": [{"id":"Team","label":"Desk","parentId":null,"nodeIds":["Task"]}]
+    }
+  },
+  {
+    "id": "group-edge-invalid",
+    "source": "flowchart TB\nBox --> B\nsubgraph Box\nA",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC042",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":4}
+      }
+    ]
+  },
+  {
+    "id": "group-direction",
+    "source": "flowchart TB\nsubgraph Box\ndirection LR\nA --> B\nend",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC043","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC043","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC043","operation":"layout","expected":{"leftOf":["A","B"]}},
+      {"capability":"FC043","operation":"render","expected":{"leftOf":["A","B"],"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "TB",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true}],
+      "subgraphs": [{"id":"Box","label":"Box","parentId":null,"nodeIds":["A","B"],"direction":"LR"}]
+    },
+    "supersedes": "subgraph-direction"
+  },
+  {
+    "id": "group-direction-outer",
+    "source": "flowchart TB\nsubgraph Team\ndirection LR\nX --> Y\nend\nP --> Q",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC043","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC043","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC043","operation":"layout","expected":{"leftOf":["X","Y"],"above":["P","Q"]}},
+      {"capability":"FC043","operation":"render","expected":{"leftOf":["X","Y"],"above":["P","Q"],"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "TB",
+      "nodes": [
+        {"id":"X","label":"X","shape":"rect"},
+        {"id":"Y","label":"Y","shape":"rect"},
+        {"id":"P","label":"P","shape":"rect"},
+        {"id":"Q","label":"Q","shape":"rect"}
+      ],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true},{"source":"P","target":"Q","label":"","directed":true}],
+      "subgraphs": [{"id":"Team","label":"Team","parentId":null,"nodeIds":["X","Y"],"direction":"LR"}]
+    }
+  },
+  {
+    "id": "group-direction-invalid",
+    "source": "flowchart TB\nsubgraph Box\ndirection ZZ\nA --> B\nend",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC043",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":3}
+      }
+    ]
+  },
+  {
+    "id": "collapse",
+    "source": "flowchart LR\nsubgraph Box [Work]\nA --> B\nend\nBox@{ view: collapsed }",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC044","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC044","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC044","operation":"layout","expected":{}},
+      {"capability":"FC044","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true}],
+      "subgraphs": [{"id":"Box","label":"Work","parentId":null,"nodeIds":["A","B"],"collapsed":true}]
+    },
+    "projection": {"type":"flowchart","direction":"LR","nodes":[{"id":"Box","label":"Work","shape":"rect"}],"edges":[]}
+  },
+  {
+    "id": "collapse-variant",
+    "source": "flowchart LR\nsubgraph Team [Desk]\nX --> Y\nend\nTeam@{ view: collapsed }",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC044","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC044","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC044","operation":"layout","expected":{}},
+      {"capability":"FC044","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true}],
+      "subgraphs": [{"id":"Team","label":"Desk","parentId":null,"nodeIds":["X","Y"],"collapsed":true}]
+    },
+    "projection": {"type":"flowchart","direction":"LR","nodes":[{"id":"Team","label":"Desk","shape":"rect"}],"edges":[]}
+  },
+  {
+    "id": "collapse-invalid",
+    "source": "flowchart LR\nsubgraph Box [Work]\nA --> B\nend\nBox@{ view: collapsed",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC044",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":5}
+      }
+    ]
+  },
+  {
+    "id": "node-fill",
+    "source": "flowchart LR\nA\nstyle A fill:#ffeecc",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC045","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC045","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC045","operation":"layout","expected":{}},
+      {"capability":"FC045","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"A","shape":"rect","fill":"#ffeecc"}],"edges":[]}
+  },
+  {
+    "id": "node-fill-control",
+    "source": "flowchart LR\nB --> A\nstyle A fill:#33cc99",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC045","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC045","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC045","operation":"layout","expected":{}},
+      {"capability":"FC045","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"B","label":"B","shape":"rect"},{"id":"A","label":"A","shape":"rect","fill":"#33cc99"}],
+      "edges": [{"source":"B","target":"A","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "node-fill-invalid",
+    "source": "flowchart LR\nA\nstyle A fill:#gggggg",
+    "oracle": {"accepted":true},
+    "checks": [
+      {
+        "capability": "FC045",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":3}
+      }
+    ]
+  },
+  {
+    "id": "edge-stroke",
+    "source": "flowchart LR\nA --> B\nlinkStyle 0 stroke:#cc0000",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC046","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC046","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC046","operation":"layout","expected":{}},
+      {"capability":"FC046","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"color":"#cc0000"}]
+    }
+  },
+  {
+    "id": "edge-stroke-control",
+    "source": "flowchart LR\nZ --> B\nA --> C\nlinkStyle 1 stroke:#3388cc",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC046","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC046","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC046","operation":"layout","expected":{}},
+      {"capability":"FC046","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"Z","label":"Z","shape":"rect"},
+        {"id":"B","label":"B","shape":"rect"},
+        {"id":"A","label":"A","shape":"rect"},
+        {"id":"C","label":"C","shape":"rect"}
+      ],
+      "edges": [
+        {"source":"Z","target":"B","label":"","directed":true},
+        {"source":"A","target":"C","label":"","directed":true,"color":"#3388cc"}
+      ]
+    }
+  },
+  {
+    "id": "edge-stroke-invalid",
+    "source": "flowchart LR\nA --> B\nlinkStyle 1 stroke:#cc0000",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC046",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":3}
+      }
+    ]
+  },
+  {
+    "id": "fill-class",
+    "source": "flowchart LR\nA\nclassDef hot fill:#ffeecc\nclass A hot",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC047","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC047","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC047","operation":"layout","expected":{}},
+      {"capability":"FC047","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"A","shape":"rect","fill":"#ffeecc"}],"edges":[]}
+  },
+  {
+    "id": "fill-class-control",
+    "source": "flowchart LR\nX --> Y --> Z\nclassDef cold fill:#33cc99\nclass X cold\nclass Z cold",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC047","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC047","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC047","operation":"layout","expected":{}},
+      {"capability":"FC047","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"X","label":"X","shape":"rect","fill":"#33cc99"},
+        {"id":"Y","label":"Y","shape":"rect"},
+        {"id":"Z","label":"Z","shape":"rect","fill":"#33cc99"}
+      ],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true},{"source":"Y","target":"Z","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "fill-class-invalid",
+    "source": "flowchart LR\nA\nclassDef hot fill:#ffeecc\nclass A missing",
+    "oracle": {"accepted":true},
+    "checks": [
+      {
+        "capability": "FC047",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_UNSUPPORTED","diagnosticLine":4}
+      }
+    ]
+  },
+  {
+    "id": "bold",
+    "source": "flowchart LR\nA[\"`**Hot**`\"]",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC048","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC048","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC048","operation":"layout","expected":{}},
+      {"capability":"FC048","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"A","label":"Hot","shape":"rect","bold":true}],"edges":[]}
+  },
+  {
+    "id": "bold-control",
+    "source": "flowchart LR\nX[\"`**Cold**`\"] --> Y[Cold]",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC048","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC048","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC048","operation":"layout","expected":{}},
+      {"capability":"FC048","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"Cold","shape":"rect","bold":true},{"id":"Y","label":"Cold","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true}]
+    }
+  },
+  {
+    "id": "bold-invalid",
+    "source": "flowchart LR\nA[\"`**Hot**`\"",
+    "oracle": {"accepted":false},
+    "checks": [
+      {
+        "capability": "FC048",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_SYNTAX","diagnosticLine":2}
+      }
+    ]
+  },
+  {
+    "id": "edge-id",
+    "source": "flowchart LR\nA e1@--> B",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC049","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC049","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC049","operation":"layout","expected":{}},
+      {"capability":"FC049","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"id":"e1"}]
+    }
+  },
+  {
+    "id": "edge-id-parallel",
+    "source": "flowchart LR\nX --> Y\nX lane@--> Y",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC049","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC049","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC049","operation":"layout","expected":{}},
+      {"capability":"FC049","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"}],
+      "edges": [{"source":"X","target":"Y","label":"","directed":true},{"source":"X","target":"Y","label":"","directed":true,"id":"lane"}]
+    }
+  },
+  {
+    "id": "edge-id-invalid",
+    "source": "flowchart LR\nA e1@--> B\nB e1@--> C",
+    "oracle": {"accepted":true},
+    "checks": [
+      {
+        "capability": "FC049",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_UNSUPPORTED","diagnosticLine":3}
+      }
+    ]
+  },
+  {
+    "id": "edge-motion",
+    "source": "flowchart LR\nA e1@--> B\ne1@{ animate: true }",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC050","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC050","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC050","operation":"layout","expected":{}},
+      {"capability":"FC050","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"id":"e1","animate":true}]
+    }
+  },
+  {
+    "id": "edge-motion-control",
+    "source": "flowchart LR\nX --> Y\nY lane@--> Z\nlane@{ animate: true }",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC050","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC050","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC050","operation":"layout","expected":{}},
+      {"capability":"FC050","operation":"render","expected":{"inspectFlow":true}}
+    ],
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"},{"id":"Z","label":"Z","shape":"rect"}],
+      "edges": [
+        {"source":"X","target":"Y","label":"","directed":true},
+        {"source":"Y","target":"Z","label":"","directed":true,"id":"lane","animate":true}
+      ]
+    }
+  },
+  {
+    "id": "edge-motion-invalid",
+    "source": "flowchart LR\nA e1@--> B\nother@{ animate: true }",
+    "oracle": {"accepted":true},
+    "checks": [
+      {
+        "capability": "FC050",
+        "operation": "validate",
+        "expected": {"accepted":false,"diagnosticCode":"ASRAI_UNSUPPORTED","diagnosticLine":3}
+      }
+    ]
   }
 ]

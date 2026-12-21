@@ -650,6 +650,803 @@
         "authored-review-loop:renderFrame"
       ],
       "specification": "specified"
+    },
+    {
+      "id": "FC025",
+      "priority": 25,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw dotted lines with and without an arrowhead",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "dotted",
+          "dotted-open",
+          "dotted-control",
+          "dotted-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "dotted:validate",
+        "dotted:parse",
+        "dotted:layout",
+        "dotted:render",
+        "dotted-open:validate",
+        "dotted-open:parse",
+        "dotted-open:layout",
+        "dotted-open:render",
+        "dotted-control:validate",
+        "dotted-control:parse",
+        "dotted-control:layout",
+        "dotted-control:render",
+        "dotted-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC026",
+      "priority": 26,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw thick lines with and without an arrowhead",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "thick",
+          "thick-open",
+          "thick-control",
+          "thick-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "thick:validate",
+        "thick:parse",
+        "thick:layout",
+        "thick:render",
+        "thick-open:validate",
+        "thick-open:parse",
+        "thick-open:layout",
+        "thick-open:render",
+        "thick-control:validate",
+        "thick-control:parse",
+        "thick-control:layout",
+        "thick-control:render",
+        "thick-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC027",
+      "priority": 27,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw a circular node",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "circle",
+          "circle-attached",
+          "circle-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "circle:validate",
+        "circle:parse",
+        "circle:layout",
+        "circle:render",
+        "circle-attached:validate",
+        "circle-attached:parse",
+        "circle-attached:layout",
+        "circle-attached:render",
+        "circle-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC028",
+      "priority": 28,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw a cylinder node",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "cylinder",
+          "cylinder-attached",
+          "cylinder-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "cylinder:validate",
+        "cylinder:parse",
+        "cylinder:layout",
+        "cylinder:render",
+        "cylinder-attached:validate",
+        "cylinder-attached:parse",
+        "cylinder-attached:layout",
+        "cylinder-attached:render",
+        "cylinder-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC029",
+      "priority": 29,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw a stadium node",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "stadium",
+          "stadium-attached",
+          "stadium-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "stadium:validate",
+        "stadium:parse",
+        "stadium:layout",
+        "stadium:render",
+        "stadium-attached:validate",
+        "stadium-attached:parse",
+        "stadium-attached:layout",
+        "stadium-attached:render",
+        "stadium-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC030",
+      "priority": 30,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw a subroutine node",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "subroutine",
+          "subroutine-attached",
+          "subroutine-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "subroutine:validate",
+        "subroutine:parse",
+        "subroutine:layout",
+        "subroutine:render",
+        "subroutine-attached:validate",
+        "subroutine-attached:parse",
+        "subroutine-attached:layout",
+        "subroutine-attached:render",
+        "subroutine-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC031",
+      "priority": 31,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw a hexagon node",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "hexagon",
+          "hexagon-attached",
+          "hexagon-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "hexagon:validate",
+        "hexagon:parse",
+        "hexagon:layout",
+        "hexagon:render",
+        "hexagon-attached:validate",
+        "hexagon-attached:parse",
+        "hexagon-attached:layout",
+        "hexagon-attached:render",
+        "hexagon-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC032",
+      "priority": 32,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw a named document node",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "document",
+          "document-attached",
+          "document-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "document:validate",
+        "document:parse",
+        "document:layout",
+        "document:render",
+        "document-attached:validate",
+        "document-attached:parse",
+        "document-attached:layout",
+        "document-attached:render",
+        "document-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC033",
+      "priority": 33,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Read a label inside a solid arrow",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "inline-solid",
+          "inline-solid-variant",
+          "inline-solid-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "inline-solid:validate",
+        "inline-solid:parse",
+        "inline-solid:layout",
+        "inline-solid:render",
+        "inline-solid-variant:validate",
+        "inline-solid-variant:parse",
+        "inline-solid-variant:layout",
+        "inline-solid-variant:render",
+        "inline-solid-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC034",
+      "priority": 34,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Read a label inside a dotted arrow",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "inline-dotted",
+          "inline-dotted-variant",
+          "inline-dotted-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC025",
+        "FC033"
+      ],
+      "acceptanceCriteria": [
+        "inline-dotted:validate",
+        "inline-dotted:parse",
+        "inline-dotted:layout",
+        "inline-dotted:render",
+        "inline-dotted-variant:validate",
+        "inline-dotted-variant:parse",
+        "inline-dotted-variant:layout",
+        "inline-dotted-variant:render",
+        "inline-dotted-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC035",
+      "priority": 35,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Read a label inside a thick arrow",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "inline-thick",
+          "inline-thick-variant",
+          "inline-thick-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC026",
+        "FC033"
+      ],
+      "acceptanceCriteria": [
+        "inline-thick:validate",
+        "inline-thick:parse",
+        "inline-thick:layout",
+        "inline-thick:render",
+        "inline-thick-variant:validate",
+        "inline-thick-variant:parse",
+        "inline-thick-variant:layout",
+        "inline-thick-variant:render",
+        "inline-thick-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC036",
+      "priority": 36,
+      "milestone": "flowchart-extensions-v1",
+      "description": "End a link with a circle",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "circle-tip",
+          "circle-tip-control",
+          "circle-tip-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "circle-tip:validate",
+        "circle-tip:parse",
+        "circle-tip:layout",
+        "circle-tip:render",
+        "circle-tip-control:validate",
+        "circle-tip-control:parse",
+        "circle-tip-control:layout",
+        "circle-tip-control:render",
+        "circle-tip-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC037",
+      "priority": 37,
+      "milestone": "flowchart-extensions-v1",
+      "description": "End a link with a cross",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "cross-tip",
+          "cross-tip-control",
+          "cross-tip-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "cross-tip:validate",
+        "cross-tip:parse",
+        "cross-tip:layout",
+        "cross-tip:render",
+        "cross-tip-control:validate",
+        "cross-tip-control:parse",
+        "cross-tip-control:layout",
+        "cross-tip-control:render",
+        "cross-tip-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC038",
+      "priority": 38,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Draw arrowheads at both ends of one link",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "both-tips",
+          "both-tips-control",
+          "both-tips-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "both-tips:validate",
+        "both-tips:parse",
+        "both-tips:layout",
+        "both-tips:render",
+        "both-tips-control:validate",
+        "both-tips-control:parse",
+        "both-tips-control:layout",
+        "both-tips-control:render",
+        "both-tips-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC039",
+      "priority": 39,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Reserve a longer minimum span for one link",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "long-span",
+          "long-span-control",
+          "long-span-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "long-span:validate",
+        "long-span:parse",
+        "long-span:layout",
+        "long-span:render",
+        "long-span-control:validate",
+        "long-span-control:parse",
+        "long-span-control:layout",
+        "long-span-control:render",
+        "long-span-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC040",
+      "priority": 40,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Use an invisible link to order nodes",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "invisible",
+          "invisible-control",
+          "invisible-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "invisible:validate",
+        "invisible:parse",
+        "invisible:layout",
+        "invisible:render",
+        "invisible-control:validate",
+        "invisible-control:parse",
+        "invisible-control:layout",
+        "invisible-control:render",
+        "invisible-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC041",
+      "priority": 41,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Expand two destinations in source order",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "fan-out",
+          "fan-out-order",
+          "fan-out-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "fan-out:validate",
+        "fan-out:parse",
+        "fan-out:layout",
+        "fan-out:render",
+        "fan-out-order:validate",
+        "fan-out-order:parse",
+        "fan-out-order:layout",
+        "fan-out-order:render",
+        "fan-out-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC042",
+      "priority": 42,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Attach an outgoing arrow to a group boundary",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "group-edge",
+          "group-edge-variant",
+          "group-edge-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC014"
+      ],
+      "acceptanceCriteria": [
+        "group-edge:validate",
+        "group-edge:parse",
+        "group-edge:layout",
+        "group-edge:render",
+        "group-edge-variant:validate",
+        "group-edge-variant:parse",
+        "group-edge-variant:layout",
+        "group-edge-variant:render",
+        "group-edge-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC043",
+      "priority": 43,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Lay out an isolated group left to right",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "group-direction",
+          "group-direction-outer",
+          "group-direction-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC014"
+      ],
+      "acceptanceCriteria": [
+        "group-direction:validate",
+        "group-direction:parse",
+        "group-direction:layout",
+        "group-direction:render",
+        "group-direction-outer:validate",
+        "group-direction-outer:parse",
+        "group-direction-outer:layout",
+        "group-direction-outer:render",
+        "group-direction-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC044",
+      "priority": 44,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Collapse a group into one labeled node",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "collapse",
+          "collapse-variant",
+          "collapse-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC014"
+      ],
+      "acceptanceCriteria": [
+        "collapse:validate",
+        "collapse:parse",
+        "collapse:layout",
+        "collapse:render",
+        "collapse-variant:validate",
+        "collapse-variant:parse",
+        "collapse-variant:layout",
+        "collapse-variant:render",
+        "collapse-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC045",
+      "priority": 45,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Set one node fill",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "node-fill",
+          "node-fill-control",
+          "node-fill-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC015"
+      ],
+      "acceptanceCriteria": [
+        "node-fill:validate",
+        "node-fill:parse",
+        "node-fill:layout",
+        "node-fill:render",
+        "node-fill-control:validate",
+        "node-fill-control:parse",
+        "node-fill-control:layout",
+        "node-fill-control:render",
+        "node-fill-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC046",
+      "priority": 46,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Color a link by its zero-based index",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "edge-stroke",
+          "edge-stroke-control",
+          "edge-stroke-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC015"
+      ],
+      "acceptanceCriteria": [
+        "edge-stroke:validate",
+        "edge-stroke:parse",
+        "edge-stroke:layout",
+        "edge-stroke:render",
+        "edge-stroke-control:validate",
+        "edge-stroke-control:parse",
+        "edge-stroke-control:layout",
+        "edge-stroke-control:render",
+        "edge-stroke-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC047",
+      "priority": 47,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Apply a named fill class",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "fill-class",
+          "fill-class-control",
+          "fill-class-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC045"
+      ],
+      "acceptanceCriteria": [
+        "fill-class:validate",
+        "fill-class:parse",
+        "fill-class:layout",
+        "fill-class:render",
+        "fill-class-control:validate",
+        "fill-class-control:parse",
+        "fill-class-control:layout",
+        "fill-class-control:render",
+        "fill-class-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC048",
+      "priority": 48,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Show a whole Markdown label in bold",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "bold",
+          "bold-control",
+          "bold-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC011"
+      ],
+      "acceptanceCriteria": [
+        "bold:validate",
+        "bold:parse",
+        "bold:layout",
+        "bold:render",
+        "bold-control:validate",
+        "bold-control:parse",
+        "bold-control:layout",
+        "bold-control:render",
+        "bold-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC049",
+      "priority": 49,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Identify a directed edge by name",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "edge-id",
+          "edge-id-parallel",
+          "edge-id-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "edge-id:validate",
+        "edge-id:parse",
+        "edge-id:layout",
+        "edge-id:render",
+        "edge-id-parallel:validate",
+        "edge-id-parallel:parse",
+        "edge-id-parallel:layout",
+        "edge-id-parallel:render",
+        "edge-id-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC050",
+      "priority": 50,
+      "milestone": "flowchart-extensions-v1",
+      "description": "Sample moving dashes on one named edge",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-extensions.md",
+        "fixtures": [
+          "edge-motion",
+          "edge-motion-samples",
+          "edge-motion-control",
+          "edge-motion-control-samples",
+          "edge-motion-invalid"
+        ]
+      },
+      "dependencies": [
+        "FC049",
+        "FC016"
+      ],
+      "acceptanceCriteria": [
+        "edge-motion:validate",
+        "edge-motion:parse",
+        "edge-motion:layout",
+        "edge-motion:render",
+        "edge-motion-samples:renderFrame",
+        "edge-motion-control:validate",
+        "edge-motion-control:parse",
+        "edge-motion-control:layout",
+        "edge-motion-control:render",
+        "edge-motion-control-samples:renderFrame",
+        "edge-motion-invalid:validate"
+      ],
+      "specification": "specified"
     }
   ]
 }

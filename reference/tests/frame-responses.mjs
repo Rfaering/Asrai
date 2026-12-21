@@ -2,6 +2,11 @@
 export function fixtureFrame(frame, sample) {
   const { scene } = frame;
   let { svg } = frame;
+  if (sample.dash) {
+    const { source, target, offset } = sample.dash;
+    const edge = `<path data-edge-source="${source}" data-edge-target="${target}"`;
+    svg = svg.replace(edge, `${edge} stroke-dasharray="9 5" stroke-dashoffset="${offset}"`);
+  }
   const node = (id) => scene.nodes.find(node => node.id === id);
   function addToNode(id, decoration) {
     const start = svg.indexOf(`<g data-node-id="${id}">`);

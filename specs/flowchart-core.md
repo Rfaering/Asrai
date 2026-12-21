@@ -4,6 +4,8 @@ This specification defines the flowchart compatibility target for the milestone.
 
 ## Language boundary
 
+The table describes the initial milestone. [Flowchart extensions](flowchart-extensions.md) define later, separately gated exceptions. In particular, FC042 and FC043 replace only their matching FC014 rejections at evaluation time. Check [accepted IDs](accepted.json) before relying on any extension.
+
 | Included in this milestone | Deliberately deferred |
 | --- | --- |
 | `flowchart` and `graph`; TB/TD, BT, LR, RL | Other diagram families |

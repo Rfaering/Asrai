@@ -30,12 +30,18 @@ let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const request = JSON.parse(input);
 const { timestampMs, source, operation } = request;
-if (operation !== 'renderFrame') {
+const { fixtures, wrongAtBoundary } =
+  JSON.parse(await readFile(new URL('./frames.json', import.meta.url), 'utf8'));
+const fixture = fixtures.find((fixture) => fixture.source === source);
+// Controlled FC050 artwork uses the already supported plain routes, never a new parser.
+if (fixture?.samples?.[0].dash && ['render', 'renderFrame'].includes(operation)) {
+  const plain = fixture.id === 'edge-motion-samples' ? 'flowchart LR\\nA --> B' : 'flowchart LR\\nX --> Y\\nY --> Z';
+  const frame = await execute({ ...request, source: plain, operation: 'render' });
+  const sample = fixture.samples.find(s => s.timestampMs === (operation === 'render' ? 0 : timestampMs));
+  process.stdout.write(JSON.stringify(fixtureFrame(frame, sample)));
+} else if (operation !== 'renderFrame') {
   process.stdout.write(JSON.stringify(await execute(request)));
 } else {
-  const { fixtures, wrongAtBoundary } =
-    JSON.parse(await readFile(new URL('./frames.json', import.meta.url), 'utf8'));
-  const fixture = fixtures.find((fixture) => fixture.source === source);
   if (!fixture) throw new Error('Expected a source from the frame fixtures.');
   if (fixture.diagnostic?.timestampMs === timestampMs) {
     const { code, line, column } = fixture.diagnostic;
@@ -120,6 +126,7 @@ if (operation !== 'renderFrame') {
   ], { windowsHide: true });
   const suiteCapture = await capture(output);
   assert.ok(suiteCapture.stdout.includes('frame-storyboard-unknown-node-0ms-renderFrame.png'));
+  assert.ok(suiteCapture.stdout.includes('frame-edge-motion-control-samples-100ms-renderFrame.png'));
   for (const time of [1999, 2000]) {
     assert.ok(suiteCapture.stdout.includes(screenshot(time)));
     await copyFile(resolve(candidate, 'docs/reviews/animation', screenshot(time)), resolve(root, evidence, screenshot(time)));

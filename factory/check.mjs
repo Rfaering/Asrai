@@ -34,7 +34,7 @@ const pin=await json('reference/package.json'),lock=await json('reference/packag
 for(const [name,version]of Object.entries(pin.dependencies))if(!/^\d+\.\d+\.\d+$/.test(version)||lock.packages['node_modules/'+name]?.version!==version)errors.push(`Unpinned reference dependency ${name}`);
 const observations=await json('reference/observations.json');
 if(observations.failures!==0 || observations.mermaid!==pin.dependencies.mermaid || observations.observations.length!==fixtures.length)errors.push('Missing or stale reference observations');
-for(const [path,key]of [['reference/config.json','configSha256'],['reference/package-lock.json','lockSha256'],['fixtures/flowchart/cases.json','fixturesSha256'],['reference/browser.mjs','adapterSha256'],['reference/cli.mjs','cliSha256']]) {
+for(const [path,key]of [['reference/config.json','configSha256'],['reference/package-lock.json','lockSha256'],['fixtures/flowchart/cases.json','fixturesSha256'],['reference/browser.mjs','adapterSha256'],['reference/cli.mjs','cliSha256'],['reference/flow.mjs','flowSha256']]) {
   const {createHash}=await import('node:crypto');
   if(createHash('sha256').update(await readFile(resolve(root,path))).digest('hex')!==observations[key])errors.push(`Stale reference observation: ${path}`);
 }
