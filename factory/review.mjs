@@ -7,6 +7,7 @@ import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { isProtectedPath, nextCapability } from './backlog.mjs';
 import { visibleLines, websiteImpact } from './website-impact.mjs';
 import { riskRating } from './risk.mjs';
+import { changes, checkProse } from './prose.mjs';
 
 export const sections=['Outcome','Architecture impact','Evidence'];
 export const featureSections=['Worked example','Related tests','Review','How to verify'];
@@ -98,13 +99,16 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const trusted=spawnSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8',windowsHide:true});
   if(trusted.status!==0)throw new Error(trusted.stderr);
   const baseSha=trusted.stdout.trim();
-  const diff=spawnSync('git',['-C',resolve(opts.candidate),'diff','--name-only','-z','--no-renames',baseSha,pr.head.sha],{encoding:'utf8',windowsHide:true});
-  if(diff.status!==0)throw new Error(diff.stderr);
-  const files=diff.stdout.split('\0').filter(Boolean);
+  const diff=changes(opts.candidate,baseSha,pr.head.sha);
+  const files=diff.map(file=>file.path);
   const {issues}=await json('factory/github-issues.json');
   const review=validateReview(pr.body??'',files,await json('specs/policy.json'),await readBacklog(),issues);
-  if(process.env.GITHUB_OUTPUT&&review.kind)await appendFile(process.env.GITHUB_OUTPUT,`kind=${review.kind}\ncapability=${review.capability??'none'}\n`);
+  const docs=review.kind==='documentation' ? checkProse(opts.candidate,baseSha,pr.head.sha,diff) : undefined;
+  if(docs)review.failures.push(...docs);
+  const prose=docs!==undefined && !review.failures.length;
+  if(process.env.GITHUB_OUTPUT&&review.kind)await appendFile(process.env.GITHUB_OUTPUT,`kind=${review.kind}\ncapability=${review.capability??'none'}\nprose=${prose}\n`);
   const summary=`## PR review context\n\nChange type: **${review.kind??'invalid'}** · Issue: **#${review.issue||'?'}** · Capability: **${review.capability??'invalid'}**\n\n${review.kind==='implementation'?'The base-owned harness checks this feature before merge.':'Independent review confirms the risk rating before handoff.'}\n\n${review.failures.length?review.failures.map(f=>'- '+f).join('\n'):'The required review information is present.'}\n`;
-  if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,summary);
-  console.log(summary);process.exitCode=review.failures.length?1:0;
+  const selection=prose ? 'Prose only. Checked nonempty Markdown, code fences and simple local links in '+files.join(', ')+'.' : 'Full checks selected.';
+  if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,summary+'\n'+selection+'\n');
+  console.log(summary,selection);process.exitCode=review.failures.length?1:0;
 }

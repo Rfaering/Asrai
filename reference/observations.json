@@ -7,10 +7,11 @@
   "platform": "win32",
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
-  "fixturesSha256": "091a9942a52da0f721e7e45464ecaf3a035b0d888bb05162123a535aab63c30b",
+  "fixturesSha256": "f14086d4cf51cd490e8178ebac4f896abe8ec9b2157246f75aa9dcc29013ac6f",
   "xyFixturesSha256": "2da7bbd630180fa2d6318d14f8162503767cc48b70f1683caffca4a40d2e885d",
-  "adapterSha256": "eea2c146de6bf2337ddf088c29f0ace8ee17b407b929fd944f52217e68336c04",
-  "cliSha256": "555a2b30d23afbf49b3d142e3e2b439c3c116b5d738ff3b391265f3ddf9ead72",
+  "adapterSha256": "c1d6208941c9c77139af4e78e71ac69927840e5dceb57c860277cab14caa179b",
+  "cliSha256": "7efc7df4f298ea68624c7bbf2840502c64c67c578bc85bdcfb1180226db974ac",
+  "flowSha256": "72f94b5b91e4808ce56f9783bd55128bb9dc521d97342c47a74d00160efa98f4",
   "failures": 0,
   "observations": [
     {
@@ -1587,6 +1588,3987 @@
     {
       "id": "theme-unclosed",
       "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "dotted",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "2px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "925a774751161f33942e0ff05a10547c359639d271d65a133e3bf0e265febc1c",
+      "failures": []
+    },
+    {
+      "id": "dotted-open",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": false
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": null,
+            "width": "1px",
+            "dash": "2px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "07f36c9eb4bc2e6b035e2700f754395915d61af5dc9054d265f01d4e0cba34a5",
+      "failures": []
+    },
+    {
+      "id": "dotted-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "shape": "rect"
+          },
+          {
+            "id": "D",
+            "label": "D",
+            "shape": "rect"
+          },
+          {
+            "id": "E",
+            "label": "E",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "B",
+            "target": "C",
+            "label": "",
+            "directed": false
+          },
+          {
+            "source": "C",
+            "target": "D",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "D",
+            "target": "E",
+            "label": "",
+            "directed": false
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 573.234375 63",
+        "nodeCount": 5,
+        "edgeCount": 4,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "2px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_B_C_0",
+            "start": null,
+            "end": null,
+            "width": "1px",
+            "dash": "2px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_C_D_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_D_E_0",
+            "start": null,
+            "end": null,
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          },
+          {
+            "text": "C",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 294.671875,
+            "y": 39.5
+          },
+          {
+            "text": "D",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 416.453125,
+            "y": 39.5
+          },
+          {
+            "text": "E",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 537.734375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "823c881972f6c7303d7212723616665f5f4511029a7bf435ef807a584a9a5d45",
+      "failures": []
+    },
+    {
+      "id": "dotted-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "thick",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "3.5px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "290533c7dbc5a6fd81d062ecffae1c504fa402d91b8687a21969a5444bf94dbc",
+      "failures": []
+    },
+    {
+      "id": "thick-open",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": false
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": null,
+            "width": "3.5px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "b1c83ad41894c4ee299355442e32746f31eac8d2dc5a54147424cc0ba26d8517",
+      "failures": []
+    },
+    {
+      "id": "thick-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "shape": "rect"
+          },
+          {
+            "id": "D",
+            "label": "D",
+            "shape": "rect"
+          },
+          {
+            "id": "E",
+            "label": "E",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "B",
+            "target": "C",
+            "label": "",
+            "directed": false
+          },
+          {
+            "source": "C",
+            "target": "D",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "D",
+            "target": "E",
+            "label": "",
+            "directed": false
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 573.234375 63",
+        "nodeCount": 5,
+        "edgeCount": 4,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "3.5px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_B_C_0",
+            "start": null,
+            "end": null,
+            "width": "3.5px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_C_D_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_D_E_0",
+            "start": null,
+            "end": null,
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          },
+          {
+            "text": "C",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 294.671875,
+            "y": 39.5
+          },
+          {
+            "text": "D",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 416.453125,
+            "y": 39.5
+          },
+          {
+            "text": "E",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 537.734375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "a378ea7f46f502e3d3ab7de9e5e1c92cb8c3ed53400d6c40edf9360c082976a7",
+      "failures": []
+    },
+    {
+      "id": "thick-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "circle",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "Stop",
+            "shape": "circle"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 0 64.015625 64.015625",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Stop",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 40.0078125,
+            "y": 40.0078125
+          }
+        ]
+      },
+      "svgSha256": "572ce9543670157e22d7586eaca100d9d7fef99307ac9fb99ec9b0caecc17087",
+      "failures": []
+    },
+    {
+      "id": "circle-attached",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "Stop",
+            "shape": "circle"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 186.015625 64.015625",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Stop",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 40.0078125,
+            "y": 40.0078125
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 150.015625,
+            "y": 40.0078125
+          }
+        ]
+      },
+      "svgSha256": "2ff1f16ef2ae9290cf178ad766f9b87d3ba2cb6bec14dfe25a9ee18f3a998929",
+      "failures": []
+    },
+    {
+      "id": "circle-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "cylinder",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "Orders",
+            "shape": "cylinder"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 0 79.90625 73.37220764160156",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Orders",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 47.95312309265137,
+            "y": 44.679686546325684
+          }
+        ]
+      },
+      "svgSha256": "b3ccfd5ea2f9fe4afdea7e3f37b11cb51f381334cf3df2ae5e818742bceecdab",
+      "failures": []
+    },
+    {
+      "id": "cylinder-attached",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "Orders",
+            "shape": "cylinder"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 201.90625 73.37220764160156",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Orders",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 47.96379470825195,
+            "y": 44.679686546325684
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 165.89629364013672,
+            "y": 44.67968940734863
+          }
+        ]
+      },
+      "svgSha256": "4350224140f5a60b406c6005cad5c1bf0a1df60d3215267b6554b63ef7d5c899",
+      "failures": []
+    },
+    {
+      "id": "cylinder-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "stadium",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "Start",
+            "shape": "stadium"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 0 73.32730865478516 48",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Start",
+            "fill": "rgb(51, 51, 51)",
+            "weight": "400",
+            "x": 44.65625190734863,
+            "y": 32
+          }
+        ]
+      },
+      "svgSha256": "b32f5bc60debf361c5df3e0608938e24c5240715f38c5f4f48412cafc9b55143",
+      "failures": []
+    },
+    {
+      "id": "stadium-attached",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "Start",
+            "shape": "stadium"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 195.32730102539062 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Start",
+            "fill": "rgb(51, 51, 51)",
+            "weight": "400",
+            "x": 44.66087532043457,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 159.31583786010742,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "e49bb0bb661adde025fcbc981f6918171b24b6f61776a59b9bed2d0882f29eb8",
+      "failures": []
+    },
+    {
+      "id": "stadium-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "subroutine",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "Review",
+            "shape": "subroutine"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 0 99.90625 48",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Review",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 57.953125,
+            "y": 32
+          }
+        ]
+      },
+      "svgSha256": "1f63a15c84e3f55da58272c80ee2419038191b054d3ea5d7e5184b57e51361d1",
+      "failures": []
+    },
+    {
+      "id": "subroutine-attached",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "Review",
+            "shape": "subroutine"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 221.90625 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Review",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 57.953125,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 185.90625,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "4a16f29cb3cea3227d863d92b74ecfd6bb5e03d8629a7e3872806c2f414f57cf",
+      "failures": []
+    },
+    {
+      "id": "subroutine-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "hexagon",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "Setup",
+            "shape": "hexagon"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 0 88.9140625 48",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Setup",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52.453124046325684,
+            "y": 31.999999046325684
+          }
+        ]
+      },
+      "svgSha256": "fdb659b545c069e51463b47ed817c0f70eb82bc748eb8dd5918fb89ce4860b99",
+      "failures": []
+    },
+    {
+      "id": "hexagon-attached",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "Setup",
+            "shape": "hexagon"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 210.9140625 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Setup",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52.45538520812988,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174.90787506103516,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "2c5a215650a1357a9367f5c4abc0607ad8a74bb2f204a4b1882bee09ec341727",
+      "failures": []
+    },
+    {
+      "id": "hexagon-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "document",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "Invoice",
+            "shape": "doc"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 -0.002086639404296875 96.796875 74.74583053588867",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Invoice",
+            "fill": "rgb(51, 51, 51)",
+            "weight": "400",
+            "x": 56.39843559265137,
+            "y": 45.36718559265137
+          }
+        ]
+      },
+      "svgSha256": "7f0fd389c30001c5d30350e6912360b674ea92c0f35d43329dc05989dbac97ba",
+      "failures": []
+    },
+    {
+      "id": "document-attached",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "Invoice",
+            "shape": "doc"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 -0.002086639404296875 218.796875 74.74583053588867",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Invoice",
+            "fill": "rgb(51, 51, 51)",
+            "weight": "400",
+            "x": 56.40778732299805,
+            "y": 45.36718559265137
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 182.78684997558594,
+            "y": 45.369266510009766
+          }
+        ]
+      },
+      "svgSha256": "3b23ec374b3aae6766aa643ee87a54b69fdb706bcb8947f2111fc379d7a86195",
+      "failures": []
+    },
+    {
+      "id": "document-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "inline-solid",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "yes",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 237.578125 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 202.2421875,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "49d2d7181d4524b8e6a6d5f1b7d706b3dced04ab4abc89d49aa4e1fb057816a0",
+      "failures": []
+    },
+    {
+      "id": "inline-solid-variant",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "pass",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 247.796875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 211.796875,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "c338f4ddf82952601751139d902e32d2895fda4d66dc5c7031f170f63045114c",
+      "failures": []
+    },
+    {
+      "id": "inline-solid-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "inline-dotted",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "retry",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 245.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "2px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 210.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "fb74604b28f23cb28461622877fad8c0a7e73bc46c80455cd377af93824481f2",
+      "failures": []
+    },
+    {
+      "id": "inline-dotted-variant",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "wait",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 244.0078125 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "2px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 51.998592376708984,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 208.00141143798828,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "4f178d22d967090716443ea80513db87b0c0d45909dfdf3904eb2cef8879cb21",
+      "failures": []
+    },
+    {
+      "id": "inline-dotted-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "inline-thick",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "rush",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 243.8984375 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "3.5px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 51.998592376708984,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 208.5560760498047,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "15c0358d6d53dd92768c0c07fbe1850cc2502020ac26d853d30ce2d165608452",
+      "failures": []
+    },
+    {
+      "id": "inline-thick-variant",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "now",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 243.796875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "3.5px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 207.796875,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "59b16cc229e040b13e688d65a20e00b80a6458c555ecb8d4b4022e3e20967b31",
+      "failures": []
+    },
+    {
+      "id": "inline-thick-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "circle-tip",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "circle",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "2c23a0769809ca13368c0e7c42b73136f678bb87e3f64bc450a24205060dac49",
+      "failures": []
+    },
+    {
+      "id": "circle-tip-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "Y",
+            "target": "Z",
+            "label": "",
+            "directed": false
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 330 63",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "circle",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_Y_Z_0",
+            "start": null,
+            "end": null,
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          },
+          {
+            "text": "Z",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 295,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "baf59348aeed5438618a2ab03d582dbb044da0b27d34b18f3cfda663a16ae104",
+      "failures": []
+    },
+    {
+      "id": "circle-tip-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "cross-tip",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "cross",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "ad028578d7f13607ac52afcc87778e3cce5d154e3258c42d0a7646d7484c73cd",
+      "failures": []
+    },
+    {
+      "id": "cross-tip-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "Y",
+            "target": "Z",
+            "label": "",
+            "directed": false
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 330 63",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "cross",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_Y_Z_0",
+            "start": null,
+            "end": null,
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          },
+          {
+            "text": "Z",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 295,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "0be05099ac03367c925e1055c8cd4ee2a00bbfa268963fa624b2dc5c2f4612d1",
+      "failures": []
+    },
+    {
+      "id": "cross-tip-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "both-tips",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": "point",
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "75a9eec6c93d1f7b46bf685d95eded921f3630982a0dc1aaa6070e5504ad833e",
+      "failures": []
+    },
+    {
+      "id": "both-tips-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "Y",
+            "target": "Z",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 330 63",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": "point",
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_Y_Z_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          },
+          {
+            "text": "Z",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 295,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "ff6a149e6b39f95e6a0c4cf62bf87bde9860e93c1223396fc9411774963ec97f",
+      "failures": []
+    },
+    {
+      "id": "both-tips-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "long-span",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 258.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 223.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "3fbcb0130c956303a6a990713b32384042a7069c0349b88b9a9ea34a1343ed50",
+      "failures": []
+    },
+    {
+      "id": "long-span-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "A",
+            "target": "C",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 330.671875 121.5",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_A_C_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 68.75
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 295.3359375,
+            "y": 98
+          },
+          {
+            "text": "C",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "d07ae3d364bc80da75eb8c14a79671812f679ab73e868209cbb797c96e3c1044",
+      "failures": []
+    },
+    {
+      "id": "long-span-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "invisible",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": false
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "cd443b817863a57f15f3a347a4c7a6e2ad846685c9aabeac8c4ee1a2fffcdd1b",
+      "failures": []
+    },
+    {
+      "id": "invisible-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": false
+          },
+          {
+            "source": "B",
+            "target": "C",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 330.671875 63",
+        "nodeCount": 3,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_B_C_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          },
+          {
+            "text": "C",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 294.671875,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "887edf8d797faa5402012d16a03c294bfabe8f68ccf301b9c03b105ba8557e3a",
+      "failures": []
+    },
+    {
+      "id": "invisible-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "fan-out",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "A",
+            "target": "C",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 210 160",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_A_C_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 88
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          },
+          {
+            "text": "C",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 136.5
+          }
+        ]
+      },
+      "svgSha256": "c95314d7de0af56f9903b80ebe9e7f05add099f40f4b93378e83f96e0a495b29",
+      "failures": []
+    },
+    {
+      "id": "fan-out-order",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Z",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 210 160",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_X_Z_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 88
+          },
+          {
+            "text": "Z",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 136.5
+          }
+        ]
+      },
+      "svgSha256": "5f7b8d9727f490c14f46ab1084d3fff0215ea51950064a6c0ec824ccbf526acf",
+      "failures": []
+    },
+    {
+      "id": "fan-out-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "group-edge",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "Box",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "parentId": null,
+            "nodeIds": [
+              "A"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 163 230",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_Box_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 89.5,
+            "y": 74.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 89.5,
+            "y": 206.5
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "63d9d850016b9c077621a8885c8ca32d612717a18198793ed2d5631f7b986ae4",
+      "failures": []
+    },
+    {
+      "id": "group-edge-variant",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "Team",
+            "label": "Team",
+            "shape": "rect"
+          },
+          {
+            "id": "Out",
+            "label": "Out",
+            "shape": "rect"
+          },
+          {
+            "id": "Task",
+            "label": "Task",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "Team",
+            "target": "Out",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Team",
+            "label": "Desk",
+            "parentId": null,
+            "nodeIds": [
+              "Task"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 184.8984375 230",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_Team_Out_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Task",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 100.4453125,
+            "y": 74.50204658508301
+          },
+          {
+            "text": "Out",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 100.44530868530273,
+            "y": 206.49647521972656
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Team",
+            "label": "Desk",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "883854af79df2fd43ab324a29c5c1330b2cc08e8228bc74de1899b6f60de55ca",
+      "failures": []
+    },
+    {
+      "id": "group-edge-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "group-direction",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "parentId": null,
+            "nodeIds": [
+              "B",
+              "A"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 308.671875 133",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 89.5,
+            "y": 74.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 235.8359375,
+            "y": 74.5
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "Box",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "493e9a2facf91561f36205fcf969c53548ad3d0b4860031fc61b39b58442257c",
+      "failures": []
+    },
+    {
+      "id": "group-direction-outer",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          },
+          {
+            "id": "P",
+            "label": "P",
+            "shape": "rect"
+          },
+          {
+            "id": "Q",
+            "label": "Q",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "P",
+            "target": "Q",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Team",
+            "label": "Team",
+            "parentId": null,
+            "nodeIds": [
+              "Y",
+              "X"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 432 230",
+        "nodeCount": 4,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_P_Q_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 89.5,
+            "y": 74.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 236.5,
+            "y": 74.5
+          },
+          {
+            "text": "P",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 395.5,
+            "y": 74.5
+          },
+          {
+            "text": "Q",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 395.5,
+            "y": 206.5
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Team",
+            "label": "Team",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "acdc0573fc23ee2fdb191454c1492ea6706b056d39154e175bf243363165bb96",
+      "failures": []
+    },
+    {
+      "id": "group-direction-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "collapse",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "Box",
+            "label": "Box",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Box",
+            "label": "Work",
+            "parentId": null,
+            "nodeIds": [
+              "B",
+              "A"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 96 77",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Work",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 56,
+            "y": 46.5
+          }
+        ],
+        "subgraphs": []
+      },
+      "svgSha256": "7e46ca67e30361d69c73e1f3457487a097fea1df7ee48801ec5531cef7483690",
+      "failures": []
+    },
+    {
+      "id": "collapse-variant",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          },
+          {
+            "id": "Team",
+            "label": "Team",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Team",
+            "label": "Desk",
+            "parentId": null,
+            "nodeIds": [
+              "Y",
+              "X"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 96 77",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Desk",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 56,
+            "y": 46.5
+          }
+        ],
+        "subgraphs": []
+      },
+      "svgSha256": "0dbb0e33f0743b6ff7aba35648d58a7f59b35dfe0883711f5985b0bde555acc2",
+      "failures": []
+    },
+    {
+      "id": "collapse-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "node-fill",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 0 88 63",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(255, 238, 204)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "9795e997cd31e51e9d679d9c6a593aafe0d714f39a9157ff67f0c86b8e62849d",
+      "failures": []
+    },
+    {
+      "id": "node-fill-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "B",
+            "target": "A",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_B_A_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 51.3359375,
+            "y": 39.5
+          },
+          {
+            "text": "A",
+            "fill": "rgb(51, 204, 153)",
+            "weight": "400",
+            "x": 172.671875,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "38d21cafefa2986c330569bd03b9ce14f82cb1ba719dffce96cc6de0624692be",
+      "failures": []
+    },
+    {
+      "id": "node-fill-invalid",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": []
+      },
+      "failures": []
+    },
+    {
+      "id": "edge-stroke",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(204, 0, 0)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "4864683ccb1b9c53a13cab08c68de0544c903a8f2386269046c3ccaff7329baf",
+      "failures": []
+    },
+    {
+      "id": "edge-stroke-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "Z",
+            "label": "Z",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "Z",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "A",
+            "target": "C",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 210 160",
+        "nodeCount": 4,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_Z_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_A_C_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 136, 204)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Z",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          },
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 136.5
+          },
+          {
+            "text": "C",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 136.5
+          }
+        ]
+      },
+      "svgSha256": "015a4cb5ec00091c4bd5558bb5338493ef22694685b1bc8e665ab5b5b11046f1",
+      "failures": []
+    },
+    {
+      "id": "edge-stroke-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "fill-class",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 0 88 63",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(255, 238, 204)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "2530d9b18df054f4052a6d5ef25862e0c909ea3a9bcda98e090d077f1a5e91b0",
+      "failures": []
+    },
+    {
+      "id": "fill-class-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "Y",
+            "target": "Z",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 330 63",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_Y_Z_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(51, 204, 153)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          },
+          {
+            "text": "Z",
+            "fill": "rgb(51, 204, 153)",
+            "weight": "400",
+            "x": 295,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "2708536e75bc2a1f50d4deacae48dd41728e1905532024f2c2ecdbf32efbcdf7",
+      "failures": []
+    },
+    {
+      "id": "fill-class-invalid",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          }
+        ],
+        "edges": []
+      },
+      "failures": []
+    },
+    {
+      "id": "bold",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "**Hot**",
+            "shape": "rect"
+          }
+        ],
+        "edges": []
+      },
+      "visual": {
+        "viewBox": "0 0 103.328125 63",
+        "nodeCount": 1,
+        "edgeCount": 0,
+        "links": [],
+        "nodes": [
+          {
+            "text": "Hot",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "700",
+            "x": 59.6640625,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "0bca01e1cb568a9ecda548543ec74f9ff3163a64ee1d3c6acef68f2dde606b9f",
+      "failures": []
+    },
+    {
+      "id": "bold-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "**Cold**",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Cold",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 254.78125 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Cold",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "700",
+            "x": 63.88671875,
+            "y": 39.5
+          },
+          {
+            "text": "Cold",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 208.27734375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "a27b9daa16433d824cc8fa6df8098a1e6f16dcca375967070913dcf39a272a34",
+      "failures": []
+    },
+    {
+      "id": "bold-invalid",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "edge-id",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "e1",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "6b6b94008c0163d2f3dff6adffaa52b808a90efc121738db6b5be65e1f4378c3",
+      "failures": []
+    },
+    {
+      "id": "edge-id-parallel",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 210 63",
+        "nodeCount": 2,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "lane",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "637863d1c404070c883d44ceec05444ef1ea78c5efea624895173a4a896885e8",
+      "failures": []
+    },
+    {
+      "id": "edge-id-invalid",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "C",
+            "label": "C",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "B",
+            "target": "C",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "failures": []
+    },
+    {
+      "id": "edge-motion",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 208.671875 63",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "e1",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "9px, 5px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "dash",
+            "duration": "20s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "B",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 173.3359375,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "cf05215d0fae2d646d11dca167adfa925461b64a84f29ff064915020254d5e93",
+      "failures": []
+    },
+    {
+      "id": "edge-motion-control",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "X",
+            "shape": "rect"
+          },
+          {
+            "id": "Y",
+            "label": "Y",
+            "shape": "rect"
+          },
+          {
+            "id": "Z",
+            "label": "Z",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "Y",
+            "target": "Z",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 330 63",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "lane",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "9px, 5px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "dash",
+            "duration": "20s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "X",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52,
+            "y": 39.5
+          },
+          {
+            "text": "Y",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 174,
+            "y": 39.5
+          },
+          {
+            "text": "Z",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 295,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "13d959121d063dd1515b65fcc10b27b22427778ad47539b9bdc1df5bfe4834e5",
+      "failures": []
+    },
+    {
+      "id": "edge-motion-invalid",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "B",
+            "shape": "rect"
+          },
+          {
+            "id": "other",
+            "label": "other",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
       "failures": []
     },
     {

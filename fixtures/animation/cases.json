@@ -1326,5 +1326,46 @@
       {"timestampMs": 9600, "activeNodes": [], "highlight": null, "drawnChecks": {"open": 1, "revise": 1, "review": 1, "merged": 1}, "sameAsTimestampMs": 8860},
       {"timestampMs": 4860, "activeNodes": [], "highlight": {"source": "revise", "target": "review", "accent": "amber"}, "drawnChecks": {"open": 1}, "nodePaint": {"revise": {"fill": "#fde68a", "stroke": "#92400e"}}, "marker": {"source": "revise", "target": "review", "routed": {"points": [[304,46],[256,46]], "center": [279.28999,46], "radius": 3.75}}}
     ]
+  },
+  {
+    "id": "edge-motion-samples",
+    "capability": "FC050",
+    "source": "flowchart LR\nA e1@--> B\ne1@{ animate: true }",
+    "baselineSource": "flowchart LR\nA e1@--> B\ne1@{ animate: true }",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"A","label":"A","shape":"rect"},{"id":"B","label":"B","shape":"rect"}],
+      "edges": [{"source":"A","target":"B","label":"","directed":true,"id":"e1","animate":true}]
+    },
+    "samples": [
+      {"timestampMs":0,"activeNodes":[],"dash":{"source":"A","target":"B","offset":900}},
+      {"timestampMs":100,"activeNodes":[],"dash":{"source":"A","target":"B","offset":895.5}},
+      {"timestampMs":200,"activeNodes":[],"dash":{"source":"A","target":"B","offset":891}},
+      {"timestampMs":20000,"activeNodes":[],"dash":{"source":"A","target":"B","offset":900},"sameAsTimestampMs":0},
+      {"timestampMs":100,"activeNodes":[],"dash":{"source":"A","target":"B","offset":895.5}}
+    ]
+  },
+  {
+    "id": "edge-motion-control-samples",
+    "capability": "FC050",
+    "source": "flowchart LR\nX --> Y\nY lane@--> Z\nlane@{ animate: true }",
+    "baselineSource": "flowchart LR\nX --> Y\nY lane@--> Z\nlane@{ animate: true }",
+    "model": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [{"id":"X","label":"X","shape":"rect"},{"id":"Y","label":"Y","shape":"rect"},{"id":"Z","label":"Z","shape":"rect"}],
+      "edges": [
+        {"source":"X","target":"Y","label":"","directed":true},
+        {"source":"Y","target":"Z","label":"","directed":true,"id":"lane","animate":true}
+      ]
+    },
+    "samples": [
+      {"timestampMs":0,"activeNodes":[],"dash":{"source":"Y","target":"Z","offset":900}},
+      {"timestampMs":100,"activeNodes":[],"dash":{"source":"Y","target":"Z","offset":895.5}},
+      {"timestampMs":200,"activeNodes":[],"dash":{"source":"Y","target":"Z","offset":891}},
+      {"timestampMs":20000,"activeNodes":[],"dash":{"source":"Y","target":"Z","offset":900},"sameAsTimestampMs":0},
+      {"timestampMs":100,"activeNodes":[],"dash":{"source":"Y","target":"Z","offset":895.5}}
+    ]
   }
 ]

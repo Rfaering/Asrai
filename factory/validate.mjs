@@ -35,6 +35,23 @@ export function validateBacklog(document,fixtures,accepted,frameCases=[]) {
     if(typeof f.source!=='string'||typeof f.oracle?.accepted!=='boolean'||!Array.isArray(f.checks))errors.push(`invalid fixture ${f.id}`);
     for(const check of f.checks??[])if(byId.get(check.capability)?.specification!=='specified'||!operationFor(check.operation)||!check.expected)errors.push(`invalid fixture check ${f.id}`);
   }
+  const transitions = new Map([['subgraph-endpoint','FC042'], ['subgraph-direction','FC043']]);
+  for (const f of fixtures) {
+    if (f.supersedes) {
+      const earlier = fixtures.find(old => old.id === f.supersedes);
+      const successor = transitions.get(f.supersedes);
+      if (!successor || !earlier || earlier.source !== f.source || !f.graph ||
+          !earlier.checks.some(c => c.capability === 'FC014' && c.expected.diagnosticCode === 'ASRAI_UNSUPPORTED') ||
+          !f.checks.every(c => c.capability === successor)) errors.push('Invalid subgraph transition ' + f.id);
+      transitions.delete(f.supersedes);
+    }
+    if (f.graph && (!f.checks.some(c => c.operation === 'validate' && c.expected.accepted === true) ||
+        !f.checks.some(c => c.operation === 'parse' && c.expected.ordered) ||
+        !f.checks.some(c => c.operation === 'layout') || !f.checks.some(c => c.operation === 'render'))) {
+      errors.push('Incomplete extension coverage ' + f.id);
+    }
+  }
+  if (byId.has('FC043') && transitions.size) errors.push('Missing subgraph transition');
   for(const f of frameCases) {
     if(ids.has(f.id))errors.push(`duplicate fixture id ${f.id}`);ids.add(f.id);
     if(!byId.get(f.capability)?.referenceBehaviour?.fixtures?.includes(f.id))errors.push(`unregistered frame fixture ${f.id}`);

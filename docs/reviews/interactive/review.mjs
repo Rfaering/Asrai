@@ -114,7 +114,8 @@ function showExpectations(selected) {
       const { code, line, column } = check.expected.diagnostic;
       group.append(element('p', `Expected diagnostic: ${code} (${line}:${column})`));
     } else {
-      const { activeNodes, completedNodes, marker, highlight, nodePaint, drawnChecks, sameAsTimestampMs } = check.expected;
+      const { activeNodes, completedNodes, dash, marker, highlight, nodePaint, drawnChecks, sameAsTimestampMs } = check.expected;
+      if (dash) group.append(element('p', `Expected dash offset on ${dash.source} → ${dash.target}: ${dash.offset}`));
       if (activeNodes.length || !nodePaint) group.append(element('p', `Expected active nodes: ${activeNodes.join(', ') || 'None'}`));
       if (completedNodes.length) {
         group.append(element('p', `Expected completed nodes: ${completedNodes.join(', ')}`));

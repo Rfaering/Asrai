@@ -1,3 +1,4 @@
+import { inspectFlowDrawing } from './flow-drawing.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -33,10 +34,10 @@ export async function createBrowser() {
     async close() { await browser.close(); await new Promise(yes=>server.close(yes)); },
   };
 }
-export async function observe(browser, source, config, { render=false, recordPalette=false }={}) {
+export async function observe(browser, source, config, { render=false, recordPalette=false, recordFlow=false }={}) {
   const page=await browser.page();
   try {
-    const result=await bounded(page.evaluate(async ({source,config,render,recordPalette})=>{
+    const result=await bounded(page.evaluate(async ({source,config,render,recordPalette,recordFlow})=>{
       const {default:mermaid}=await import('/mermaid.esm.min.mjs');
       mermaid.initialize(config);
       let parsed;
@@ -98,6 +99,32 @@ export async function observe(browser, source, config, { render=false, recordPal
         result.svg=svg;
         const element=document.querySelector('svg');
         result.visual={viewBox:element.getAttribute('viewBox'),nodeCount:element.querySelectorAll('g.node').length,edgeCount:element.querySelectorAll('path.flowchart-link').length};
+        if (recordFlow) {
+          // Observe the returned SVG, including the computed animation, without reading implementation code.
+          const tip = (path, side) => {
+            const url = path.getAttribute('marker-' + side);
+            if (!url) return null;
+            return ['point', 'circle', 'cross'].find(name => url.includes('-' + name)) ?? 'unknown';
+          };
+          result.visual.links = [...element.querySelectorAll('path.flowchart-link')].map(path => {
+            const style = getComputedStyle(path);
+            return {
+              id: path.getAttribute('data-id'), start: tip(path, 'start'), end: tip(path, 'end'),
+              width: style.strokeWidth, dash: style.strokeDasharray, color: style.stroke,
+              animation: style.animationName, duration: style.animationDuration,
+            };
+          });
+          result.visual.nodes = [...element.querySelectorAll('g.node')].map(node => {
+            const text = node.querySelector('text');
+            const shape = node.querySelector('.label-container');
+            const rect = node.getBoundingClientRect();
+            return {
+              text: text?.textContent, fill: shape && getComputedStyle(shape).fill,
+              weight: text && getComputedStyle(text.querySelector('tspan:last-child tspan') ?? text).fontWeight,
+              x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
+            };
+          });
+        }
         if (recordPalette) {
           const colors = (selector, property) => [...element.querySelectorAll(selector)].map((shape) => getComputedStyle(shape)[property]);
           result.visual.palette = {
@@ -121,21 +148,22 @@ export async function observe(browser, source, config, { render=false, recordPal
         }
       }
       return result;
-    },{source,config,render,recordPalette}));
+    },{source,config,render,recordPalette,recordFlow}));
     if (result.svg) result.svgSha256=createHash('sha256').update(result.svg).digest('hex');
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route, xy=false }={}) {
+export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route, inspectFlow=false, xy=false }={}) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
-    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame,markerProgress,route,xy})=>{
+    const inspected=await bounded(page.evaluate(({svg,recordPalette,recordFrame,markerProgress,route,inspectFlow,xy})=>{
       const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
       const failures=[];
       if (doc.querySelector('parsererror') || doc.documentElement.localName!=='svg' || doc.documentElement.namespaceURI!=='http://www.w3.org/2000/svg') return {failures:['invalid SVG XML']};
       const allowed=new Set(['svg','g','rect','circle','ellipse','polygon','polyline','line','path','text','tspan','defs','marker','title','desc']);
       const attributes=new Set(['xmlns','id','role','aria-labelledby','aria-label','data-node-id','data-node-shape','data-edge-source','data-edge-target','viewBox','width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','d','points','transform','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','opacity','fill-opacity','stroke-opacity','font-family','font-size','font-weight','text-anchor','dominant-baseline','dx','dy','marker-start','marker-mid','marker-end','markerWidth','markerHeight','refX','refY','orient','markerUnits','preserveAspectRatio']);
+      if (inspectFlow) attributes.add('stroke-dashoffset');
       attributes.add('data-subgraph-id');
       attributes.add('data-subgraph-shape');
       if (recordFrame) {
@@ -400,8 +428,9 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       }
       if (recordPalette || recordFrame) result.title = svgElement.querySelector(':scope > title')?.textContent;
       return result;
-    },{svg,recordPalette,recordFrame,markerProgress,route,xy}));
+    },{svg,recordPalette,recordFrame,markerProgress,route,inspectFlow,xy}));
     if (xy && !inspected.failures.length) return await bounded(page.evaluate(measureBars));
+    if (inspectFlow && !inspected.failures.length) inspected.flow = await bounded(page.evaluate(inspectFlowDrawing));
     return inspected;
   } finally { await page.close(); }
 }
