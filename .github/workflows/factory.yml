@@ -8,7 +8,11 @@ on:
 permissions:
   contents: read
 jobs:
+  # Review is skipped on push. Failed review and old bases without the
+  # selection output also run full checks. Keep all required job names.
   foundation:
+    needs: review-context
+    if: ${{ !cancelled() }}
     name: Foundation (${{ matrix.os }})
     strategy:
       matrix:
@@ -16,6 +20,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
+      - id: prose
+        if: ${{ github.event_name == 'pull_request' && needs.review-context.result == 'success' && needs.review-context.outputs.prose == 'true' }}
+        shell: bash
+        run: echo 'Prose only. Foundation validation remains required. The npm test suite is omitted.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
@@ -25,26 +33,39 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm test
+        if: steps.prose.outcome != 'success'
   oracle:
+    needs: review-context
+    if: ${{ !cancelled() }}
     name: Mermaid oracle
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - id: prose
+        if: ${{ github.event_name == 'pull_request' && needs.review-context.result == 'success' && needs.review-context.outputs.prose == 'true' }}
+        run: echo 'Prose only. See PR review contract for Markdown checks. Mermaid, browser and explorer checks were omitted. No oracle report was generated.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.prose.outcome != 'success'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.prose.outcome != 'success'
         with:
           node-version: 24.13.1
       - run: npm run reference:install
+        if: steps.prose.outcome != 'success'
       - run: npm exec --prefix reference -- playwright install --with-deps chromium
+        if: steps.prose.outcome != 'success'
       - run: npm run reference:verify
+        if: steps.prose.outcome != 'success'
       - run: node --test reference/tests/*.test.mjs
+        if: steps.prose.outcome != 'success'
       - run: node docs/reviews/interactive/verify.mjs
+        if: steps.prose.outcome != 'success'
       - run: node factory/summarize.mjs --report artifacts/reference/report.json
-        if: always()
+        if: always() && steps.prose.outcome != 'success'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
+        if: always() && steps.prose.outcome != 'success'
         with:
           name: oracle-evidence
           path: artifacts/reference/report.json
@@ -56,6 +77,7 @@ jobs:
     outputs:
       kind: ${{ steps.context.outputs.kind }}
       capability: ${{ steps.context.outputs.capability }}
+      prose: ${{ steps.context.outputs.prose }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
