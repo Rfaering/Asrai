@@ -69,3 +69,21 @@ test('returns parser diagnostics for rejected render source and rejects invalid 
   }
   await assert.rejects(run('render', null), { name: 'TypeError', message: 'Render source must be a string' });
 });
+
+test('mixed links keep stroke and direction independent without moving endpoints', async () => {
+  const source = 'flowchart LR\nA-.->B-.-C-->D---E';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.edges.map(({ stroke, directed }) => [stroke, directed]), [
+    ['dotted', true], ['dotted', false], [undefined, true], [undefined, false],
+  ]);
+  const { svg, scene } = await run('render', source);
+  assert.deepEqual(scene, (await run('layout', 'flowchart LR\nA-->B---C-->D---E')).scene);
+  const paths = svg.match(/<path data-edge-source=[^>]+>/g);
+  assert.equal(paths.length, 4);
+  for (const [index, path] of paths.entries()) {
+    assert.match(path, /stroke-width="1\.5"/);
+    if (index < 2) assert.match(path, /stroke-dasharray="2 3"/);
+    else assert.doesNotMatch(path, /stroke-dasharray/);
+    assert.equal(path.includes('marker-end='), index % 2 === 0);
+  }
+});

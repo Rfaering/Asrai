@@ -6,7 +6,7 @@ const nodeShapes = {
   '{': { closing: '}', shape: 'diamond', alternateOpeners: ['{'] },
 };
 // A directly attached o or x extends the open operator to an unsupported link type.
-const edgeOperator = /^(?:-->(?![-<>])|---(?![-<>ox]))/;
+const edgeOperator = /^(?:-\.->(?![-<>])|-->(?![-<>])|---(?![-<>ox])|-\.-(?![-<>ox]))/;
 const quotedLabel = /^"([^"]*)"\s*$/;
 const plainLabelDelimiters = /[\[\](){}"]/;
 const frontmatterDelimiter = /^--- *$/;
@@ -178,11 +178,13 @@ function parseLink(text, line, column) {
   if (!operator) {
     return reject(line, column, 'Expected a supported edge operator or the end of the statement.', 'ASRAI_UNSUPPORTED');
   }
-  const directed = operator === '-->';
+  const directed = operator.endsWith('>');
+  const dotted = operator[1] === '.';
   let label = '';
   let rest = text.slice(operator.length).trimStart();
   if (rest.startsWith('|')) {
     const labelColumn = column + text.length - rest.length;
+    if (dotted) return reject(line, labelColumn, 'Dotted links do not support labels.', 'ASRAI_UNSUPPORTED');
     if (!directed) {
       return reject(line, labelColumn, 'Pipe-delimited labels require a directed edge.', 'ASRAI_UNSUPPORTED');
     }
@@ -193,7 +195,7 @@ function parseLink(text, line, column) {
 
   const target = parseNode(rest, line, column + text.length - rest.length, column);
   if (!target.node) return target;
-  return { target, label, directed };
+  return { target, label, directed, dotted };
 }
 
 function parseStatement(statement, line, column) {
@@ -207,9 +209,9 @@ function parseStatement(statement, line, column) {
   while (previous.rest) {
     const link = parseLink(previous.rest, line, column + statement.length - previous.rest.length);
     if (!link.target) return link;
-    const { target, label, directed } = link;
+    const { target, label, directed, dotted } = link;
     endpoints.push(target);
-    edges.push({ source: previous.node.id, target: target.node.id, label, directed });
+    edges.push({ source: previous.node.id, target: target.node.id, label, directed, ...(dotted ? { stroke: 'dotted' } : {}) });
     previous = target;
   }
   return { endpoints, edges };

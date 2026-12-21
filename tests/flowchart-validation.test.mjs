@@ -104,3 +104,12 @@ test('dispatches supported operations only for protocol version 1', async () => 
   await assert.rejects(validate(null), TypeError);
   await assert.rejects(execute({ protocolVersion: 1, operation: 'parse', source: null }), TypeError);
 });
+
+test('rejects incomplete dotted links and unsupported labels on line two', async () => {
+  for (const link of ['-.->', '-.-', '-.->|yes| B', '-.-|no| B', '-. retry .-> B']) {
+    const result = await validate('flowchart LR\nA ' + link);
+    assert.equal(result.accepted, false, link);
+    assert.equal(result.diagnostics[0].line, 2);
+    if (!link.includes(' ')) assert.equal(result.diagnostics[0].code, 'ASRAI_SYNTAX');
+  }
+});
