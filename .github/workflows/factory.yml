@@ -13,8 +13,6 @@ jobs:
   foundation:
     needs: review-context
     if: ${{ !cancelled() }}
-    env:
-      PROSE_ONLY: ${{ github.event_name == 'pull_request' && needs.review-context.result == 'success' && needs.review-context.outputs.prose == 'true' }}
     name: Foundation (${{ matrix.os }})
     strategy:
       matrix:
@@ -22,6 +20,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
+      - id: prose
+        if: ${{ github.event_name == 'pull_request' && needs.review-context.result == 'success' && needs.review-context.outputs.prose == 'true' }}
+        shell: bash
+        run: echo 'Prose only. Foundation validation remains required. The npm test suite is omitted.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
@@ -31,43 +33,39 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm test
-        if: env.PROSE_ONLY != 'true'
-      - if: env.PROSE_ONLY == 'true'
-        shell: bash
-        run: echo 'Prose only. Foundation validation ran. The npm test suite was omitted.' >> "$GITHUB_STEP_SUMMARY"
+        if: steps.prose.outcome != 'success'
   oracle:
     needs: review-context
     if: ${{ !cancelled() }}
-    env:
-      PROSE_ONLY: ${{ github.event_name == 'pull_request' && needs.review-context.result == 'success' && needs.review-context.outputs.prose == 'true' }}
     name: Mermaid oracle
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - if: env.PROSE_ONLY == 'true'
+      - id: prose
+        if: ${{ github.event_name == 'pull_request' && needs.review-context.result == 'success' && needs.review-context.outputs.prose == 'true' }}
         run: echo 'Prose only. See PR review contract for Markdown checks. Mermaid, browser and explorer checks were omitted. No oracle report was generated.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: env.PROSE_ONLY != 'true'
+        if: steps.prose.outcome != 'success'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        if: env.PROSE_ONLY != 'true'
+        if: steps.prose.outcome != 'success'
         with:
           node-version: 24.13.1
       - run: npm run reference:install
-        if: env.PROSE_ONLY != 'true'
+        if: steps.prose.outcome != 'success'
       - run: npm exec --prefix reference -- playwright install --with-deps chromium
-        if: env.PROSE_ONLY != 'true'
+        if: steps.prose.outcome != 'success'
       - run: npm run reference:verify
-        if: env.PROSE_ONLY != 'true'
+        if: steps.prose.outcome != 'success'
       - run: node --test reference/tests/*.test.mjs
-        if: env.PROSE_ONLY != 'true'
+        if: steps.prose.outcome != 'success'
       - run: node docs/reviews/interactive/verify.mjs
-        if: env.PROSE_ONLY != 'true'
+        if: steps.prose.outcome != 'success'
       - run: node factory/summarize.mjs --report artifacts/reference/report.json
-        if: always() && env.PROSE_ONLY != 'true'
+        if: always() && steps.prose.outcome != 'success'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && env.PROSE_ONLY != 'true'
+        if: always() && steps.prose.outcome != 'success'
         with:
           name: oracle-evidence
           path: artifacts/reference/report.json
