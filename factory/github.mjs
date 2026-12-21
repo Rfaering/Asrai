@@ -11,6 +11,7 @@ export function capabilityIssue(capability, fixtures, links={}, accepted=new Set
   const dependencies=capability.dependencies.length?capability.dependencies.map(id=>links[id]?`- ${id}: #${links[id]}`:`- ${id}`).join('\n'):'None. This is the first independently verifiable increment.';
   const expected=example?.samples??example?.diagnostic??example?.checks.find(c=>c.capability===capability.id)?.expected;
   const stage=capabilityStage(capability,accepted);
+  const progress=stage==='accepted'||stage==='deferred'?[`stage:${stage}`]:[];
   const deferred=capability.specification==='deferred';
   const evaluation=deferred?(frames.length?'Enable the authored frame criteria once #40 supports trusted animation evidence.':'Discover the behavior and propose executable criteria in a specification PR before implementation.'):`A separate review agent runs trusted evaluation for ${capability.id}, its dependencies and all accepted regressions. The owner accepts this feature by merging its reviewed feature PR.`;
   const evidence=deferred
@@ -23,7 +24,7 @@ export function capabilityIssue(capability, fixtures, links={}, accepted=new Set
   const criteria=capability.acceptanceCriteria.length?capability.acceptanceCriteria:frames.map(({id})=>`${id}:renderFrame`);
   return {
     title:`[${capability.id}] ${capability.description}`,
-    labels:['kind:capability',`stage:${stage}`,capability.priority===1?'priority:high':'priority:normal'],
+    labels:['kind:capability',...progress,capability.priority===1?'priority:high':'priority:normal'],
     body:`<!-- asrai-capability:${capability.id} -->\n## Desired outcome\n\n${capability.description}.\n\n${purpose}\n\n## Scope and interfaces\n\nCapability: **${capability.id}** · Milestone: **${capability.milestone}** · Factory priority: **${capability.priority}**.\n\nThe implementation agent must explain which source → validation → model → scene → SVG boundary changes, its input/output contract, error behavior and downstream consumers. Use the existing [protocol](https://github.com/Rfaering/Asrai/blob/main/specs/protocol.md) and [scope](https://github.com/Rfaering/Asrai/blob/main/${scope}); avoid speculative modules.\n\n## Example input and expected result\n\n${example?'```text\n'+example.source+'\n```\n\nExpected contract data (not an implemented result):\n\n```json\n'+JSON.stringify(expected,null,2)+'\n```':'No executable example is approved yet. The deliverable is a discovery/specification proposal, not product implementation.'}\n\n## Website impact\n\n${impactPrompt}\n\n## Dependencies\n\n${dependencies}\n\n## Acceptance criteria\n\n${criteria.length?criteria.map(c=>'- [ ] `'+c+'`').join('\n'):'- [ ] A bounded specification and independently verified executable examples are reviewed before implementation.'}\n\n${evaluation}\n\n## Evidence required in the PR\n\n${evidence}\n\n## Reference and work rules\n\nReference: ${reference}; [discovery](https://github.com/Rfaering/Asrai/blob/main/${capability.referenceBehaviour.source}). The [factory workflow](https://github.com/Rfaering/Asrai/blob/main/docs/github-workflow.md) defines the agent handoffs and PR evidence.\n`,
   };
 }

@@ -122,13 +122,14 @@ test('issue exports preserve criteria, dependencies, provenance and deferred sco
     referenceBehaviour: { ...first.referenceBehaviour, fixtures: [] },
     acceptanceCriteria: [],
   }, fixtures);
-  assert.ok(draft.labels.includes('stage:ready'));
+  assert.deepEqual(draft.labels, ['kind:capability', 'priority:high']);
   assert.match(draft.body, /header-tb:validate/);
   assert.match(draft.body, /test explorer/);
   assert.match(draft.body, /## Website impact[\s\S]*Extend a guide[\s\S]*Internal only/);
   assert.match(draft.body, /Closes #N/);
   assert.match(dependentDraft.body, /FC001: #2/);
-  assert.ok(dependentDraft.labels.includes('stage:blocked'));
+  assert.deepEqual(dependentDraft.labels, ['kind:capability', 'priority:normal']);
+  assert.deepEqual(capabilityIssue(dependent, fixtures, links, new Set([first.id])).labels, dependentDraft.labels);
   assert.ok(capabilityIssue(first, fixtures, links, new Set([first.id])).labels.includes('stage:accepted'));
   assert.ok(deferred.labels.includes('stage:deferred'));
   assert.match(deferred.body, /before implementation/);

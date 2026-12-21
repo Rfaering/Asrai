@@ -32,6 +32,11 @@ jobs:
           node-version: 24.13.1
       - run: npm ci --ignore-scripts
       - run: npm run check
+      - name: Preview the proposed engine queue
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-24.04' && steps.prose.outcome != 'success'
+        run: |
+          echo 'Preview of the PR test merge. The main queue changes only after merge.' >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent factory:queue -- "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - run: npm test
         if: steps.prose.outcome != 'success'
   oracle:

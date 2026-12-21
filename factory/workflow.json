@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "engineQueue": "Publish a read-only summary on pushes to main. Use the selector for mapped engine readiness. Never assign or refresh stage:ready or stage:blocked for engine capabilities. Preserve holds, progress stages and non-engine issue workflows. Publication starts no work.",
   "stages": {
     "explore": {
       "skill": "asrai-explore",

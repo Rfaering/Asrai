@@ -69,7 +69,7 @@ test('specified animation issues retain FC titles and become ready in accepted d
     assert.equal(upcoming?.id, capability.id);
     const draft = capabilityIssue(capability, fixtures, issues, accepted, frames);
     assert.match(draft.title, new RegExp(`^\\[${capability.id}\\] `));
-    assert.ok(draft.labels.includes('stage:ready'));
+    assert.deepEqual(draft.labels, ['kind:capability', 'priority:normal']);
     assert.ok(draft.body.includes(capability.acceptanceCriteria[0]));
     assert.match(draft.body, /Asrai animation v1/);
     assert.doesNotMatch(draft.body, /Mermaid/);
