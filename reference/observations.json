@@ -8,8 +8,9 @@
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
   "fixturesSha256": "f14086d4cf51cd490e8178ebac4f896abe8ec9b2157246f75aa9dcc29013ac6f",
-  "adapterSha256": "300357fb5af9b2df61ee9ecf19150f369e85581fdc4ac30be3f6811a693ee84e",
-  "cliSha256": "c720b9bc5dfcf3ef96b37c6c25d509e9417496585b3e2f7fdb376edc991f5669",
+  "xyFixturesSha256": "2da7bbd630180fa2d6318d14f8162503767cc48b70f1683caffca4a40d2e885d",
+  "adapterSha256": "c1d6208941c9c77139af4e78e71ac69927840e5dceb57c860277cab14caa179b",
+  "cliSha256": "7efc7df4f298ea68624c7bbf2840502c64c67c578bc85bdcfb1180226db974ac",
   "flowSha256": "72f94b5b91e4808ce56f9783bd55128bb9dc521d97342c47a74d00160efa98f4",
   "failures": 0,
   "observations": [
@@ -2388,7 +2389,7 @@
           }
         ]
       },
-      "svgSha256": "0e34e2369e9ebeafb04a9968f7b7a63a8954188683a6720eb6bb4b42e4c6f149",
+      "svgSha256": "b32f5bc60debf361c5df3e0608938e24c5240715f38c5f4f48412cafc9b55143",
       "failures": []
     },
     {
@@ -2452,7 +2453,7 @@
           }
         ]
       },
-      "svgSha256": "34236b073fc7bdd7882ce376bbb0b8087ac3fb6b04b4d8d483c9bd97286fabb0",
+      "svgSha256": "e49bb0bb661adde025fcbc981f6918171b24b6f61776a59b9bed2d0882f29eb8",
       "failures": []
     },
     {
@@ -2697,7 +2698,7 @@
           }
         ]
       },
-      "svgSha256": "9c01a34c2995bce67e42051a8c9c5d986cc11f526e6fb5e311c42c19d2fee944",
+      "svgSha256": "7f0fd389c30001c5d30350e6912360b674ea92c0f35d43329dc05989dbac97ba",
       "failures": []
     },
     {
@@ -2761,7 +2762,7 @@
           }
         ]
       },
-      "svgSha256": "732b252504d0f4dff86f0c47eb479a02368bd3787743e4a86d4add86ac76f2da",
+      "svgSha256": "3b23ec374b3aae6766aa643ee87a54b69fdb706bcb8947f2111fc379d7a86195",
       "failures": []
     },
     {
@@ -5568,6 +5569,107 @@
           }
         ]
       },
+      "failures": []
+    },
+    {
+      "id": "xy-week",
+      "accepted": true,
+      "diagramType": "xychart",
+      "model": {
+        "type": "xychart",
+        "orientation": "vertical",
+        "domain": [
+          0,
+          10
+        ],
+        "bars": [
+          {
+            "label": "Mon",
+            "value": 3
+          },
+          {
+            "label": "Tue",
+            "value": 7
+          },
+          {
+            "label": "Wed",
+            "value": 5
+          }
+        ]
+      },
+      "visual": {
+        "tickSpan": 451
+      },
+      "svgSha256": "669e4f35d10aa5af16644328d1ba3cfd3cb90e5ed1b4861c1050c3fdf442d29a",
+      "failures": []
+    },
+    {
+      "id": "xy-reordered",
+      "accepted": true,
+      "diagramType": "xychart",
+      "model": {
+        "type": "xychart",
+        "orientation": "vertical",
+        "domain": [
+          0,
+          10
+        ],
+        "bars": [
+          {
+            "label": "Wed",
+            "value": 7
+          },
+          {
+            "label": "Mon",
+            "value": 5
+          },
+          {
+            "label": "Tue",
+            "value": 3
+          }
+        ]
+      },
+      "visual": {
+        "tickSpan": 451
+      },
+      "svgSha256": "1619040373656a8b1a501e83ee27e01d64ee788dc93b0fb7c53388551dcc7b27",
+      "failures": []
+    },
+    {
+      "id": "xy-edit",
+      "accepted": true,
+      "diagramType": "xychart",
+      "model": {
+        "type": "xychart",
+        "orientation": "vertical",
+        "domain": [
+          0,
+          10
+        ],
+        "bars": [
+          {
+            "label": "Mon",
+            "value": 3
+          },
+          {
+            "label": "Tue",
+            "value": 4
+          },
+          {
+            "label": "Wed",
+            "value": 5
+          }
+        ]
+      },
+      "visual": {
+        "tickSpan": 451
+      },
+      "svgSha256": "8d0ec2d8471861314654911d1cef3ac50c3adc9b08013a332348b2f3d0c8e06a",
+      "failures": []
+    },
+    {
+      "id": "xy-missing",
+      "accepted": false,
       "failures": []
     }
   ]

@@ -188,7 +188,23 @@ function checkCatalog() {
 }
 
 function sceneDrawing(scene, subgraphLabels) {
-  const { width, height, nodes, edges } = scene;
+  const { width, height, nodes, edges, bars, zeroY, tenY } = scene;
+  if (Array.isArray(bars) && [width,height,zeroY,tenY].every(Number.isFinite)) {
+    const chart = svgElement('svg', { viewBox: `0 0 ${width} ${height}`, role:'img', 'aria-label':'Bar bounds and scale' });
+    for (const [value, y] of [[0, zeroY], [10, tenY]]) {
+      const label = svgElement('text', { x:2, y, 'dominant-baseline':'middle', 'font-size':12 });
+      label.textContent = value;
+      chart.append(label, svgElement('line', { x1:20, y1:y, x2:width, y2:y, stroke:'#647795' }));
+    }
+    for (const bar of bars) {
+      const {x, y, width:w, height:h} = bar ?? {};
+      if (![x,y,w,h].every(Number.isFinite)) continue;
+      const label = svgElement('text', { x:x+w/2, y:(height+zeroY)/2, 'dominant-baseline':'middle', 'text-anchor':'middle', 'font-size':12 });
+      label.textContent = bar.label;
+      chart.append(svgElement('rect', { x, y, width:w, height:h, fill:'#4266a5' }), label);
+    }
+    return chart;
+  }
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0
       || !Array.isArray(nodes) || !Array.isArray(edges)) return null;
   const drawing = svgElement('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Node bounds and edge paths' });
@@ -269,6 +285,8 @@ function showResult(result, subgraphLabels) {
       drawing.classList.add('drawing');
       output.append(drawing);
     }
+  } else if (Array.isArray(result.model?.bars)) {
+    output.append(modelTable(['Category', 'Value'], result.model.bars.map(bar => [bar?.label, bar?.value])));
   } else if (result.model && Array.isArray(result.model.nodes)) {
     const { direction, edges, nodes, subgraphs } = result.model;
     output.append(element('p', `Direction ${direction} · ${edges?.length ?? 0} edges`, 'muted mono'),

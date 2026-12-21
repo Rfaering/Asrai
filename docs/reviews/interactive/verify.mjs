@@ -61,6 +61,18 @@ import { id, groupLabel } from './node.mjs';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const { operation, source } = JSON.parse(input);
+if (source.startsWith('xychart')) {
+  const model = { type:'xychart', orientation:'vertical', domain:[0,10], bars:[
+    {label:'Mon',value:3}, {label:'Tue',value:7}, {label:'Wed',value:5}
+  ] };
+  const scene = { width:240, height:140, tenY:10, zeroY:110, bars:[
+    {label:'Mon',x:40,y:80,width:40,height:30},
+    {label:'Tue',x:100,y:40,width:40,height:70},
+    {label:'Wed',x:160,y:60,width:40,height:50}
+  ] };
+  console.log(JSON.stringify(operation === 'parse' ? {status:'ok',model} : {status:'ok',scene}));
+  process.exit(0);
+}
 if (source.startsWith('graph TD; subgraph Work')) {
   const subgraphs = [{ id: 'Work', label: groupLabel, parentId: null, nodeIds: ['A', 'B'] }];
   const model = { type: 'flowchart', direction: 'TB', nodes: ['A', 'B', 'C'].map((id) => ({ id, label: id, shape: 'rect' })),
@@ -95,7 +107,14 @@ console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg }
   assert.ok(catalog.cases.some(({ id }) => id === 'generated-permutation-0'));
   assert.ok(!catalog.cases.some(({ id }) => id === 'candidate-only'));
   const live = await browser.newPage({ baseURL: example.url });
-  await live.goto('/#case=edge-label&phase=layout');
+  await live.goto('/#case=xy-week&phase=parse');
+  await live.getByRole('cell', {name:'Tue'}).waitFor();
+  await live.locator('#expected [data-verdict="pass"]').waitFor();
+  await live.getByRole('button', {name:'Layout', exact:true}).click();
+  await live.getByRole('img', {name:'Bar bounds and scale'}).getByText('Wed').waitFor();
+  await live.locator('#expected [data-verdict="pass"]').waitFor();
+  await live.locator('[data-case-id="edge-label"]').click();
+  await live.getByRole('button', {name:'Layout', exact:true}).click();
   await live.getByRole('img', { name: 'Node bounds and edge paths' }).getByText('A', { exact: true }).waitFor();
   await live.locator('#expected').getByText('Matches expectation', { exact: true }).waitFor();
   await live.getByRole('button', { name: 'SVG', exact: true }).click();

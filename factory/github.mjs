@@ -2,7 +2,7 @@
 import { json, root, writeJson } from '../evaluation/lib/io.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { readBacklog, readFrameCases } from '../evaluation/lib/contract.mjs';
+import { authoredCases, readBacklog, readFrameCases } from '../evaluation/lib/contract.mjs';
 import { impactPrompt } from './website-impact.mjs';
 import { capabilityStage } from './backlog.mjs';
 export function capabilityIssue(capability, fixtures, links={}, accepted=new Set(), frameCases=[]) {
@@ -16,8 +16,9 @@ export function capabilityIssue(capability, fixtures, links={}, accepted=new Set
   const evidence=deferred
     ?'Explain the proposed contract and its scope, show versioned reference observations and executable examples, and describe remaining unknowns.'
     :'- Explain the technical changes and affected interfaces with a worked source and result.\n- List the related tests and embed screenshots from the live Asrai test explorer showing matching expectations.\n- Summarize independent review and trusted checks. Use `Closes #N` and include the capability acceptance entry in this feature PR.';
-  const purpose=frames.length?'This is one independently reviewable Asrai animation increment.':'This is one bounded increment toward independently parsing, laying out and rendering Mermaid-compatible flowcharts. It does not authorize broader Mermaid support.';
-  const scope=frames.length?capability.referenceBehaviour.source:'specs/flowchart-core.md';
+  const xy=capability.id.startsWith('XY');
+  const purpose=xy?'One independently reviewable XY bar chart increment.':frames.length?'This is one independently reviewable Asrai animation increment.':'This is one bounded increment toward independently parsing, laying out and rendering Mermaid-compatible flowcharts. It does not authorize broader Mermaid support.';
+  const scope=xy||frames.length?capability.referenceBehaviour.source:'specs/flowchart-core.md';
   const reference=frames.length?capability.referenceBehaviour.version:`Mermaid ${capability.referenceBehaviour.version}`;
   const criteria=capability.acceptanceCriteria.length?capability.acceptanceCriteria:frames.map(({id})=>`${id}:renderFrame`);
   return {
@@ -28,7 +29,7 @@ export function capabilityIssue(capability, fixtures, links={}, accepted=new Set
 }
 if(process.argv[1]&&resolve(process.argv[1])===resolve(root,'factory/github.mjs')) {
   if(process.argv[2]!=='export')throw new Error('Usage: node factory/github.mjs export');
-  const {capabilities,accepted}=await readBacklog(),fixtures=await json('fixtures/flowchart/cases.json');
+  const {capabilities,accepted}=await readBacklog(),fixtures=await authoredCases();
   const frameCases=await readFrameCases();
   const {issues:links}=await json('factory/github-issues.json');
   await mkdir(resolve(root,'.factory/github'),{recursive:true});

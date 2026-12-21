@@ -63,7 +63,8 @@ export async function evaluate({ candidate = root, capability, suite, output = '
     schemaVersion: 1, requestedCapability: capability ?? null, capabilities: [...ids].sort(),
     ...(suite === undefined ? {} : { suite }),
     candidateTreeSha256: initialDigest, contractSha256,
-    reference: { mermaid: reference.mermaid, lockSha256: reference.lockSha256, fixturesSha256: reference.fixturesSha256, configSha256: reference.configSha256 },
+    reference: { mermaid: reference.mermaid, lockSha256: reference.lockSha256, fixturesSha256: reference.fixturesSha256,
+      xyFixturesSha256: reference.xyFixturesSha256, configSha256: reference.configSha256 },
     environment: { node: process.version, platform: process.platform, seed: policy.seed },
     summary: { total: results.length, passed, failed: results.length - passed }, results,
   };

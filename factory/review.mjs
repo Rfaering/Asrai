@@ -41,7 +41,7 @@ export function requireWebsiteDemo(body, files) {
 export function reviewMetadata(body='') {
   const clean=body.replace(/<!--[\s\S]*?-->/g,'');
   const kind=/^Change type: (implementation|factory|website|documentation)\s*$/m.exec(clean)?.[1];
-  const capability=/^Capability: (FC\d{3}|none)\s*$/m.exec(clean)?.[1];
+  const capability=/^Capability: ((?:FC|XY)\d{3}|none)\s*$/m.exec(clean)?.[1];
   const issue=Number(/^Issue: #(\d+)\s*$/m.exec(clean)?.[1]);
   return {clean,kind,capability,issue};
 }
@@ -62,7 +62,7 @@ export function validateReview(body,files,policy,backlog,issues) {
   if(!meta.kind)failures.push('Set Change type: implementation, factory, website or documentation.');
   if(meta.kind&&actualKind&&meta.kind!==actualKind)failures.push(`Changed paths require Change type: ${actualKind}.`);
   if(!Number.isInteger(meta.issue)||meta.issue<1)failures.push('Link the managing issue with Issue: #N.');
-  if(!meta.capability)failures.push('Set Capability: FCxxx or none.');
+  if(!meta.capability)failures.push('Set Capability: FCxxx, XYxxx or none.');
   try {
     riskRating(body, files, policy);
   } catch (error) {

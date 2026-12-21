@@ -11,8 +11,12 @@ export async function readBacklog() {
   return { capabilities, accepted: new Set(accepted) };
 }
 
+export async function authoredCases() {
+  return [...await json('fixtures/flowchart/cases.json'), ...await json('fixtures/xy/cases.json')];
+}
+
 export async function readCases(ids, seed) {
-  const cases = await json('fixtures/flowchart/cases.json');
+  const cases = await authoredCases();
   // A selected successor replaces exactly one historical rejection on the same input.
   // Keep the rejection live for every earlier capability and accepted-only run.
   const replaced = new Set();

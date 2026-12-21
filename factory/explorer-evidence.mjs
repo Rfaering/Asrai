@@ -3,7 +3,7 @@ import { frameCaseId, operationFor } from '../evaluation/lib/operations.mjs';
 export function explorerEvidence(report) {
   const capability = report.requestedCapability;
   const animation = report.suite === 'animation' && capability === null;
-  const singleCapability = report.suite === undefined && /^FC\d{3}$/.test(capability);
+  const singleCapability = report.suite === undefined && /^(?:FC|XY)\d{3}$/.test(capability);
   if ((!animation && !singleCapability) || report.summary?.failed !== 0 || !Array.isArray(report.results)
     || report.results.some(({ outcome }) => outcome !== 'pass')) {
     throw new Error('Explorer evidence requires a passing report for one capability or the animation suite.');

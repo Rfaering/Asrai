@@ -8,6 +8,8 @@ The candidate is a Node ESM entry point, default `src/adapter.mjs`. It reads one
 
 `operation` is `validate`, `parse`, `layout` or `render`. A capability that has yet to be implemented can return `{ "status": "unimplemented", "code": "ASRAI_NOT_IMPLEMENTED" }`. This response fails any selected expectation.
 
+The [first XY bar series](xy-bar.md) uses these same operations with an ordered bar model and a tick-based scene. Its SVG profile and diagnostics are specified there. The examples below describe flowcharts.
+
 Validation success:
 
 ```json

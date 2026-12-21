@@ -19,7 +19,8 @@ if(process.argv[2]==='status') {
     console.log(`Use /${stages.explore.skill} for an open question or /${stages.spec.skill} for a chosen direction.`);
     process.exitCode = 1;
   } else {
-    const read=['AGENTS.md','specs/flowchart-core.md','specs/protocol.md','docs/development.md','docs/github-workflow.md'];
+    const read=['AGENTS.md','specs/protocol.md','docs/development.md','docs/github-workflow.md'];
+    if(capability.id.startsWith('FC'))read.push('specs/flowchart-core.md');
     if(capability.referenceBehaviour.source.startsWith('specs/'))read.push(capability.referenceBehaviour.source);
     const packet = {
       schemaVersion: 1,
