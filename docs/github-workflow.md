@@ -82,6 +82,12 @@ Use the [template](../.github/pull_request_template.md). For all work include [r
 
 Engine changes use `implementation` and the selected ID. Add the fenced worked example, related tests, independent review and verification instructions above. For other changes use `Capability: none`. Protected changes including explorer work take `factory`, otherwise website changes take `website` and remaining changes take `documentation`.
 
+### Prose-only CI
+
+For a change like [#112](https://github.com/Rfaering/Asrai/pull/112), the trusted review checks the committed files for nonempty Markdown, closed code fences and simple inline links to repository paths. Review anchors, external links and examples manually. Both Foundation jobs still validate the checkout. The job summaries explain that `npm test` and the Mermaid, browser and explorer checks were omitted. All five job names, acceptance integrity, risk review and handoff requirements stay in place.
+
+Only additions and edits to regular, non-executable `README.md` at the root and simple Markdown filenames directly under `docs/discoveries/` or `docs/failures/` qualify. The PR head must include the trusted base. Deletions, renames, mixed changes, other paths, uncertain classification, missing selection output and pushes to main keep the full suite. PR metadata cannot opt in.
+
 ### Website demos
 
 Every PR that changes the website needs a short Capture video in the PR description, including factory PRs that also change the site. This covers `website/site/`, the engine pin, build, dependencies and preview. Changes confined to website documentation, tests, test helpers, saved evidence or ignore rules need no video. An engine PR that only records website impact keeps its existing explorer evidence.
