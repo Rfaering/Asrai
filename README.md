@@ -8,6 +8,8 @@ Browse [Mermaid coverage](docs/discoveries/mermaid-coverage.md) to compare verif
 
 ## Working on Asrai
 
+Open the newest [engine queue run on main](https://github.com/Rfaering/Asrai/actions/workflows/queue.yml) to see what’s next, every ready capability and the issues each remaining item needs. Check the revision against `main`. See [how to read the queue](docs/github-workflow.md#engine-queue) or preview your checkout with `npm run --silent factory:queue`.
+
 In an Asrai checkout, type `/` in Codex and choose the stage that fits the work. Review each result before moving on.
 
 | Start with | Command | What you review |

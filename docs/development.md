@@ -57,7 +57,7 @@ On Linux, Chromium system libraries may be needed: `npm exec --prefix reference 
 | `.github/workflows/` | Foundation/oracle CI and base-owned product acceptance |
 | `artifacts/`, `.factory/` | Ignored local output and task packets |
 
-`factory/workflow.json` maps stages to the repository skills in `.agents/skills/` and describes implementation handoffs. `npm run factory:status` shows the registry. `npm run factory:next` selects one ready implementation and writes `.factory/task.json`. An empty queue clears any previous packet and exits with status 1. Only a successful selection on current `main` starts a build.
+`factory/workflow.json` maps stages to the repository skills in `.agents/skills/` and describes implementation handoffs. `npm run factory:status` shows the registry. `npm run --silent factory:queue` previews the [engine queue](github-workflow.md#engine-queue) from local files without touching task packets or issues. `npm run factory:next` selects one ready implementation and writes `.factory/task.json`. An empty queue clears any previous packet and exits with status 1. Only a successful selection on current `main` starts a build.
 
 ## Specification and evaluator changes
 

@@ -30,9 +30,17 @@ Fetch `origin/main` and run `node factory/plan.mjs` before creating worktrees or
 - **A mapped engine issue** must still be next. A successful plan leads to [trusted setup](development.md#engine-implementation-checks). Only a fresh, matching task packet authorizes the build.
 - **An unmapped number** requires a live issue check. Keep support work outside the [registry](../specs/capabilities.json) and [accepted list](../specs/accepted.json).
 
+### Engine queue
+
+Open the newest [engine queue run](https://github.com/Rfaering/Asrai/actions/workflows/queue.yml) and read its summary. The read-only workflow validates the checkout and publishes a snapshot for every push to `main`. Compare its linked revision with the tip of `main`. A failed, pending or expired run leaves no current snapshot. Fetch main and run `npm run --silent factory:queue` in a clean checkout of that revision to reproduce it. The Ubuntu Foundation summary on full PR runs previews the test merge.
+
+The [selector](../factory/backlog.mjs) supplies the next item and readiness in priority order. Each waiting item links to its unmet direct dependencies. For example, at [a38e947](https://github.com/Rfaering/Asrai/commit/a38e947669ecdb187394d0097a7028ba87dadb07), FC025 is next, XY001 is also ready and FC034 needs both FC025 and FC033. Accepting FC025 alone leaves FC033 on that row.
+
+The queue describes technical eligibility. It cannot see holds or ongoing work. Check the issue, discussion, open PRs and owner instructions before starting or resuming. Stop for a hold or ambiguous block and report it without skipping ahead. A legacy readiness label cannot override the selector or a human decision. Publication never creates a task packet, edits issues, starts work or merges anything.
+
 ### Named issues
 
-Confirm an open issue in Rfaering/Asrai, a chosen outcome, concrete acceptance examples and satisfied prerequisites. Look for an existing PR. Require `stage:ready` to start or confirmed in-progress work to resume. Stop for a closed, ambiguous, deferred, blocked or discovery request. Explain the missing decision or dependency. Route unregistered engine behavior to specification. A label alone cannot authorize product changes.
+For work outside the engine, confirm an open issue in Rfaering/Asrai, a chosen outcome, concrete acceptance examples and satisfied prerequisites. Look for an existing PR. Require `stage:ready` to start or confirmed in-progress work to resume. Stop for a closed, ambiguous, deferred, blocked or discovery request. Explain the missing decision or dependency. Route unregistered engine behavior to specification. A label alone cannot authorize product changes.
 
 | Scope | Checks before independent review |
 | --- | --- |
@@ -215,11 +223,17 @@ Use the actual issue body and candidate issues with `number` and `body`. For del
 
 The orchestrator does this once on entry to specification or implementation, including empty queues, and after observing a merge. A merge between runs waits for the next such entry. Respect read-only requests. Reconcile [pending website examples](#reconcile-one-example) separately from the wiki check.
 
-1. Fetch main. Reconcile issue stages with merged PRs, the [issue map](../factory/github-issues.json) and accepted IDs. Preserve unrelated labels and human decisions. Set accepted engine issues to `stage:accepted`. Remove active stages from other completed issues. Check newly unblocked dependents, including named work. Set `stage:ready` only when specified and all prerequisites are satisfied. Leave deferred and discovery work alone. Use `stage:implementing` during work and `stage:review` for the PR. Resume existing PRs before changing stages.
+1. Fetch main. Reconcile issue stages with merged PRs, the [issue map](../factory/github-issues.json) and accepted IDs. Preserve unrelated labels, human holds, deferred and discovery work. Resume existing PRs before changing stages. Use `stage:implementing` during work and `stage:review` for the PR. Set accepted engine issues to `stage:accepted`. Remove active stages from other completed issues. For mapped engine capabilities use the [engine queue](#engine-queue) and never assign or refresh `stage:ready` or `stage:blocked`. For non-engine issues keep checking dependencies and maintaining both labels as before. Mark reviewed named work ready only when all prerequisites are satisfied.
 2. Fetch `origin/master` in a separate clone of `https://github.com/Rfaering/Asrai.wiki.git`. Run `node factory/architecture.mjs <wiki-checkout>` from Asrai. If current, skip publication. Otherwise check the entire merged range, impact notes and passing evidence. Update affected [architecture pages](https://github.com/Rfaering/Asrai/wiki/Architecture), resolved findings and [workflow](https://github.com/Rfaering/Asrai/wiki/Factory-Workflow) with pinned source links. Separate approved specifications from shipped behavior. Preserve dated scores until a [full audit](https://github.com/Rfaering/Asrai/wiki/Refresh-the-Architecture-and-Workflow).
 3. Advance the one `<!-- asrai-reviewed-main: FULL_SHA -->` marker in `Architecture.md` after verification. Change just the marker for a range without architectural impact. Review the clean wiki diff, commit and push without force. Reconcile concurrent edits before retrying. Verify published pages, refetch both refs and rerun the check.
 
 Report any access, history or verification gap and continue independent work. Retry unresolved upkeep on the next eligible run. Restore missing or invalid markers from verified history and review the intervening range, or perform a full audit if there is no reliable baseline.
+
+### One-time label cleanup after the queue merges
+
+1. Verify the first successful queue summary against the merged selector and current main SHA. From the merged issue map, list open, unaccepted, specified capability issues carrying either legacy label. Record issue numbers, current labels and proposed removals for review. Exclude every unmapped issue, including website follow-ups such as [#142](https://github.com/Rfaering/Asrai/issues/142). Keep both repository label definitions.
+2. Check each issue's identity, history, discussion and linked PRs. Skip active implementation, review, discovery, deferrals, explicit holds and anything unclear. Confirm the label reflected only computed readiness or a specification dependency. A mismatch with today's queue alone proves nothing.
+3. After review, recheck main and each issue for changes. Skip changed entries. Remove only the confirmed redundant label by name, never replace the whole label set. Verify the remaining labels and record removals and exceptions on [#147](https://github.com/Rfaering/Asrai/issues/147). Restore any mistaken removal individually from the record. Repeating the inventory should leave only exceptions. No ongoing label sync runs.
 
 ## Existing work and workflow changes
 

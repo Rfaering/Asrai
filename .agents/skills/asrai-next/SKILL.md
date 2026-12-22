@@ -13,7 +13,7 @@ Accept no argument or one explicit issue number. After fetching main, run `node 
 
 - **empty** or **stop** — Explain the queue, dependencies, accepted work or higher priority item. For an empty queue, mention ready support issues by number if available. Stop before creating a worktree, installing dependencies or running tests.
 - **inspect-issue** — Read the live issue and its prerequisites. Follow [named issue checks](../../../docs/github-workflow.md#named-issues) only for clearly scoped, ready work outside the engine. A missing registry entry alone grants no permission to build.
-- **engine** — Follow the trusted process below. A named capability must still be next on main.
+- **engine** — Follow the trusted process below. A named capability must still be next on main. Read the [engine queue](../../../docs/github-workflow.md#engine-queue) for context. Never assign or reconcile `stage:ready` or `stage:blocked` for mapped engine issues. Stop for human holds or unclear blocks without skipping ahead. Preserve implementation, review and acceptance tracking.
 
 For both routes, check the managing issue and linked PRs before building. Resume matching work in place. If already reviewed at the current base and head with passing checks, resume any unfinished risk and handoff steps. Respect an existing PR's review state. Never start a second item.
 

@@ -4,10 +4,12 @@ export function capabilityStage(capability, accepted) {
   return capability.dependencies.every((id) => accepted.has(id)) ? 'ready' : 'blocked';
 }
 
+export function priorityOrder(capabilities) {
+  return capabilities.toSorted((a, b) => a.priority - b.priority);
+}
+
 export function nextCapability({ capabilities, accepted }) {
-  return capabilities
-    .filter((capability) => capabilityStage(capability, accepted) === 'ready')
-    .sort((a, b) => a.priority - b.priority)[0];
+  return priorityOrder(capabilities).find(item => capabilityStage(item, accepted) === 'ready');
 }
 
 export function isProtectedPath(path, policy) {
