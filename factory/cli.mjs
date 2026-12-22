@@ -3,10 +3,13 @@ import { resolve } from 'node:path';
 import { json, root, writeJson } from '../evaluation/lib/io.mjs';
 import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { capabilityStage, nextCapability } from './backlog.mjs';
+import { renderQueue } from './queue.mjs';
 const backlog=await readBacklog();
 const github=await json('factory/github-issues.json');
 const issueFor=c=>`https://github.com/${github.repository}/issues/${github.issues[c.id]}`;
-if(process.argv[2]==='status') {
+if(process.argv[2]==='queue') {
+  console.log(renderQueue(backlog,github,process.argv[3]));
+} else if(process.argv[2]==='status') {
   for(const c of backlog.capabilities)console.log(`${c.id} ${capabilityStage(c,backlog.accepted).padEnd(8)} ${c.description} · ${issueFor(c)}`);
 } else if(process.argv[2]==='next') {
   const taskPath = resolve(root, '.factory/task.json');
@@ -36,4 +39,4 @@ if(process.argv[2]==='status') {
     await writeJson(taskPath, packet);
     console.log(JSON.stringify(packet, null, 2));
   }
-} else throw new Error('Usage: node factory/cli.mjs next|status');
+} else throw new Error('Usage: node factory/cli.mjs next|status|queue [revision]');
