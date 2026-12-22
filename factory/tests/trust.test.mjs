@@ -59,11 +59,25 @@ test('trusted review and feature merge enforce source, exact acceptance, and bas
     body:'Change type: implementation\nCapability: FC005\nIssue: #6\n'+links(reviewed)};
   const output=resolve(directory,'outputs');
   await writeFile(eventPath,JSON.stringify({pull_request:pr}));
-  const context=spawnSync(process.execPath,['factory/review.mjs','--trusted',trusted,'--candidate',candidate,'--event',eventPath],
+  const checkContext=()=>spawnSync(process.execPath,['factory/review.mjs','--trusted',trusted,'--candidate',candidate,'--event',eventPath],
     {cwd:trusted,encoding:'utf8',windowsHide:true,env:{...process.env,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:resolve(directory,'summary')}});
+  const context=checkContext();
   assert.equal(context.status,1,context.stderr);
   assert.match(await readFile(output,'utf8'),/evidence=blocked/);
   for(const name of screenshots)assert.ok(context.stdout.includes(name));
+  // A protected update on main makes the two-tip diff look mixed until merged.
+  await writeFile(resolve(trusted,'factory/new-rule.md'),'New rule on main only.\n');
+  git('-C',trusted,'add','factory/new-rule.md');
+  git('-C',trusted,'-c','user.name=Test','-c','user.email=test@example.org','commit','-qm','Advance main');
+  const advanced=git('-C',trusted,'rev-parse','HEAD');
+  git('fetch','--quiet',trusted,'HEAD');
+  await writeFile(output,'');
+  await writeFile(eventPath,JSON.stringify({pull_request:{...pr,base:{sha:advanced},body:pr.body.replaceAll(reviewed,head)}}));
+  const behind=checkContext();
+  assert.equal(behind.status,1,behind.stderr);
+  assert.ok(behind.stdout.includes('Update the branch to trusted base '+advanced),behind.stdout);
+  assert.match(await readFile(output,'utf8'),/evidence=blocked/);
+  git('-C',trusted,'checkout','--quiet','--detach',base);
   git('-C',trusted,'update-ref','refs/remotes/origin/main',base);
   const {preview}=await import(pathToFileURL(resolve(trusted,'factory/refresh-evidence.mjs')));
   const input={candidate,base,head,reviewed,pr};

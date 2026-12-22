@@ -1,7 +1,7 @@
 import { readFile, appendFile, realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { json, options, root } from '../evaluation/lib/io.mjs';
 import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { isProtectedPath, nextCapability } from './backlog.mjs';
@@ -107,14 +107,18 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const backlog=await readBacklog();
   const review=validateReview(pr.body??'',files,await json('specs/policy.json'),backlog,issues);
   let blockedEvidence=false;
-  if(review.kind==='implementation') {
+  // Main may have added protected files since the branch forked. In that case
+  // the two-tip diff looks mixed. Attribute product work to the branch itself.
+  if(files.some(path=>path.startsWith('src/'))) {
+    const fork=execFileSync('git',['-C',opts.candidate,'merge-base',baseSha,pr.head.sha],
+      {encoding:'utf8',windowsHide:true}).trim();
+    const product=fork===baseSha || changes(opts.candidate,fork,pr.head.sha).some(file=>file.path.startsWith('src/'));
     const capability=nextCapability(backlog)?.id;
-    if(pr.base?.sha!==baseSha ||
-        spawnSync('git',['-C',opts.candidate,'merge-base','--is-ancestor',baseSha,pr.head.sha],{windowsHide:true}).status!==0) {
+    if(product && (pr.base?.sha!==baseSha || fork!==baseSha)) {
       review.failures.push('Update the branch to trusted base '+baseSha+' and repeat independent review and evidence verification.');
       blockedEvidence=true;
     }
-    if(capability && capability===review.capability) {
+    if(product && capability && capability===review.capability) {
       const evidence=await plannedEvidence(capability,backlog.accepted);
       try { checkLinks(pr.body??'',pr.head.sha,evidence); }
       catch(error) {
