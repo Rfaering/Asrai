@@ -55,6 +55,18 @@ function pull(draft = false) {
 const rollup = pr => pr.commits.nodes[0].commit.statusCheckRollup;
 const read = pr => inspect(pr, base, files, policy);
 
+test('a stale engine body blocks handoff even with passing checks', () => {
+  const pr = pull(true);
+  const path = 'docs/reviews/FC025/dotted-render.png';
+  pr.body += '\n![Explorer](https://raw.githubusercontent.com/Rfaering/Asrai/' + base + '/' + path + ')';
+  const local = (cmd, ref) => {
+    if (cmd === 'rev-parse') return ref === 'FETCH_HEAD' ? head : base;
+    return cmd === 'diff' ? 'src/render.mjs\0' : '';
+  };
+  const api = github(96, policy, () => ({ data: { repository: { pullRequest: pr } } }), local, [{ path }]);
+  assert.throws(() => handoff(api), /dotted-render.png .*stale/);
+});
+
 test('one visible rating, complete rationale and minimum scope', () => {
   for (const invalid of ['', body + '\n' + body, '<!--' + body + '-->', '~~~\n' + body + '\n~~~',
     ...body.split('\n').slice(3).map(line => body.replace(line, '')),

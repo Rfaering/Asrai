@@ -8,11 +8,11 @@ on:
 permissions:
   contents: read
 jobs:
-  # Review is skipped on push. Failed review and old bases without the
-  # selection output also run full checks. Keep all required job names.
+  # Only an explicit engine evidence failure stops the expensive jobs early.
+  # Pushes, other review failures and missing outputs keep the full checks.
   foundation:
     needs: review-context
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(needs.review-context.result == 'failure' && needs.review-context.outputs.evidence == 'blocked') }}
     name: Foundation (${{ matrix.os }})
     strategy:
       matrix:
@@ -41,7 +41,7 @@ jobs:
         if: steps.prose.outcome != 'success'
   oracle:
     needs: review-context
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(needs.review-context.result == 'failure' && needs.review-context.outputs.evidence == 'blocked') }}
     name: Mermaid oracle
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -83,6 +83,7 @@ jobs:
       kind: ${{ steps.context.outputs.kind }}
       capability: ${{ steps.context.outputs.capability }}
       prose: ${{ steps.context.outputs.prose }}
+      evidence: ${{ steps.context.outputs.evidence }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

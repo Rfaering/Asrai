@@ -8,6 +8,8 @@ import { isProtectedPath, nextCapability } from './backlog.mjs';
 import { visibleLines, websiteImpact } from './website-impact.mjs';
 import { riskRating } from './risk.mjs';
 import { changes, checkProse } from './prose.mjs';
+import { plannedEvidence } from './explorer-evidence.mjs';
+import { checkLinks } from './evidence-links.mjs';
 
 export const sections=['Outcome','Architecture impact','Evidence'];
 export const featureSections=['Worked example','Related tests','Review','How to verify'];
@@ -102,13 +104,33 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const diff=changes(opts.candidate,baseSha,pr.head.sha);
   const files=diff.map(file=>file.path);
   const {issues}=await json('factory/github-issues.json');
-  const review=validateReview(pr.body??'',files,await json('specs/policy.json'),await readBacklog(),issues);
+  const backlog=await readBacklog();
+  const review=validateReview(pr.body??'',files,await json('specs/policy.json'),backlog,issues);
+  let blockedEvidence=false;
+  if(review.kind==='implementation') {
+    const capability=nextCapability(backlog)?.id;
+    if(pr.base?.sha!==baseSha ||
+        spawnSync('git',['-C',opts.candidate,'merge-base','--is-ancestor',baseSha,pr.head.sha],{windowsHide:true}).status!==0) {
+      review.failures.push('Update the branch to trusted base '+baseSha+' and repeat independent review and evidence verification.');
+      blockedEvidence=true;
+    }
+    if(capability && capability===review.capability) {
+      const evidence=await plannedEvidence(capability,backlog.accepted);
+      try { checkLinks(pr.body??'',pr.head.sha,evidence); }
+      catch(error) {
+        review.failures.push(error.message);
+        blockedEvidence=true;
+      }
+    }
+  }
+  if(process.env.GITHUB_OUTPUT&&blockedEvidence)await appendFile(process.env.GITHUB_OUTPUT,'evidence=blocked\n');
   const docs=review.kind==='documentation' ? checkProse(opts.candidate,baseSha,pr.head.sha,diff) : undefined;
   if(docs)review.failures.push(...docs);
   const prose=docs!==undefined && !review.failures.length;
   if(process.env.GITHUB_OUTPUT&&review.kind)await appendFile(process.env.GITHUB_OUTPUT,`kind=${review.kind}\ncapability=${review.capability??'none'}\nprose=${prose}\n`);
   const summary=`## PR review context\n\nChange type: **${review.kind??'invalid'}** · Issue: **#${review.issue||'?'}** · Capability: **${review.capability??'invalid'}**\n\n${review.kind==='implementation'?'The base-owned harness checks this feature before merge.':'Independent review confirms the risk rating before handoff.'}\n\n${review.failures.length?review.failures.map(f=>'- '+f).join('\n'):'The required review information is present.'}\n`;
-  const selection=prose ? 'Prose only. Checked nonempty Markdown, code fences and simple local links in '+files.join(', ')+'.' : 'Full checks selected.';
+  const selection=blockedEvidence ? 'Engine evidence blocked. Correct the PR and rerun all checks.' :
+    prose ? 'Prose only. Checked nonempty Markdown, code fences and simple local links in '+files.join(', ')+'.' : 'Full checks selected.';
   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,summary+'\n'+selection+'\n');
   console.log(summary,selection);process.exitCode=review.failures.length?1:0;
 }

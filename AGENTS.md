@@ -30,6 +30,8 @@ Use GitHub issues for requested outcomes and PRs for the owner's verification. F
 
 For engine features, the PR author includes the technical change, worked example, related tests, the independent review outcome and live test explorer screenshots at immutable PR-head URLs. The engine PR adds exactly one ID to `specs/accepted.json` and uses `Closes #N`. The owner accepts the feature by merging. Calculate readiness from the specification state and accepted dependencies. Track development progress on the linked issue. Never enable native auto-merge.
 
+Recheck engine screenshot links whenever the PR head or base changes. Follow [reviewed refresh](docs/github-workflow.md#refresh-screenshot-links) only for unchanged, independently verified source and PNGs. Repeat review and capture when evidence changes or cannot be verified.
+
 Apply the [risk and handoff policy](docs/github-workflow.md#risk-and-handoff) to every PR. Propose a rating, obtain independent confirmation on the final diff and respect owner holds and higher ratings. Use only the trusted main checkout for transitions. Mark verified work ready and wait for fresh checks. Only confirmed Minor work may merge automatically through the protected exact-head command when authorized. Leave Medium and High to the owner. More restrictive owner or session instructions always prevail.
 
 The builder works under `src/` and `tests/` and runs `npm run evaluate -- --capability FCxxx` for quick feedback. The reviewer runs the base-owned evaluator against the committed candidate. It covers the capability, its dependencies and accepted regressions. Keep machine reports under ignored `artifacts/` or in CI, and embed the explorer captures in the PR.

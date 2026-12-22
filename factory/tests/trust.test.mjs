@@ -4,6 +4,7 @@ import { mkdtemp, cp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { root } from '../../evaluation/lib/io.mjs';
 import { acceptedPath } from '../../evaluation/lib/contract.mjs';
 test('trusted review and feature merge enforce source, exact acceptance, and baseline integrity',async(t)=>{
@@ -27,7 +28,7 @@ test('trusted review and feature merge enforce source, exact acceptance, and bas
   const acceptance=(...args)=>spawnSync(process.execPath,[resolve(trusted,'factory/ci-accept.mjs'),'--candidate',candidate,'--base',base,'--capability','FC005',...args],{cwd:trusted,encoding:'utf8',windowsHide:true});
   const eventPath=resolve(directory,'event.json');
   const event=async (body='')=>{
-    await writeFile(eventPath,JSON.stringify({pull_request:{head:{sha:git('rev-parse','HEAD')},body}}));
+    await writeFile(eventPath,JSON.stringify({pull_request:{base:{sha:base},head:{sha:git('rev-parse','HEAD')},body}}));
     return acceptance('--event',eventPath);
   };
   const review=acceptance('--mode','review');assert.equal(review.status,0,review.stderr);assert.match(review.stdout,/"failed":0/);
@@ -46,8 +47,39 @@ test('trusted review and feature merge enforce source, exact acceptance, and bas
   for(const screenshot of screenshots)await writeFile(resolve(candidate,screenshotDir,screenshot),pixel);
   git('add',screenshotDir);commit();
   const links=revision=>screenshots.map(name=>`![Test PNG](https://raw.githubusercontent.com/Rfaering/Asrai/${revision}/${screenshotDir}/${name})`).join('\n');
+  const report=resolve(trusted,'artifacts/trusted-acceptance/report.json');
+  await rm(report);
   const stale=await event(links(base));assert.notEqual(stale.status,0);assert.match(stale.stderr,/Embed a committed explorer screenshot/);
+  await assert.rejects(readFile(report),{code:'ENOENT'});
+  assert.equal(stale.stdout,'','stale links must stop before evaluation prints a verdict');
+  const reviewed=git('rev-parse','HEAD');
+  git('-c','user.name=Test','-c','user.email=test@example.org','commit','--allow-empty','--quiet','-m','Move the head');
+  const head=git('rev-parse','HEAD');
+  const pr={number:1,state:'open',base:{ref:'main',sha:base},head:{sha:head,repo:{full_name:'Rfaering/Asrai'}},
+    body:'Change type: implementation\nCapability: FC005\nIssue: #6\n'+links(reviewed)};
+  const output=resolve(directory,'outputs');
+  await writeFile(eventPath,JSON.stringify({pull_request:pr}));
+  const context=spawnSync(process.execPath,['factory/review.mjs','--trusted',trusted,'--candidate',candidate,'--event',eventPath],
+    {cwd:trusted,encoding:'utf8',windowsHide:true,env:{...process.env,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:resolve(directory,'summary')}});
+  assert.equal(context.status,1,context.stderr);
+  assert.match(await readFile(output,'utf8'),/evidence=blocked/);
+  for(const name of screenshots)assert.ok(context.stdout.includes(name));
+  git('-C',trusted,'update-ref','refs/remotes/origin/main',base);
+  const {preview}=await import(pathToFileURL(resolve(trusted,'factory/refresh-evidence.mjs')));
+  const input={candidate,base,head,reviewed,pr};
+  await assert.rejects(preview({...input,reviewed:undefined}),/previously reviewed/);
+  await assert.rejects(preview({...input,base:reviewed}),/live PR/);
+  assert.equal(await preview(input),pr.body.replaceAll(reviewed,head));
   const complete=await event(links(git('rev-parse','HEAD')));assert.equal(complete.status,0,complete.stderr);
+  assert.match(complete.stdout,/"failed":0/);
+  for(const path of [resolve(candidate,screenshotDir,screenshots[0]),productEntry]) {
+    const original=await readFile(path);
+    await writeFile(path,Buffer.concat([original,Buffer.from('\n')]));
+    git('add',path);commit();
+    const moved=git('rev-parse','HEAD');
+    await assert.rejects(preview({...input,head:moved,pr:{...pr,head:{...pr.head,sha:moved}}}),/Source or screenshots changed/);
+    await writeFile(path,original);git('add',path);commit();
+  }
   // Candidate can rewrite its own seal; the base-owned gate must still reject it.
   const path=resolve(candidate,'specs/policy.json');
   const policy=JSON.parse(await readFile(path,'utf8'));policy.candidateTimeoutMs=9000;await writeFile(path,JSON.stringify(policy,null,2)+'\n');
