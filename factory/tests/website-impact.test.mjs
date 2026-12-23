@@ -91,7 +91,7 @@ const report = 'https://example.org/acceptance';
 const site = { pin: { commit: engine, report }, sourceTree, review: { report, sourceTree, passed: true },
   supportsExample: true, guideReady: true };
 const build = { revision, engine, passed: true, evidence: 'https://example.org/build' };
-const deployment = { revision, engine, status: 'success' };
+const deployment = { revision, engine, status: 'success', authorized: true };
 const live = { revision, engine, passed: true, url: 'https://example.org/animation#parcel' };
 const status = changes => planWebsite({ ...plan, site: { ...site, ...changes } }).status;
 
@@ -110,6 +110,7 @@ test('require a reviewed compatible pin and available guide before preview', () 
 test('neither a merge nor a failed, stale or unchecked deployment proves the guide is live', () => {
   const released = { build, merged: true, deployment, live };
   for (const changes of [{ deployment: undefined }, { deployment: { ...deployment, status: 'failure' } },
+    { deployment: { ...deployment, authorized: false } }, { deployment: { ...deployment, authorized: undefined } },
     { deployment: { ...deployment, revision: sourceTree } }, { live: undefined }, { live: { ...live, passed: false } },
     { live: { ...live, engine: revision } }, { live: { ...live, revision: engine } }, { live: { ...live, url: '' } }]) {
     assert.equal(status({ ...released, ...changes }), 'pending deployment');

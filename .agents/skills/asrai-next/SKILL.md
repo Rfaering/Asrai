@@ -17,7 +17,7 @@ Accept no argument or one explicit issue number. Run `node factory/plan.mjs` or 
 
 For both routes, check the managing issue and linked PRs before building. Resume matching work in place. If already reviewed at the current base and head with passing checks, resume any unfinished risk and handoff steps. Respect an existing PR's review state. Never start a second item.
 
-Carry [website impact](../../../docs/github-workflow.md#website-impact) from feature issue to PR. Fill gaps in older issues on pickup. Have the independent reviewer check the final behavior against the decision. For new or extended examples, reconcile one linked website issue before PR handoff. Website delivery records its origin instead. Recheck pending examples during upkeep and after merges, independently of engine acceptance and wiki status.
+Carry [website impact](../../../docs/github-workflow.md#website-impact) from feature issue to PR. Fill gaps in older issues on pickup. Have the independent reviewer check the final behavior against the decision. For new or extended examples, reconcile one linked website issue before PR handoff. Website delivery records its origin instead. Reconcile [publication checklist #151](../../../docs/github-workflow.md#reconcile-publication) on entry and after merges, including closed origins, independently of engine acceptance and wiki status.
 
 ## Named work outside the engine
 

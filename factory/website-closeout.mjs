@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { httpsLink, websiteImpact } from './website-impact.mjs';
+import { reconcileChecklist } from './publication-checklist.mjs';
 
 const revision = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 const issueNumber = value => Number.isSafeInteger(value) && value > 0;
@@ -22,12 +23,12 @@ function releaseStatus({ pin, review, sourceTree, supportsExample, guideReady, b
   }
   if (merged !== true) return { status: 'preview verified', evidence: build.evidence };
   const matches = observation => observation?.revision === build.revision && observation.engine === pin.commit;
-  if (matches(deployment) && deployment.status === 'success' && matches(live) &&
+  if (matches(deployment) && deployment.authorized === true && deployment.status === 'success' && matches(live) &&
       live.passed === true && httpsLink(live.url)) {
     return { status: 'live', url: live.url, revision: build.revision, engine: pin.commit, evidence: build.evidence };
   }
   return { status: 'pending deployment', evidence: build.evidence,
-    next: 'Confirm a successful deployment and check the live guide and engine against this verified build.' };
+    next: 'Confirm an authorized successful deployment and check the live guide and engine against this verified build.' };
 }
 
 // A retry may see only the marker or only the visible Origin. Never take
@@ -72,7 +73,46 @@ export function planWebsite({ issue, body, kind = 'implementation', issues, site
   return { ...delivery, marker, origin: '#' + issue, record, ...releaseStatus(site) };
 }
 
+// A closed issue or passing preview alone cannot establish a merged delivery.
+// The same planning rules apply to open and closed origins.
+export function planPublications({ issues, pulls }) {
+  if (!Array.isArray(issues) || !Array.isArray(pulls)) throw new Error('Supply issue and website PR observations.');
+  const byNumber = new Map(issues.map(issue => [issue.number, issue]));
+  if (byNumber.size !== issues.length) throw new Error('Resolve duplicate issue observations.');
+  const entries = [];
+  for (const pull of pulls) {
+    if (pull.state !== 'MERGED') continue;
+    const closing = pull.closingIssuesReferences?.[0];
+    const delivery = closing?.number;
+    const repository = closing?.repository;
+    if (!issueNumber(pull.number) || !revision(pull.mergeCommit?.oid) ||
+        pull.closingIssuesReferences?.length !== 1 || !issueNumber(delivery) ||
+        closing.url !== 'https://github.com/Rfaering/Asrai/issues/' + delivery ||
+        (repository?.nameWithOwner && repository.nameWithOwner !== 'Rfaering/Asrai') ||
+        (repository?.name && repository.name !== 'Asrai') ||
+        (repository?.owner && repository.owner.login !== 'Rfaering')) {
+      throw new Error('Verify the merge and closing issue for each website PR.');
+    }
+    const record = websiteImpact(pull.body, { issue: pull.number, kind: 'website' });
+    const origin = Number(deliveryOrigin(pull.body, record)?.slice(1));
+    const feature = byNumber.get(origin);
+    if (!feature || origin === 151 || delivery === 151) throw new Error('Check the website PR Origin and issue search.');
+    const plan = planWebsite({ issue: origin, body: feature.body, issues: issues.filter(item => item.number !== origin),
+      site: { ...pull.site, merged: true } });
+    if (plan.action !== 'reuse' || plan.issue !== delivery) {
+      throw new Error('Resolve the website PR, Origin and Follow-up before updating #151.');
+    }
+    entries.push({ feature, delivery, pull, plan });
+  }
+  return reconcileChecklist(byNumber.get(151), entries);
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (!process.argv[2]) throw new Error('Pass the path to a website reconciliation JSON file.');
-  console.log(JSON.stringify(planWebsite(JSON.parse(await readFile(process.argv[2], 'utf8'))), null, 2));
+  const [, , path, mode] = process.argv;
+  if (!path || (mode && mode !== '--publications') || process.argv.length > 4) {
+    throw new Error('Usage: node factory/website-closeout.mjs observations.json [--publications]');
+  }
+  const input = JSON.parse(await readFile(path, 'utf8'));
+  const result = mode ? planPublications(input) : planWebsite(input);
+  console.log(JSON.stringify(result, null, 2));
 }
