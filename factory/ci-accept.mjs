@@ -7,7 +7,8 @@ import { json, options, root } from '../evaluation/lib/io.mjs';
 import { evaluate } from '../evaluation/run.mjs';
 import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { isProtectedPath, nextCapability } from './backlog.mjs';
-import { explorerEvidence } from './explorer-evidence.mjs';
+import { explorerEvidence, plannedEvidence } from './explorer-evidence.mjs';
+import { checkLinks } from './evidence-links.mjs';
 const opts=options(process.argv.slice(2));
 if(!opts.candidate || !opts.base || !opts.capability)throw new Error('Required: --candidate <checkout> --base <trusted SHA> --capability <id>');
 if(!/^[a-f0-9]{40}$/.test(opts.base))throw new Error('Expected a full trusted commit SHA');
@@ -31,7 +32,8 @@ const changed=git(candidate,'diff','--name-only','-z','--no-renames',opts.base,'
 const protectedChanges=changed.filter(path=>path!==acceptedPath && isProtectedPath(path,policy));
 if(protectedChanges.length)throw new Error(`Protected contract change requires a separate specification/evaluator review:\n${protectedChanges.join('\n')}`);
 const requested=opts.capability;
-if(nextCapability(await readBacklog())?.id!==requested)throw new Error('Evaluate the next ready capability from the trusted base.');
+const backlog=await readBacklog();
+if(nextCapability(backlog)?.id!==requested)throw new Error('Evaluate the next ready capability from the trusted base.');
 if(!changed.some(path=>path.startsWith('src/')))throw new Error('A feature PR must change product source.');
 const acceptedFile=resolve(candidate,acceptedPath);
 if(!(await lstat(acceptedFile)).isFile())throw new Error('Expected a regular accepted-capability file.');
@@ -39,6 +41,11 @@ const original=await json(acceptedPath);
 const expected=opts.mode==='review'?original:[...original,requested];
 if(!isDeepStrictEqual(await json(acceptedFile),expected)) {
   throw new Error(opts.mode==='review'?'The builder must leave acceptance unchanged.':`The feature PR must append only ${requested} to ${acceptedPath}.`);
+}
+if(event) {
+  if(event.pull_request.base?.sha!==opts.base)throw new Error('Use the current PR base for evidence verification.');
+  git(candidate,'merge-base','--is-ancestor',opts.base,head);
+  checkLinks(event.pull_request.body??'',head,await plannedEvidence(requested,backlog.accepted));
 }
 const report=await evaluate({candidate,capability:requested,output:'artifacts/trusted-acceptance'});
 console.log(JSON.stringify(report.summary));

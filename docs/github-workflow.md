@@ -84,6 +84,22 @@ The orchestrator provides the issue, task packet, candidate worktree and trusted
 
 Changes to the explorer on the trusted base flow into later PR screenshots. CI verifies the links and PNG headers. The reviewer checks that the screenshots show the stated result and that the PR explains the change accurately.
 
+### Refresh screenshot links
+
+On each engine head or base change, fetch main, recheck selection and incorporate the current base. Check links before handoff. The trusted PR review job plans the required case and phase paths from the fixtures. It reports stale or missing embeds together and fails before independent acceptance, Foundation and the oracle. Only that explicit evidence failure stops the latter two jobs early. Fixing the body triggers a new run. All five jobs must pass. A push to main alone does not trigger a PR run.
+
+For example, merging main into [#149](https://github.com/Rfaering/Asrai/pull/149) left 13 links at `4e7a002a`. The [old job](https://github.com/Rfaering/Asrai/actions/runs/50987590262/job/157410380833) ran 304 checks before reporting one stale link. After independent verification, retargeting the 13 links to the full `b4df09a5` head [passed all five jobs](https://github.com/Rfaering/Asrai/actions/runs/50988933519).
+
+1. The independent reviewer verifies the current base and head, including any contract, fixture or explorer changes. Inspect the PNGs against the current explorer. Obtain the previous approved evidence commit directly from the review record. A URL alone cannot establish approval. If any source, screenshot or expected result changed, or approval is uncertain, repeat trusted review and capture instead.
+2. For unchanged evidence only, the PR author can prepare a local body from clean trusted main with the pinned tools. Fetch the exact PR head into a separate clean candidate with full history. Use the actual PR number in place of 123 and full SHAs from the reviewer.
+
+   ```sh
+   node factory/refresh-evidence.mjs 123 /path/to/candidate BASE HEAD REVIEWED_EVIDENCE_SHA > ../proposed.md
+   ```
+
+   Redirect outside both checkouts or into an ignored directory. The helper reads the live PR, checks ancestry and unchanged source and screenshot trees, and proposes only unambiguous standalone embeds at the reviewed revision. It runs the full trusted gate locally on the proposed text and rechecks the live PR before printing it. It cannot certify pixels or grant approval. It never writes to GitHub.
+3. Use only a successful preview. Have the reviewer check the fresh report, images and body diff for this base and head. Recheck the live body and revisions immediately before editing. Discard the preview on any movement. Publish only the verified URL edits, then repeat independent review and [trusted handoff](#trusted-transitions) with fresh checks. Handoff checks the live links again on each read.
+
 ## Pull requests
 
 Use the [template](../.github/pull_request_template.md). For all work include [risk](#risk-and-handoff), the issue, outcome and limitations, architecture impact and evidence with reproduction steps. Combine changed interfaces, responsibilities and affected wiki pages in the impact paragraph. Explain why if no boundary changes. Use `Closes #N` only for completed work.

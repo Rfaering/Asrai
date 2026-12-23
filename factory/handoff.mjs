@@ -7,6 +7,10 @@ import { json, root } from '../evaluation/lib/io.mjs';
 import { verifyAcceptance } from '../evaluation/lib/integrity.mjs';
 import { riskRating } from './risk.mjs';
 import { requireWebsiteDemo, reviewMetadata } from './review.mjs';
+import { readBacklog } from '../evaluation/lib/contract.mjs';
+import { nextCapability } from './backlog.mjs';
+import { plannedEvidence } from './explorer-evidence.mjs';
+import { checkLinks } from './evidence-links.mjs';
 
 const repository = 'Rfaering/Asrai';
 const factoryJobs = ['Foundation (ubuntu-24.04)', 'Foundation (windows-latest)',
@@ -161,7 +165,7 @@ const run = (program, ...args) => execFileSync(program, args, {
 const git = (...args) => run('git', ...args);
 const gh = (...args) => JSON.parse(run('gh', 'api', '--hostname', 'github.com', ...args));
 
-export function github(number, policy, request = gh, local = git) {
+export function github(number, policy, request = gh, local = git, evidence) {
   let id;
   return {
     read() {
@@ -176,6 +180,10 @@ export function github(number, policy, request = gh, local = git) {
       }
       local('merge-base', '--is-ancestor', base, pr.headRefOid);
       const files = local('diff', '--name-only', '--no-renames', '-z', base, pr.headRefOid).split('\0').filter(Boolean);
+      if (files.some(path => path.startsWith('src/'))) {
+        if (!evidence?.length) throw new Error('Missing trusted evidence plan.');
+        checkLinks(pr.body, pr.headRefOid, evidence);
+      }
       return inspect(pr, base, files, policy);
     },
     ready() {
@@ -197,6 +205,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     throw new Error('Usage: node factory/handoff.mjs PR [--reviewed RATING DIGEST]');
   }
   await verifyAcceptance();
-  const api = github(Number(number), await json('specs/policy.json'));
+  const backlog = await readBacklog();
+  const next = nextCapability(backlog);
+  const evidence = next && await plannedEvidence(next.id, backlog.accepted);
+  const api = github(Number(number), await json('specs/policy.json'), gh, git, evidence);
   console.log(JSON.stringify(handoff(api, flag && { rating, digest }), null, 2));
 }
