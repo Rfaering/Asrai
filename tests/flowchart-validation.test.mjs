@@ -49,6 +49,11 @@ test('rejects unsupported shapes and link syntax', async () => {
     ['graph LR\nA ---|yes| B', 2, 6],
     ['graph LR\nA ---xray', 2, 3],
     ['graph LR\nA ----> B', 2, 3],
+    ['graph LR\nA ===> B', 2, 3],
+    ['graph LR\nA ===oB', 2, 3],
+    ['graph LR\nA == rush ==> B', 2, 3],
+    ['graph LR\nA ==>|yes| B', 2, 6],
+    ['graph LR\nA ===|no| B', 2, 6],
   ];
   for (const [source, line, column] of cases) {
     const response = await validate(source);
@@ -71,6 +76,8 @@ test('reports malformed shapes and incomplete edges as syntax errors', async () 
     ['graph TB\nA[""]', 2, 2, 'Expected text'],
     ['graph TB\nA [Label]', 2, 3, 'immediately follow'],
     ['flowchart TB\nA -->', 2, 3, 'edge target'],
+    ['flowchart LR\nA ==>', 2, 3, 'edge target'],
+    ['flowchart LR\nA ==> B ===', 2, 9, 'edge target'],
     ['graph LR\n  A[Start] ---  ', 2, 12, 'edge target'],
     ['graph LR\nA -->|yes|', 2, 3, 'edge target'],
     ['graph LR\nA -->|yes', 2, 6, 'close the edge label'],

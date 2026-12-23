@@ -87,3 +87,27 @@ test('mixed links keep stroke and direction independent without moving endpoints
     assert.equal(path.includes('marker-end='), index % 2 === 0);
   }
 });
+
+test('thick links widen only their own paths and keep arrowheads independent', async () => {
+  const source = 'flowchart LR\nA[Prep]==>B[Oven]===C-.->D-->|serve|E';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.edges, [
+    { source: 'A', target: 'B', label: '', directed: true, stroke: 'thick' },
+    { source: 'B', target: 'C', label: '', directed: false, stroke: 'thick' },
+    { source: 'C', target: 'D', label: '', directed: true, stroke: 'dotted' },
+    { source: 'D', target: 'E', label: 'serve', directed: true },
+  ]);
+  const { svg, scene } = await run('render', source);
+  const control = await run('render', 'flowchart LR\nA[Prep]-->B[Oven]---C-.->D-->|serve|E');
+  assert.deepEqual(scene, control.scene);
+  const paths = svg.match(/<path data-edge-source=[^>]+>/g);
+  assert.equal(paths.length, 4);
+  assert.match(paths[0], /marker-end=/);
+  assert.doesNotMatch(paths[1], /marker-/);
+  assert.equal(svg.match(/stroke-width="3\.5"/g)?.length, 2);
+  for (const path of paths.slice(0, 2)) {
+    assert.match(path, /stroke-width="3\.5"/);
+    assert.doesNotMatch(path, /stroke-dasharray/);
+  }
+  assert.equal(svg.replaceAll('stroke-width="3.5"', 'stroke-width="1.5"'), control.svg);
+});
