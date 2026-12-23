@@ -82,9 +82,15 @@ export function planPublications({ issues, pulls }) {
   const entries = [];
   for (const pull of pulls) {
     if (pull.state !== 'MERGED') continue;
-    const delivery = pull.closingIssuesReferences?.[0]?.number;
+    const closing = pull.closingIssuesReferences?.[0];
+    const delivery = closing?.number;
+    const repository = closing?.repository;
     if (!issueNumber(pull.number) || !revision(pull.mergeCommit?.oid) ||
-        pull.closingIssuesReferences?.length !== 1 || !issueNumber(delivery)) {
+        pull.closingIssuesReferences?.length !== 1 || !issueNumber(delivery) ||
+        closing.url !== 'https://github.com/Rfaering/Asrai/issues/' + delivery ||
+        (repository?.nameWithOwner && repository.nameWithOwner !== 'Rfaering/Asrai') ||
+        (repository?.name && repository.name !== 'Asrai') ||
+        (repository?.owner && repository.owner.login !== 'Rfaering')) {
       throw new Error('Verify the merge and closing issue for each website PR.');
     }
     const record = websiteImpact(pull.body, { issue: pull.number, kind: 'website' });

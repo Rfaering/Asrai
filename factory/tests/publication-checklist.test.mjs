@@ -30,7 +30,8 @@ function snapshot(site) {
       'Decision: Extend a guide\nGuide: Animation\nTry: Follow the parcel.' + follow + '\n\n## Website delivery\nKeep the preview.' });
     issues.push({ number: delivery, state: 'CLOSED', body: origin === 88 ? marker : origin === 89 ? owner : marker + '\n' + owner });
     pulls.push({ number, state: 'MERGED', mergeCommit: { oid: '5'.repeat(40) }, body: owner,
-      closingIssuesReferences: [{ number: delivery }], site: origin === 87 ? site : undefined });
+      closingIssuesReferences: [{ number: delivery, url: 'https://github.com/Rfaering/Asrai/issues/' + delivery }],
+      site: origin === 87 ? site : undefined });
   }
   return { issues, pulls };
 }
@@ -56,6 +57,20 @@ test('reuse #151 and merge missing rows for closed origins, including marker-onl
   apply(input, result.updates);
   assert.deepEqual(planPublications(input).updates, []);
   assert.ok(input.issues.slice(1).every(issue => issue.state === 'CLOSED'));
+});
+
+test('preserve alternate task markers and indentation when checking and reopening rows', () => {
+  for (const prefix of ['* ', '  + ', '   -  ', '1. ']) {
+    const input = snapshot(release);
+    input.issues[0].body = checklist.body.replace('- [ ] **Bent', prefix + '[ ] **Bent');
+    for (let i = 0; i < 2; i++) apply(input, planPublications(input).updates);
+    assert.ok(input.issues[0].body.includes(prefix + '[x] **Bent'));
+    assert.equal(input.issues[0].body.split('#87 → #98 → #106').length, 2);
+    assert.deepEqual(planPublications(input).updates, []);
+    input.pulls[0].site = undefined;
+    apply(input, planPublications(input).updates);
+    assert.ok(input.issues[0].body.includes(prefix + '[ ] **Bent'));
+  }
 });
 
 test('record proof on the origin before checking its row, then retry after each possible interruption', () => {
@@ -89,6 +104,9 @@ test('missing or conflicting release observations leave even a previously checke
     { deployment: undefined }, { deployment: { ...deployment, authorized: false } },
     { deployment: { ...deployment, status: 'failure' } }, { deployment: { ...deployment, engine: revision } },
     { deployment: { ...deployment, revision: sourceTree } }, { deployment: { ...deployment, evidence: runs + '556' } },
+    { deployment: { ...deployment, evidence: build.evidence } }, { deployment: { ...deployment, evidence: runs + '555' } },
+    { deployment: { ...deployment, evidence: runs + '556/job/12' } }, { build: { ...build, evidence: runs + '555' } },
+    { live: { ...live, url: 'https://example.org/Asrai/' } }, { live: { ...live, url: 'https://rfaering.github.io/Asrai/../other/' } },
     { live: undefined }, { live: { ...live, result: '' } }, { live: { ...live, origin: 88 } },
     { live: { ...live, passed: false } }, { live: { ...live, engine: sourceTree } }, { live: { ...live, revision: engine } },
     { build: preview }, { preview: build }, { build: { ...build, passed: false } }, { guideReady: false },
@@ -120,6 +138,9 @@ test('no merge inference, duplicate checklist or edits across conflicting links'
     data => data.issues[0].body = row.replace('#106', '#110'),
     data => data.issues[2].body = data.issues[2].body.replace('Origin: #87', 'Origin: #88'),
     data => data.pulls[0].closingIssuesReferences[0].number = 100,
+    data => data.pulls[0].closingIssuesReferences[0].url = 'https://github.com/Other/Asrai/issues/98',
+    data => data.pulls[0].closingIssuesReferences[0].repository = { nameWithOwner: 'Other/Asrai' },
+    data => data.pulls[0].closingIssuesReferences[0].repository = { name: 'Asrai', owner: { login: 'Other' } },
     data => data.pulls[0].mergeCommit = null,
   ]) {
     const conflict = snapshot(release);

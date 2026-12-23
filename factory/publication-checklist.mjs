@@ -2,15 +2,18 @@ import { visibleLines } from './website-impact.mjs';
 
 // Match the existing #151 rows by their three links. The lesson text and
 // preview links belong to the author and survive every update.
-const task = /^- \[[ xX]\] .*?#(\d+)\s*→\s*#(\d+)\s*→\s*#(\d+)\b/;
-const run = /^https:\/\/github\.com\/Rfaering\/Asrai\/actions\/runs\/([1-9]\d*)(?:\/job\/[1-9]\d*)?$/;
+const task = /^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s+.*?#(\d+)\s*→\s*#(\d+)\s*→\s*#(\d+)\b/;
+const run = /^https:\/\/github\.com\/Rfaering\/Asrai\/actions\/runs\/([1-9]\d*)(?:\/job\/([1-9]\d*))?$/;
 
 function publication({ feature, plan, pull }) {
   if (plan.status !== 'live') return;
   const { deployment, live, preview } = pull.site;
   // The Pages job publishes the artifact from the build in that same run.
-  const buildRun = run.exec(plan.evidence)?.[1];
-  if (!buildRun || run.exec(deployment.evidence)?.[1] !== buildRun || run.exec(preview?.evidence)?.[1] === buildRun ||
+  const build = run.exec(plan.evidence);
+  const deploy = run.exec(deployment.evidence);
+  if (!build?.[2] || !deploy?.[2] || deploy[1] !== build[1] || deploy[2] === build[2] ||
+      run.exec(preview?.evidence)?.[1] === build[1] ||
+      !new URL(plan.url).href.startsWith('https://rfaering.github.io/Asrai/') ||
       live.origin !== feature.number || typeof live.result !== 'string' ||
       !live.result.trim() || /[\r\n<>]/.test(live.result) || /[\s<>]/.test(plan.url)) return;
   return '[Release build](' + plan.evidence + ') · [Deployment](' + deployment.evidence +
@@ -68,14 +71,14 @@ export function reconcileChecklist(checklist, entries) {
       updates.push({ number: origin, body });
     }
     if (recorded && !lines[index].includes(proof)) lines[index] += ' · ' + proof;
-    lines[index] = lines[index].replace(/^- \[[ xX]\]/, recorded ? '- [x]' : '- [ ]');
+    lines[index] = lines[index].replace(/\[[ xX]\]/, recorded ? '[x]' : '[ ]');
     if (!recorded) pending.push(origin);
     results.push({ origin, delivery, pull: pull.number, status: recorded ? 'verified' :
       proof ? 'record on origin' : plan.status === 'live' ? 'check publication evidence' : plan.status });
   }
   for (const [origin, { index }] of rows) {
     if (seen.has(origin)) continue;
-    lines[index] = lines[index].replace(/^- \[[xX]\]/, '- [ ]');
+    lines[index] = lines[index].replace(/\[[ xX]\]/, '[ ]');
     pending.push(origin);
     results.push({ origin, status: 'check missing merge evidence' });
   }
