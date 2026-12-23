@@ -14,6 +14,21 @@ These examples follow a completed study. [Prototype #68](https://github.com/Rfae
 
 Compare options or try a small example. Show the observation, tradeoffs and recommendation. A quick answer can stay in chat. Consult relevant architecture as needed. Skip queue and wiki upkeep. Save reusable examples or prototypes under `docs/discoveries/` in a linked documentation PR. A chosen direction can go straight to specification.
 
+## Start from current main
+
+For specification and implementation, verify that `origin` is the trusted Rfaering/Asrai repository. From the root of a trusted checkout, run `node factory/plan.mjs --spec` for specification, `node factory/plan.mjs` for the queue or `node factory/plan.mjs 63` for issue #63. Exploration stays lightweight.
+
+If the checkout predates this launcher or contains candidate edits, use the launcher from fetched main. For example, to inspect #63 from a saved checkout, run these commands in order and stop if either fails. Omit `63` for the queue or replace it with `--spec` for specification.
+
+```sh
+git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+git show refs/remotes/origin/main:factory/plan.mjs | node --input-type=module - 63
+```
+
+The launcher fetches main, loads the planner and selector from that commit in a temporary directory, and checks both local and remote main again. Read the full `instructions` in the JSON result once per revision. They include AGENTS.md, the selected skill, this guide and factory/workflow.json. Resolve further references at the returned `main` SHA. Use these rules for upkeep and the returned action for selection. Planning creates no worktree or task packet.
+
+Stop on a failed command, missing output, incomplete instructions or inconsistent revisions. Never fall back to saved rules. Repeat the same request before setup and publication. If the SHA changed, discard the earlier instructions and selection, reconcile the new revision and repeat affected checks. Respect owner holds and the original target.
+
 ## Specify and break down the work
 
 For website, explorer, factory and documentation work, review the example, dependencies, checks and failure cases on the issue. Reuse an adequate issue. A separate proposal PR is needed only for repository changes. Mark a chosen, independently reviewed and unblocked issue ready.
@@ -22,9 +37,11 @@ For engine work, use the original issue or discovery to explain the desired outc
 
 Review the specification independently, including rejection cases and evidence that the checks detect a wrong result. The owner merges the specification PR to put the approved work on `main`. See [development checks](development.md) and [evaluation and trust](evaluation.md).
 
+Run `npm run factory:issues` to preview drafts locally. The scope link uses each registered `referenceBehaviour.source` under `specs/`. FC025 through FC050 link to [flowchart extensions](../specs/flowchart-extensions.md), including cases without animation frames. FC001 through FC015 register discovery notes and retain the [core scope](../specs/flowchart-core.md). Resolve missing registrations before using drafts. Export never edits existing issues.
+
 ## Implement one item
 
-Fetch `origin/main` and run `node factory/plan.mjs` before creating worktrees or installing dependencies. Add the number for a named request, e.g. `node factory/plan.mjs 63`. Resume an existing PR at its first unfinished step. Never substitute another task.
+Use the [current main plan](#start-from-current-main) before creating worktrees or installing dependencies. Resume an existing PR at its first unfinished step. Never substitute another task.
 
 - **No number** selects the lowest priority number with a merged specification and accepted dependencies. If empty, explain any blockers and mention ready work outside the engine. Stop there.
 - **A mapped engine issue** must still be next. A successful plan leads to [trusted setup](development.md#engine-implementation-checks). Only a fresh, matching task packet authorizes the build.

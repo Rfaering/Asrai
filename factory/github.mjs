@@ -1,10 +1,25 @@
 // Deterministic issue drafts; publication remains an explicit agent/owner action.
 import { json, root, writeJson } from '../evaluation/lib/io.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { authoredCases, readBacklog, readFrameCases } from '../evaluation/lib/contract.mjs';
 import { impactPrompt } from './website-impact.mjs';
 import { capabilityStage } from './backlog.mjs';
+
+function scopeFor({ id, milestone, referenceBehaviour }) {
+  const source = referenceBehaviour?.source;
+  // The original flowchart entries register discovery notes as provenance.
+  const legacy = (milestone === 'flowchart-core-v1' && source === 'docs/reference-discovery.md') ||
+    (milestone === 'later' && /^docs\/discoveries\/fc01[45]-[a-z-]+\.md$/.test(source));
+  const scope = legacy ? 'specs/flowchart-core.md' : source;
+  if (!/^specs\/[a-z0-9-]+\.md$/.test(scope) ||
+      !lstatSync(resolve(root, scope), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(id + ' has no registered scope specification. Check referenceBehaviour.source.');
+  }
+  return scope;
+}
+
 export function capabilityIssue(capability, fixtures, links={}, accepted=new Set(), frameCases=[]) {
   const frames=frameCases.filter(f=>f.capability===capability.id);
   const example=frames[0]??fixtures.find(f=>f.checks.some(c=>c.capability===capability.id));
@@ -19,7 +34,7 @@ export function capabilityIssue(capability, fixtures, links={}, accepted=new Set
     :'- Explain the technical changes and affected interfaces with a worked source and result.\n- List the related tests and embed screenshots from the live Asrai test explorer showing matching expectations.\n- Summarize independent review and trusted checks. Use `Closes #N` and include the capability acceptance entry in this feature PR.';
   const xy=capability.id.startsWith('XY');
   const purpose=xy?'One independently reviewable XY bar chart increment.':frames.length?'This is one independently reviewable Asrai animation increment.':'This is one bounded increment toward independently parsing, laying out and rendering Mermaid-compatible flowcharts. It does not authorize broader Mermaid support.';
-  const scope=xy||frames.length?capability.referenceBehaviour.source:'specs/flowchart-core.md';
+  const scope=scopeFor(capability);
   const reference=frames.length?capability.referenceBehaviour.version:`Mermaid ${capability.referenceBehaviour.version}`;
   const criteria=capability.acceptanceCriteria.length?capability.acceptanceCriteria:frames.map(({id})=>`${id}:renderFrame`);
   return {

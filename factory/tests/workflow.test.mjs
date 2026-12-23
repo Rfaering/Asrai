@@ -5,12 +5,13 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { json, root } from '../../evaluation/lib/io.mjs';
-import { plan } from '../plan.mjs';
+import { plan as select } from '../selection.mjs';
 
 test('planning reads fetched main, respects priority and never issues a build packet', async t => {
   const cwd = await mkdtemp(resolve(tmpdir(), 'asrai-plan-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true }).trim();
+  const plan = (repository, issue) => select(repository, issue, git('rev-parse', 'origin/main'));
   const save = (path, data) => writeFile(resolve(cwd, path), JSON.stringify(data));
   git('init', '-q');
   await mkdir(resolve(cwd, 'specs'));

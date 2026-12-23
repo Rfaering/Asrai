@@ -5,7 +5,7 @@ description: Break a chosen Asrai direction into reviewed examples, checks and o
 
 # Specify and break down a direction
 
-Run [merged-work upkeep](../../../docs/github-workflow.md#keep-issues-and-the-wiki-current) on entry and after observing a merge. Use the owner's chosen example, issue, discovery or conversation. A direct request with a clear outcome is sufficient. If the intended behavior is unresolved, identify the decision or smallest experiment needed and return it for review.
+Run `node factory/plan.mjs --spec` from a trusted checkout following [current main](../../../docs/github-workflow.md#start-from-current-main). Read the returned instructions before [merged-work upkeep](../../../docs/github-workflow.md#keep-issues-and-the-wiki-current) on entry and after observing a merge. Recheck before publication and reconcile movement. Use the owner's chosen example, issue, discovery or conversation. A direct request with a clear outcome is sufficient. If the intended behavior is unresolved, identify the decision or smallest experiment needed and return it for review.
 
 For each new feature, preserve any requested showcase and agree on alternatives with the owner. Record [website impact](../../../docs/github-workflow.md#website-impact) in the specification and managing issue. Replace the generated prompt, check the decision in independent review and revisit pending examples during upkeep. A website delivery links back to its origin once.
 
