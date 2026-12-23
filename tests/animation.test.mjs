@@ -404,6 +404,25 @@ animation {
   assert.deepEqual(await frame(source, 1900), await frame(source.replaceAll(/ highlight \w+/g, ''), 1900));
 });
 
+test('a highlight overrides a thick stroke only during the handoff', async () => {
+  const source = `animated-flowchart LR
+  open(Open) ==> review(Review) -.-> done(Done)
+animation {
+  move open -> review from 100ms to 1300ms with handoff highlight green
+}`;
+  const paths = svg => svg.match(/<path data-edge-source="[^>]+>/g);
+  const before = await frame(source, 99);
+  const [thick, dotted] = paths(before.svg);
+  assert.match(thick, /stroke-width="3\.5"/);
+  assert.match(dotted, /stroke-dasharray="2 3"/);
+  for (const ms of [100, 500]) {
+    const [active, other] = paths((await frame(source, ms)).svg);
+    assert.match(active, /stroke="#15803d" stroke-width="2\.5"/);
+    assert.equal(other, dotted);
+  }
+  assert.deepEqual(await frame(source, 1300), before);
+});
+
 test('diagnoses invalid highlights on future moves at the offending token', async () => {
   const move = '\tmove A -> B from 100ms to 200ms';
   for (const [suffix, token, code] of [
