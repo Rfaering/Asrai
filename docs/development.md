@@ -4,7 +4,7 @@ Choose [exploration, specification or implementation](github-workflow.md) in Cod
 
 ## Choose the checks
 
-For engine selection, run `git fetch origin main` and `node factory/plan.mjs` before setting up a checkout. Add an issue number such as `node factory/plan.mjs 63` to check a named request. Planning reads the fetched revision and leaves the working tree alone. For work outside the engine, use the [checks for that issue](github-workflow.md#named-issues).
+[Start from current main](github-workflow.md#start-from-current-main) before setup. The planner fetches main and returns instructions with the selection. Add an issue number such as `node factory/plan.mjs 63` to check a named request. Use the fetched launcher if your checkout predates this command. Planning leaves the working tree alone. For work outside the engine, use the [checks for that issue](github-workflow.md#named-issues).
 
 ## Engine implementation checks
 

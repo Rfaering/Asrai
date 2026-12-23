@@ -18,7 +18,7 @@
       "review": "Follow the trusted risk handoff. The owner merges Medium and High changes. Only engine features add a capability to the accepted list."
     }
   },
-  "orchestrator": "Run one stage. Reconcile merged issues and wiki changes during specification and implementation. Plan before setup. Use the separate agents below for engine work and the named issue checks in docs/github-workflow.md for other work.",
+  "orchestrator": "Run one stage. For specification and implementation, follow docs/github-workflow.md#start-from-current-main. Read the instructions and selection from the same fetched commit before upkeep or setup. Stop on failure and reconcile movement before acting. Reconcile merged issues and wiki changes. Use the separate agents below for engine work and the named issue checks in docs/github-workflow.md for other work.",
   "steps": [
     {
       "id": "build",

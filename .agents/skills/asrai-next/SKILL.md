@@ -5,11 +5,11 @@ description: Implement the next ready Asrai engine capability or a named ready i
 
 # Implement one item
 
-Run [merged-work upkeep](../../../docs/github-workflow.md#keep-issues-and-the-wiki-current) on entry and after observing a merge. Use [the workflow](../../../docs/github-workflow.md) and [agent instructions](../../../AGENTS.md). Work in Rfaering/Asrai.
+Use [current main](../../../docs/github-workflow.md#start-from-current-main) in Rfaering/Asrai. Read the returned instructions before [merged-work upkeep](../../../docs/github-workflow.md#keep-issues-and-the-wiki-current) on entry and after observing a merge.
 
 ## Choose before setup
 
-Accept no argument or one explicit issue number. After fetching main, run `node factory/plan.mjs` or `node factory/plan.mjs 63` for `#63`. Never infer a different target from a failed lookup.
+Accept no argument or one explicit issue number. Run `node factory/plan.mjs` or `node factory/plan.mjs 63` for `#63` from a trusted checkout. Use the fetched launcher for older checkouts. Stop on failure. Repeat for the same request before setup and publication. If main moved, reload all four instructions and reconcile the new plan before acting. Never infer a different target from a failed lookup.
 
 - **empty** or **stop** — Explain the queue, dependencies, accepted work or higher priority item. For an empty queue, mention ready support issues by number if available. Stop before creating a worktree, installing dependencies or running tests.
 - **inspect-issue** — Read the live issue and its prerequisites. Follow [named issue checks](../../../docs/github-workflow.md#named-issues) only for clearly scoped, ready work outside the engine. A missing registry entry alone grants no permission to build.

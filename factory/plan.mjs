@@ -1,38 +1,35 @@
+// Bootstrap only. From the repository root, even a saved checkout loads the
+// planning code and rules from the same freshly fetched, trusted main commit.
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { root } from '../evaluation/lib/io.mjs';
-import { capabilityStage, nextCapability } from './backlog.mjs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-// Read one fetched revision, even when the working tree contains an unmerged spec.
-// Only factory:next in the trusted checkout can issue a build packet.
-export function plan(repository, issue) {
-  if (issue !== undefined && (!/^[1-9]\d*$/.test(issue) || !Number.isSafeInteger(Number(issue)))) {
-    throw new Error('Expected a positive issue number within the safe integer range.');
-  }
-  const git = (...args) => execFileSync('git', args, { cwd: repository, encoding: 'utf8', windowsHide: true }).trim();
-  const main = git('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
-  const read = path => JSON.parse(git('show', main + ':' + path));
-  const { capabilities } = read('specs/capabilities.json');
-  const accepted = new Set(read('specs/accepted.json'));
-  const { issues } = read('factory/github-issues.json');
-  const next = nextCapability({ capabilities, accepted });
-  if (issue !== undefined) {
-    const requested = capabilities.find(c => String(issues[c.id]) === issue);
-    if (!requested) return { main, action: 'inspect-issue', issue: Number(issue) };
-    if (requested !== next) return {
-      main, action: 'stop', capability: requested.id,
-      stage: capabilityStage(requested, accepted), next: next?.id,
-      missing: requested.dependencies.filter(id => !accepted.has(id)),
-    };
-  }
-  if (!next) return { main, action: 'empty', remaining: capabilities.filter(c => !accepted.has(c.id)).map(c => ({
-    id: c.id, stage: capabilityStage(c, accepted), missing: c.dependencies.filter(id => !accepted.has(id)),
-  })) };
-  return { main, action: 'engine', capability: next.id, issue: issues[next.id] };
+const [argument, ...extra] = process.argv.slice(2);
+if (extra.length || (argument !== undefined && argument !== '--spec' &&
+    (!/^[1-9]\d*$/.test(argument) || !Number.isSafeInteger(Number(argument))))) {
+  throw new Error('Usage: node factory/plan.mjs [positive-issue-number | --spec]');
 }
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', windowsHide: true }).trim();
+git('fetch', '--no-tags', 'origin', 'refs/heads/main:refs/remotes/origin/main');
+const main = git('rev-parse', '--verify', 'FETCH_HEAD^{commit}');
+const current = () => git('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
+if (main !== current()) throw new Error('Fetched main differs from origin/main. Restart planning.');
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length > 4) throw new Error('Usage: node factory/plan.mjs [issue-number]');
-  console.log(JSON.stringify(plan(root, process.argv[2])));
+// No checkout, dependencies, task packet or imports from the working tree.
+const scratch = await mkdtemp(join(tmpdir(), 'asrai-selection-'));
+try {
+  for (const name of ['selection.mjs', 'backlog.mjs']) {
+    await writeFile(join(scratch, name), git('show', main + ':factory/' + name));
+  }
+  const { start } = await import(pathToFileURL(join(scratch, 'selection.mjs')));
+  const result = start(process.cwd(), main, argument);
+  const remote = git('ls-remote', '--exit-code', 'origin', 'refs/heads/main');
+  if (result.main !== main || remote !== main + '\trefs/heads/main' || current() !== main) {
+    throw new Error('Main changed during planning. Discard the result and restart.');
+  }
+  console.log(JSON.stringify(result, null, 2));
+} finally {
+  await rm(scratch, { recursive: true, force: true });
 }

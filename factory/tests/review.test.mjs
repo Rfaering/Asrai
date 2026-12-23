@@ -109,6 +109,29 @@ test('every PR explains architecture impact, including when no page needs changi
   }
 });
 
+test('all 26 extension drafts link to the registered specification, including cases without frames', async () => {
+  const frames = await json('fixtures/animation/cases.json');
+  const scope = capability => {
+    const { body } = capabilityIssue(capability, [], {}, new Set(), frames);
+    return /\[scope\]\(([^)]+)\)/.exec(body)?.[1];
+  };
+  const prefix = 'https://github.com/Rfaering/Asrai/blob/main/specs/';
+  for (let n = 25; n <= 50; n++) {
+    const id = 'FC0' + n;
+    assert.equal(scope(caps.find(c => c.id === id)), prefix + 'flowchart-extensions.md', id);
+  }
+  for (const c of caps.filter(c => /^FC0(0[1-9]|1[0-5])$/.test(c.id))) {
+    assert.equal(scope(c), prefix + 'flowchart-core.md', c.id);
+  }
+  const extension = caps.find(c => c.id === 'FC025');
+  const withSource = source => ({ ...extension, referenceBehaviour: { ...extension.referenceBehaviour, source } });
+  assert.equal(scope(withSource('specs/xy-bar.md')), prefix + 'xy-bar.md');
+  for (const source of [undefined, '', 'docs/reference-discovery.md', 'specs/missing.md', 'specs/../README.md']) {
+    assert.throws(() => scope(withSource(source)), /FC025.*registered scope/);
+  }
+  assert.throws(() => scope({ ...extension, referenceBehaviour: undefined }), /FC025.*registered scope/);
+});
+
 test('issue exports preserve criteria, dependencies, provenance and deferred scope', async () => {
   const fixtures = await json('fixtures/flowchart/cases.json');
   const [first, dependent] = caps;
