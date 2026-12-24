@@ -7,14 +7,15 @@ export async function plannedEvidence(capability, accepted) {
   const ids = new Set([...accepted, capability]);
   const rows = [];
   for (const { id, checks } of await readCases(ids, (await json('specs/policy.json')).seed)) {
-    for (const { operation, capability: owner } of checks) {
-      if (owner === capability) rows.push({ caseId: id, operation, capability });
+    for (const { operation, capability: owner, expected } of checks) {
+      if (owner === capability) rows.push({ caseId: id, operation, capability,
+        rendered: operation === 'render' && !!expected.model });
     }
   }
   for (const fixture of await readFrameCases()) {
     if (fixture.capability !== capability) continue;
     for (const { timestampMs } of fixture.samples ?? [fixture.diagnostic]) {
-      rows.push({ caseId: fixture.id, operation: 'renderFrame', timestampMs, capability });
+      rows.push({ caseId: fixture.id, operation: 'renderFrame', timestampMs, capability, rendered: !!fixture.samples });
     }
   }
   return groupEvidence(rows, capability, false);
@@ -45,6 +46,7 @@ function groupEvidence(rows, capability, animation) {
     const id = frame ? frameCaseId(caseId, timestampMs) : caseId;
     const path = `docs/reviews/${animation ? 'animation' : capability}/${id}-${phase}.png`;
     if (!cases.has(path)) cases.set(path, { caseId: id, phase, path, operations: [] });
+    if (row.rendered) cases.get(path).rendered = true;
     const { operations } = cases.get(path);
     if (!frame || !operations.includes(operation)) operations.push(operation);
   }

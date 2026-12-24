@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { github, handoff, inspect } from '../handoff.mjs';
 import { riskRating } from '../risk.mjs';
 import { json } from '../../evaluation/lib/io.mjs';
+import { readBacklog } from '../../evaluation/lib/contract.mjs';
+import { plannedEvidence } from '../explorer-evidence.mjs';
 
 const policy = await json('specs/policy.json');
 const base = 'a'.repeat(40);
@@ -61,9 +63,10 @@ test('a stale engine body blocks handoff even with passing checks', () => {
   pr.body += '\n![Explorer](https://raw.githubusercontent.com/Rfaering/Asrai/' + base + '/' + path + ')';
   const local = (cmd, ref) => {
     if (cmd === 'rev-parse') return ref === 'FETCH_HEAD' ? head : base;
-    return cmd === 'diff' ? 'src/render.mjs\0' : '';
+    return '';
   };
-  const api = github(96, policy, () => ({ data: { repository: { pullRequest: pr } } }), local, [{ path }]);
+  const api = github(96, policy, () => ({ data: { repository: { pullRequest: pr } } }), local,
+    { evidence: [{ path }] }, () => [{ path: 'src/render.mjs', regular: true }]);
   assert.throws(() => handoff(api), /dotted-render.png .*stale/);
 });
 
@@ -86,7 +89,6 @@ test('controlled GitHub calls ready once, wait for the rerun, then squash once w
   const writes = [];
   const local = (cmd, ref) => {
     if (cmd === 'rev-parse') return ref === 'FETCH_HEAD' ? head : base;
-    if (cmd === 'diff') return 'docs/guide.md\0';
     return '';
   };
   const api = github(96, policy, (...args) => {
@@ -102,7 +104,7 @@ test('controlled GitHub calls ready once, wait for the rerun, then squash once w
     assert.deepEqual(args, ['--method', 'PUT', 'repos/Rfaering/Asrai/pulls/96/merge', '-f', 'sha=' + head, '-f', 'merge_method=squash']);
     pr.state = 'MERGED';
     return { merged: true, sha: 'c'.repeat(40) };
-  }, local);
+  }, local, undefined, () => [{ path: 'docs/guide.md', regular: true }]);
   const snapshot = handoff(api);
   assert.equal(writes.length, 0);
   const approval = { digest: snapshot.digest, rating: 'Minor' };
@@ -136,7 +138,7 @@ test('a clean draft still requires readiness and a separate passing run', () => 
   assert.throws(() => read(pr), /protection/);
 });
 
-test('Medium and High get ready once and stay open', () => {
+test('ordinary Medium and High get ready once and stay open', () => {
   for (const rating of ['Medium', 'High']) {
     const pr = pull(true);
     pr.body = body.replace('Minor', rating);
@@ -221,4 +223,161 @@ test('a disputed rating or changed review invalidates approval, including the fi
   const reads = [pull(), newer];
   assert.throws(() => handoff({ read: () => read(reads.shift()) }, approval), /changed/);
   assert.throws(() => handoff({ ...api, merge: () => ({ merged: false }) }, approval), /unconfirmed/);
+});
+
+const { capabilities } = await readBacklog();
+const { issues } = await json('factory/github-issues.json');
+const accepted = Array.from({ length: 25 }, (_, i) => 'FC' + String(i + 1).padStart(3, '0'));
+const evidence = await plannedEvidence('FC026', accepted);
+const findings = {
+  reviewer: 'Both thick paths stay attached and the thin controls keep their width.',
+  orchestrator: 'Only A to B and C to D have tips. The labels fit without clipping.',
+};
+
+function engine(draft = false) {
+  const pr = pull(draft);
+  pr.closingIssuesReferences.nodes[0].number = 115;
+  pr.body = ['Change type: implementation', 'Capability: FC026',
+    body.replaceAll('#94', '#115').replace('Minor', 'Medium'),
+    '## Website impact', 'Decision: Extend a guide', 'Guide: Decisions',
+    'Try: Emphasize the route to the oven.', 'Follow-up: #158',
+    ...['Outcome', 'Architecture impact', 'Related tests', 'Review', 'How to verify'].map(
+      name => '## ' + name + '\nCompare the four links in the mixed control.'),
+    '## Worked example', '\x60\x60\x60text\nflowchart LR\nA ==> B\n\x60\x60\x60',
+    '## Visual review', 'Reviewer: ' + findings.reviewer, 'Orchestrator: ' + findings.orchestrator,
+    '## Evidence', ...evidence.map(({ path }) =>
+      '![Explorer](https://raw.githubusercontent.com/Rfaering/Asrai/' + head + '/' + path + ')'),
+  ].join('\n');
+  const plan = { backlog: { capabilities, accepted: new Set(accepted) }, issues, evidence };
+  const diff = ['src/render.mjs', 'tests/render.test.mjs', 'specs/accepted.json',
+    ...evidence.map(row => row.path)].map(path => ({ path, regular: true }));
+  const ids = [...accepted, 'FC026'];
+  const writes = [];
+  const local = (cmd, ref) => {
+    if (cmd === 'rev-parse') return ref === 'FETCH_HEAD' ? head : base;
+    if (cmd === 'show') {
+      assert.equal(ref, head + ':specs/accepted.json');
+      return JSON.stringify(ids);
+    }
+    return '';
+  };
+  const api = github(96, policy, (...args) => {
+    if (args.at(-1).startsWith('query=query(')) return { data: { repository: { pullRequest: pr } } };
+    writes.push(args);
+    if (args[0] === 'graphql') {
+      pr.isDraft = false;
+      pr.mergeStateStatus = 'CLEAN';
+      pr.timelineItems = pull().timelineItems;
+      return { data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } };
+    }
+    pr.state = 'MERGED';
+    return { merged: true, sha: 'c'.repeat(40) };
+  }, local, plan, () => diff);
+  return { api, pr, plan, diff, ids, writes };
+}
+
+function approvalFor({ digest }) {
+  const decision = (agent, finding) => ({ agent, finding, digest, verdict: 'approve' });
+  return { rating: 'Medium', digest, visual: {
+    reviewer: decision('independent', findings.reviewer),
+    orchestrator: decision('controller', findings.orchestrator),
+  } };
+}
+
+test('#159 replay requires both visual decisions, fresh ready checks and one exact-head squash', () => {
+  const { api, pr, writes } = engine(true);
+  assert.equal(evidence.length, 13);
+  assert.equal(evidence.filter(row => row.rendered).length, 3);
+  const snapshot = handoff(api);
+  assert.deepEqual(snapshot.findings, findings);
+  const approval = approvalFor(snapshot);
+  assert.equal(handoff(api, approval).action, 'wait for ready checks');
+  assert.throws(() => handoff(api, approval), /fresh/);
+  rollup(pr).contexts = connection(...jobs(true).nodes, ...jobs(false).nodes);
+  assert.equal(handoff(api, { rating: 'Medium', digest: snapshot.digest }).action, 'owner');
+  assert.equal(writes.length, 1);
+  assert.equal(handoff(api, approval).action, 'reconcile');
+  assert.equal(handoff(api, approval).state, 'MERGED');
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes[1], ['--method', 'PUT', 'repos/Rfaering/Asrai/pulls/96/merge',
+    '-f', 'sha=' + head, '-f', 'merge_method=squash']);
+});
+
+test('PR fields cannot authorize merging or substitute for distinct trusted decisions', () => {
+  for (const edit of [
+    v => delete v.reviewer, v => delete v.orchestrator, v => { v.extra = {}; },
+    v => { v.reviewer.agent = 'CONTROLLER'; }, v => { v.orchestrator.agent = ''; },
+    v => { v.reviewer.digest = 'old'; }, v => { v.orchestrator.digest = 'old'; },
+    v => { v.reviewer.verdict = 'hold'; }, v => { v.orchestrator.verdict = 'uncertain'; },
+    v => { v.reviewer.finding = 'Looks good'; }, v => { v.orchestrator.finding = findings.reviewer; },
+  ]) {
+    const { api, writes } = engine();
+    const approval = approvalFor(handoff(api));
+    edit(approval.visual);
+    assert.throws(() => handoff(api, approval), /visual/);
+    assert.deepEqual(writes, []);
+  }
+});
+
+test('missing visual evidence, mixed scope or incorrect acceptance keep Medium with the owner', () => {
+  for (const edit of [
+    ({ diff }) => diff.pop(), ({ diff }) => diff.splice(1, 1),
+    ({ diff }) => diff.push({ path: 'README.md', regular: true }),
+    ({ diff }) => diff.push({ path: 'docs/reviews/FC026/other.png', regular: true }),
+    ({ diff }) => { diff[0].regular = false; },
+    ({ ids }) => ids.push('FC027'), ({ ids }) => ids.shift(), ({ ids }) => ids.pop(),
+    ({ plan }) => plan.backlog.accepted.delete('FC010'),
+    ({ plan }) => { plan.issues = { FC026: 114 }; },
+    ({ plan }) => { plan.evidence = evidence.map(row => ({ ...row, rendered: false })); },
+    ({ pr }) => { pr.timelineItems = connection(); },
+    ({ pr }) => { pr.body = pr.body.replace('FC026', 'FC027'); },
+    ({ pr }) => { pr.body = pr.body.replace('implementation', 'factory'); },
+    ({ pr }) => { pr.body = pr.body.replace('## Visual review', '<!-- ## Visual review -->'); },
+    ({ pr }) => { pr.body = pr.body.replace(findings.reviewer, findings.orchestrator); },
+    ({ pr }) => { pr.body = pr.body.replace(findings.reviewer, 'TODO'); },
+    ({ pr }) => { pr.body += '\n## Visual review'; },
+  ]) {
+    const fixture = engine();
+    edit(fixture);
+    const snapshot = handoff(fixture.api);
+    assert.equal(snapshot.action, 'owner');
+    assert.throws(() => handoff(fixture.api, approvalFor(snapshot)), /eligible/);
+    assert.deepEqual(fixture.writes, []);
+  }
+});
+
+test('visual approvals cannot override High, non-engine work, holds, stale reviews or failed checks', () => {
+  for (const rating of ['High', 'Medium']) {
+    const snapshot = read({ ...pull(), body: body.replace('Minor', rating) });
+    assert.throws(() => handoff({ read: () => snapshot }, { ...approvalFor(snapshot), rating }), /eligible/);
+  }
+  for (const edit of [
+    pr => { pr.labels = connection({ name: 'hold' }); },
+    pr => { pr.comments = connection({ body: 'Please wait.' }); },
+    pr => { pr.body += '\nNew information'; },
+    pr => { pr.baseRefOid = 'd'.repeat(40); },
+    pr => { pr.headRefOid = 'e'.repeat(40); },
+    pr => { rollup(pr).contexts.nodes[0].conclusion = 'FAILURE'; },
+    pr => { pr.body = pr.body.replace(head, base); },
+  ]) {
+    const { api, pr, writes } = engine();
+    const approval = approvalFor(handoff(api));
+    edit(pr);
+    assert.throws(() => handoff(api, approval), /hold|disputed|stale|fresh|passing|exact PR head/);
+    assert.deepEqual(writes, []);
+  }
+  const { api, pr, writes } = engine();
+  const approval = approvalFor(handoff(api));
+  let reads = 0;
+  assert.throws(() => handoff({ ...api, read() {
+    if (++reads === 2) pr.comments = connection({ body: 'Review again' });
+    return api.read();
+  } }, approval), /changed/);
+  assert.deepEqual(writes, []);
+});
+
+test('an animation rejection alone cannot count as rendered evidence', async () => {
+  const frames = await plannedEvidence('FC024', []);
+  assert.ok(frames.some(row => row.rendered && row.phase === 'renderFrame'));
+  assert.ok(!frames.find(row => row.caseId === 'frame-unknown-route-accent-0ms').rendered);
 });
