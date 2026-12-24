@@ -74,6 +74,6 @@ For the hostile-label fixture, Mermaid exposes a sanitized model label (`<img sr
 
 ## Compatibility and evidence
 
-The hard gate is all checks for a selected capability, its dependencies, and every previously accepted capability. Generated semantic properties use seed 1729 and fresh process requests. The report records digests for candidate source and the trusted contract, plus reference provenance and execution environment. A separate reviewer evaluates the candidate, and the owner accepts it by merging the passing feature PR.
+The hard gate is all checks for a selected capability, its dependencies, and every previously accepted capability. Generated semantic properties use seed 1729 and fresh process requests. The report records digests for candidate source and the trusted contract, plus reference provenance and execution environment. A separate reviewer evaluates the candidate. Merging the verified feature PR under the [risk and handoff policy](../docs/github-workflow.md#risk-and-handoff) records acceptance.
 
 Explorer screenshots, node density, bend count and benchmark medians inform review. Acceptance checks measure semantic, geometry and SVG requirements. Benchmark timing includes process startup. The 3-second per-request execution limit and 2 MB combined-output bound are hard harness limits. Large graph/resource-stress targets require their own specification.

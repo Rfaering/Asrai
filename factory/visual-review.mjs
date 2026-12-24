@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { acceptedPath } from '../evaluation/lib/contract.mjs';
 import { nextCapability } from './backlog.mjs';
@@ -30,9 +31,9 @@ export function engineReview(pr, diff, policy, { backlog, issues, evidence }, re
   const review = validateReview(pr.body, files, policy, backlog, issues);
   if (review.failures.length || review.kind !== 'implementation' || review.capability !== next.id) return;
   const paths = new Set(evidence.map(row => row.path));
-  if (!files.some(path => path.startsWith('tests/')) ||
+  if (!files.some(path => posix.matchesGlob(path, 'tests/**/*.test.mjs')) ||
       !diff.every(({ path, regular }) => regular && (path === acceptedPath ||
-        path.startsWith('src/') || path.startsWith('tests/') || paths.has(path))) ||
+        posix.matchesGlob(path, 'src/**/*.mjs') || posix.matchesGlob(path, 'tests/**/*.mjs') || paths.has(path))) ||
       !evidence.every(row => files.includes(row.path))) return;
   if (!isDeepStrictEqual(readAccepted(), [...backlog.accepted, next.id])) return;
   return observations(pr.body);

@@ -322,6 +322,9 @@ test('PR fields cannot authorize merging or substitute for distinct trusted deci
 test('missing visual evidence, mixed scope or incorrect acceptance keep Medium with the owner', () => {
   for (const edit of [
     ({ diff }) => diff.pop(), ({ diff }) => diff.splice(1, 1),
+    ({ diff }) => { diff[1].path = 'tests/README.md'; },
+    ({ diff }) => { diff[1].path = 'tests/helper.mjs'; },
+    ({ diff }) => { diff[0].path = 'src/README.md'; },
     ({ diff }) => diff.push({ path: 'README.md', regular: true }),
     ({ diff }) => diff.push({ path: 'docs/reviews/FC026/other.png', regular: true }),
     ({ diff }) => { diff[0].regular = false; },
