@@ -112,10 +112,11 @@ function renderArrow(id, color) {
 function renderEdge({ source, target, points }, { label, directed, stroke }, canvasWidth, lineColor, accent) {
   const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
   const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
+  const width = accent ? 2.5 : stroke === 'thick' ? 3.5 : 1.5;
   const dash = stroke === 'dotted' ? ' stroke-dasharray="2 3"' : '';
   const marker = directed ? ` marker-end="url(#${accent ? accentArrowId : arrowId})"` : '';
   const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
-  return `<path ${endpoints} d="${path}" fill="none" stroke="${accent ?? lineColor}" stroke-width="${accent ? 2.5 : 1.5}" stroke-linejoin="round"${dash}${marker}/>${text}`;
+  return `<path ${endpoints} d="${path}" fill="none" stroke="${accent ?? lineColor}" stroke-width="${width}" stroke-linejoin="round"${dash}${marker}/>${text}`;
 }
 
 function renderBall({ source, target }, { x, y, radius }, fill = '#1d4ed8') {
