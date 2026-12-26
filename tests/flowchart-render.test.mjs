@@ -4,6 +4,31 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('a circle reuses its node and keeps a long quoted label centered inside the outline', async () => {
+  const source = 'flowchart LR\nA(Start) --> B; B(("Baking complete )); cool & serve")); B --> C';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.nodes, [
+    { id: 'A', label: 'Start', shape: 'rounded' },
+    { id: 'B', label: 'Baking complete )); cool & serve', shape: 'circle' },
+    { id: 'C', label: 'C', shape: 'rect' },
+  ]);
+  const result = await run('render', source);
+  const { svg, scene } = result;
+  const [start, circle, end] = scene.nodes;
+  assert.equal(circle.width, circle.height);
+  assert.ok(circle.width > start.width);
+  assert.equal(end.height, start.height);
+  const r = circle.width / 2;
+  const cx = circle.x + r;
+  const cy = circle.y + r;
+  assert.match(svg, /<g data-node-id="B"><circle data-node-shape="true" fill="#eff6ff" stroke="#31577d"/);
+  assert.ok(svg.includes(`cx="${cx}" cy="${cy}" r="${r}"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central"`));
+  assert.match(svg, />Baking complete \)\); cool &amp; serve<\/text>/);
+  assert.deepEqual(scene.edges[0].points.at(-1), { x: cx - r, y: cy });
+  assert.deepEqual(scene.edges[1].points[0], { x: cx + r, y: cy });
+  assert.deepEqual(await run('render', source), result);
+});
+
 test('renders the existing layout as an accessible SVG with distinct edge labels and arrowheads', async () => {
   const source = 'flowchart LR\nA[Start] -->|yes| B(Finish)\nA --- B\nA -->|retry| B\nC{Choice}';
   const { status, scene, svg } = await run('render', source);
@@ -62,7 +87,7 @@ test('draws an explicitly blank node without an empty text element', async () =>
 });
 
 test('returns parser diagnostics for rejected render source and rejects invalid transport input', async () => {
-  for (const source of ['flowchart XX\nA', 'flowchart LR\nA -->', 'flowchart LR\nA((Circle))']) {
+  for (const source of ['flowchart XX\nA', 'flowchart LR\nA -->', 'flowchart LR\nA(((Double circle)))', 'flowchart LR\nA((Stop)']) {
     const expected = await run('validate', source);
     assert.equal(expected.accepted, false);
     assert.deepEqual(await run('render', source), expected);

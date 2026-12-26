@@ -4,6 +4,13 @@ const margin = 16;
 const gap = 48;
 const maxPortOffset = 12;
 
+function nodeBox({ id, label, shape }) {
+  if (shape !== 'circle') return { id, width: nodeWidth, height: nodeHeight };
+  // Keep the label readable as it grows without stretching the outline.
+  const diameter = Math.max(72, label.length * 12 + 16);
+  return { id, width: diameter, height: diameter };
+}
+
 function* connectedComponents(nodes, edges) {
   const graph = new Map(nodes.map(({ id }) => [id, { id, incoming: [], outgoing: [] }]));
   for (const { source, target } of edges) {
@@ -91,6 +98,18 @@ function swapAxes({ along, across }) {
   return { along: across, across: along };
 }
 
+// Extend the orthogonal lane from the cell boundary to the actual node.
+// For an offset lane, the circle intersection lies on a shorter chord.
+function attach(point, neighbor, node) {
+  const vertical = point.x === neighbor.x;
+  const axis = vertical ? 'y' : 'x';
+  const half = vertical ? node.height / 2 : node.width / 2;
+  const center = node[axis] + half;
+  const offset = vertical ? point.x - node.x - node.width / 2 : point.y - node.y - node.height / 2;
+  const reach = node.circle ? Math.sqrt(half ** 2 - offset ** 2) : half;
+  point[axis] = center + Math.sign(point[axis] - center) * reach;
+}
+
 function routeBetween(from, to, length, breadth, offset) {
   const forward = to.along > from.along;
   const step = forward ? 1 : -1;
@@ -147,11 +166,11 @@ function edgeGroups(edges) {
   });
 }
 
-function placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed) {
+function placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed, cellWidth, cellHeight) {
   const containers = new Map([[null, { children: [] }], ...subgraphs.map(group => [group.id, { ...group, children: [] }])]);
   const owners = new Map();
   for (const group of subgraphs) for (const id of group.nodeIds) owners.set(id, group.id);
-  for (const node of nodes) containers.get(owners.get(node.id) ?? null).children.push({ id: node.id, width: nodeWidth, height: nodeHeight });
+  for (const node of nodes) containers.get(owners.get(node.id) ?? null).children.push({ id: node.id, width: cellWidth, height: cellHeight });
   for (const group of subgraphs) containers.get(group.parentId).children.push(containers.get(group.id));
 
   function measure(container) {
@@ -201,16 +220,21 @@ function placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed) {
 export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
   const horizontal = direction === 'LR' || direction === 'RL';
   const reversed = direction === 'RL' || direction === 'BT';
-  const length = horizontal ? nodeWidth : nodeHeight;
-  const breadth = horizontal ? nodeHeight : nodeWidth;
-  const grouped = subgraphs.length ? placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed) : null;
+  const boxes = nodes.map(nodeBox);
+  const cellWidth = Math.max(...boxes.map(box => box.width));
+  const cellHeight = Math.max(...boxes.map(box => box.height));
+  const length = horizontal ? cellWidth : cellHeight;
+  const breadth = horizontal ? cellHeight : cellWidth;
+  const grouped = subgraphs.length ? placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed, cellWidth, cellHeight) : null;
   const positions = grouped?.positions ?? placeNodes(nodes, edges, length, breadth, reversed);
   const toPoint = ({ along, across }) => horizontal ? { x: along, y: across } : { x: across, y: along };
 
   // Keep scene arrays in model order so rendering can pair their entries directly.
-  const sceneNodes = nodes.map(({ id }) => ({
-    id, ...toPoint(positions.get(id)), width: nodeWidth, height: nodeHeight,
-  }));
+  const sceneNodes = boxes.map(({ id, width, height }) => {
+    const { x, y } = toPoint(positions.get(id));
+    return { id, x: x + (cellWidth - width) / 2, y: y + (cellHeight - height) / 2, width, height };
+  });
+  const bounds = new Map(sceneNodes.map((node, i) => [node.id, { ...node, circle: nodes[i].shape === 'circle' }]));
   const groups = edgeGroups(edges);
   const sceneEdges = edges.map(({ source, target }, edgeIndex) => {
     const from = positions.get(source);
@@ -219,13 +243,19 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
     const offset = maxPortOffset * (2 * (index + 0.5) / count - 1);
     let points;
     if (source === target) {
-      points = routeLoop(from, length, breadth, index, count);
+      const { x, y, width, height } = bounds.get(source);
+      points = horizontal
+        ? routeLoop({ along: x, across: y }, width, height, index, count)
+        : routeLoop({ along: y, across: x }, height, width, index, count);
     } else if (from.along === to.along) {
       points = routeBetween(swapAxes(from), swapAxes(to), breadth, length, offset).map(swapAxes);
     } else {
       points = routeBetween(from, to, length, breadth, offset);
     }
-    return { source, target, points: points.map(toPoint) };
+    const path = points.map(toPoint);
+    attach(path[0], path[1], bounds.get(source));
+    attach(path.at(-1), path.at(-2), bounds.get(target));
+    return { source, target, points: path };
   });
 
   let maxX = 0;

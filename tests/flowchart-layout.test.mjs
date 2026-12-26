@@ -4,6 +4,29 @@ import { execute } from '../src/index.mjs';
 
 const layout = source => execute({ protocolVersion: 1, operation: 'layout', source });
 
+test('parallel routes and loops meet the circle itself across directions and inside a group', async () => {
+  for (const direction of ['LR', 'RL', 'TB', 'BT']) {
+    const source = `flowchart ${direction}\nsubgraph S\nA((Stop)) --> B((Longer label))\nA --- B\nA --> A\nend`;
+    const { scene } = await layout(source);
+    const [a, b] = scene.nodes;
+    const [group] = scene.subgraphs;
+    assert.ok(a.x + a.width < b.x || b.x + b.width < a.x || a.y + a.height < b.y || b.y + b.height < a.y);
+    for (const node of [a, b]) {
+      assert.equal(node.width, node.height);
+      assert.ok(group.x < node.x && node.x + node.width < group.x + group.width);
+      assert.ok(group.y < node.y && node.y + node.height < group.y + group.height);
+    }
+    for (const { target, points } of scene.edges) {
+      for (const [node, point] of [[a, points[0]], [target === 'A' ? a : b, points.at(-1)]]) {
+        const radius = node.width / 2;
+        const distance = Math.hypot(point.x - node.x - radius, point.y - node.y - radius);
+        assert.ok(Math.abs(distance - radius) < 1e-8);
+      }
+    }
+    assert.notDeepEqual(scene.edges[0].points, scene.edges[1].points);
+  }
+});
+
 test('uses edge direction for placement and retains node declaration order', async () => {
   const cases = [
     ['LR', 'x', 'y', 'width', 'height', true],
@@ -45,7 +68,7 @@ test('normalizes TD to TB before layout', async () => {
 });
 
 test('passes parser diagnostics through layout and rejects non-string transport input', async () => {
-  for (const source of ['graph LR\nA -->', 'graph LR\nA((Circle))']) {
+  for (const source of ['graph LR\nA -->', 'graph LR\nA(((Double circle)))', 'graph LR\nA((Stop)']) {
     const validation = await execute({ protocolVersion: 1, operation: 'validate', source });
     assert.equal(validation.accepted, false);
     assert.deepEqual(await layout(source), validation);

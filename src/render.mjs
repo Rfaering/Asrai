@@ -66,7 +66,9 @@ function renderNode({ id, label, shape }, { x, y, width, height }, palette, { st
   }
   const presentation = `data-node-shape="true" fill="${primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
   let outline;
-  if (shape === 'diamond') {
+  if (shape === 'circle') {
+    outline = `<circle ${presentation} cx="${centerX}" cy="${centerY}" r="${width / 2}"/>`;
+  } else if (shape === 'diamond') {
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
   } else {
     const rounding = shape === 'rounded' ? ' rx="10"' : '';
