@@ -2,7 +2,8 @@ const header = /^(?:flowchart|graph)[ \t]+(TB|TD|BT|LR|RL)$/;
 const nodeIdentifier = /^[A-Za-z_][A-Za-z0-9_]*/;
 const nodeShapes = {
   '[': { closing: ']', shape: 'rect', alternateOpeners: ['[', '(', '/', '\\'] },
-  '(': { closing: ')', shape: 'rounded', alternateOpeners: ['[', '('] },
+  '(': { closing: ')', shape: 'rounded', alternateOpeners: ['['] },
+  '((': { closing: '))', shape: 'circle', alternateOpeners: ['('] },
   '{': { closing: '}', shape: 'diamond', alternateOpeners: ['{'] },
 };
 // A directly attached o or x extends the open operator to an unsupported link type.
@@ -80,13 +81,18 @@ function parseFrontmatter(lines) {
   return { firstGraphLine: end + 1, palette };
 }
 
+function shapeAt(text, index) {
+  return nodeShapes[text.startsWith('((', index) ? '((' : text[index]];
+}
+
 function findLabelEnd(text, closing, opener = 0) {
-  const label = text.slice(opener + 1).trimStart();
+  const start = opener + closing.length;
+  const label = text.slice(start).trimStart();
   if (label.startsWith('"')) {
     const closingQuote = text.indexOf('"', text.length - label.length + 1);
     return closingQuote === -1 ? -1 : text.indexOf(closing, closingQuote + 1);
   }
-  return text.indexOf(closing, opener + 1);
+  return text.indexOf(closing, start);
 }
 
 function* statementEnds(line) {
@@ -97,12 +103,12 @@ function* statementEnds(line) {
       continue;
     }
 
-    const closing = character === '|' ? '|' : nodeShapes[character]?.closing;
+    const closing = character === '|' ? '|' : shapeAt(line, index)?.closing;
     if (!closing) continue;
     const labelEnd = findLabelEnd(line, closing, index);
     // Let the parser diagnose an unclosed label using the rest of the physical line.
     if (labelEnd === -1) break;
-    index = labelEnd;
+    index = labelEnd + closing.length - 1;
   }
   yield line.length;
 }
@@ -130,10 +136,10 @@ function parseLabel(text, closing, kind, line, column) {
   if (labelEnd === -1) {
     return reject(line, column, `Expected ${closing} to close the ${kind} label.`);
   }
-  if (nodeShapes[text[0]]?.alternateOpeners.includes(text[1])) {
-    return reject(line, column, 'Only rectangle, rounded and diamond shapes are supported.', 'ASRAI_UNSUPPORTED');
+  if (shapeAt(text, 0)?.alternateOpeners.includes(text[closing.length])) {
+    return reject(line, column, 'Unsupported node shape.', 'ASRAI_UNSUPPORTED');
   }
-  let label = text.slice(1, labelEnd);
+  let label = text.slice(closing.length, labelEnd);
   if (label.startsWith('"')) {
     const quoted = quotedLabel.exec(label);
     if (!quoted) {
@@ -144,7 +150,7 @@ function parseLabel(text, closing, kind, line, column) {
     return reject(line, column, `Expected a plain or double-quoted ${kind} label.`);
   }
   if (!label) return reject(line, column, `Expected text inside the ${kind} label.`);
-  return { label: label.trim(), rest: text.slice(labelEnd + 1).trimStart() };
+  return { label: label.trim(), rest: text.slice(labelEnd + closing.length).trimStart() };
 }
 
 function parseNode(text, line, column, operatorColumn) {
@@ -159,7 +165,7 @@ function parseNode(text, line, column, operatorColumn) {
   }
 
   const suffix = text.slice(id.length).trimStart();
-  const shape = nodeShapes[suffix[0]];
+  const shape = shapeAt(suffix, 0);
   if (!shape) {
     return { node: { id, label: id, shape: 'rect' }, rest: suffix, labeled: false };
   }

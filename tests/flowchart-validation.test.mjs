@@ -44,7 +44,8 @@ test('rejects unsupported shapes and link syntax', async () => {
   const cases = [
     ['graph TD\nA[(Archive)]', 2, 2],
     ['graph TD\nA[/Slant/]', 2, 2],
-    ['graph TD\nA((Circle))', 2, 2],
+    ['graph TD\nA(((Double circle)))', 2, 2],
+    ['graph TD\nA([Stadium])', 2, 2],
     ['graph TD\nA@{ shape: circle }', 2, 2],
     ['graph LR\nA ---|yes| B', 2, 6],
     ['graph LR\nA ---xray', 2, 3],
@@ -69,6 +70,8 @@ test('rejects unsupported shapes and link syntax', async () => {
 test('reports malformed shapes and incomplete edges as syntax errors', async () => {
   const cases = [
     ['flowchart TB\nA[broken', 2, 2, 'close the node label'],
+    ['flowchart LR\nA((Stop)', 2, 2, 'close the node label'],
+    ['flowchart LR\nA --> B(())', 2, 8, 'Expected text'],
     ['graph LR\r\n\r\n  A (broken]', 3, 5, 'close the node label'],
     ['graph TB\nA{"A } in a label"', 2, 2, 'close the node label'],
     ['graph TB\nA["missing end quote]', 2, 2, 'close the node label'],
