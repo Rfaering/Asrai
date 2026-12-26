@@ -20,13 +20,13 @@ The CLI and explorer call the same evaluation engine. It executes the adapter in
 
 1. **Trusted evaluation.** CI runs the evaluator from the base parent of GitHub’s test merge against the PR head. It protects the contract and requires the feature PR to append exactly its next ready capability to `specs/accepted.json`. The contract seal covers the check inputs. The report’s contract digest also covers the accepted IDs used for regression selection.
 2. **Explorer capture.** From the same trusted checkout, the PR author uses the reviewer’s passing report. Capture checks the source and contract digests and waits for the related expectations to pass in the actual explorer. It produces one PNG per distinct feature case and phase. CI checks that the PR embeds each expected file at the PR head and that the committed files have PNG signatures.
-3. **Reviewer and owner.** The reviewer judges the technical explanation, scope, visual result, and whether the screenshots faithfully show the checked behavior. A correct link and file signature establish coverage and revision, while screenshot content and authorship require review. The owner decides whether to merge.
+3. **Independent review.** The reviewer checks the technical explanation and scope. The reviewer and orchestrator each inspect the final screenshots and record their findings. A correct link and file signature establish coverage and revision, while screenshot content and authorship require review. Follow the [risk and handoff policy](github-workflow.md#risk-and-handoff) for merge authority.
 
 The PR contains the feature test table and explorer screenshots. The CI report is the machine result. Merging records acceptance, which makes the capability part of future regression runs. [Feature PR workflow](github-workflow.md)
 
 ## Protecting the contract
 
-A factory or specification PR can change the evaluator, fixtures, reference and explorer under owner review. Verify the pinned reference, run the relevant checks, and update the contract seal. Product feature PRs change the accepted list without resealing. A local seal detects changes to the checkout. GitHub’s required checks and owner review are the controls for merging.
+A factory or specification PR can change the evaluator, fixtures, reference and explorer under owner review. Verify the pinned reference, run the relevant checks, and update the contract seal. Product feature PRs change the accepted list without resealing. A local seal detects changes to the checkout. GitHub’s required checks and owner review protect changes to the contract.
 
 The adapter process receives read permission for its source directory, a small environment and no filesystem write or child-process permission. The harness rejects source symlinks. Node permissions provide an engineering guardrail. Running hostile public submissions requires OS-level isolation and egress controls.
 

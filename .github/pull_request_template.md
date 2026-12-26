@@ -44,6 +44,14 @@ Describe the action and what viewers should notice.
 Paste the uploaded GitHub video attachment URL on its own line.
 -->
 
+<!-- For an engine change, inspect every final capture separately. Publish both findings below outside this comment. Give concrete case names and visible results. Approval comes directly from each agent in the trusted session.
+
+## Visual review
+
+Reviewer:
+Orchestrator:
+-->
+
 ## Evidence
 
 <!-- Show results, review findings and how to reproduce them. For engine PRs, use the generated screenshots at the final head SHA. -->

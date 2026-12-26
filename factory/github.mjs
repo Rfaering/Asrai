@@ -28,7 +28,7 @@ export function capabilityIssue(capability, fixtures, links={}, accepted=new Set
   const stage=capabilityStage(capability,accepted);
   const progress=stage==='accepted'||stage==='deferred'?[`stage:${stage}`]:[];
   const deferred=capability.specification==='deferred';
-  const evaluation=deferred?(frames.length?'Enable the authored frame criteria once #40 supports trusted animation evidence.':'Discover the behavior and propose executable criteria in a specification PR before implementation.'):`A separate review agent runs trusted evaluation for ${capability.id}, its dependencies and all accepted regressions. The owner accepts this feature by merging its reviewed feature PR.`;
+  const evaluation=deferred?(frames.length?'Enable the authored frame criteria once #40 supports trusted animation evidence.':'Discover the behavior and propose executable criteria in a specification PR before implementation.'):`A separate review agent runs trusted evaluation for ${capability.id}, its dependencies and all accepted regressions. The reviewer and orchestrator inspect the final images separately. Merging under the [risk and handoff policy](https://github.com/Rfaering/Asrai/blob/main/docs/github-workflow.md#risk-and-handoff) records acceptance.`;
   const evidence=deferred
     ?'Explain the proposed contract and its scope, show versioned reference observations and executable examples, and describe remaining unknowns.'
     :'- Explain the technical changes and affected interfaces with a worked source and result.\n- List the related tests and embed screenshots from the live Asrai test explorer showing matching expectations.\n- Summarize independent review and trusted checks. Use `Closes #N` and include the capability acceptance entry in this feature PR.';

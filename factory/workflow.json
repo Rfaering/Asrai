@@ -15,7 +15,7 @@
     "implement": {
       "skill": "asrai-next",
       "output": "One reviewed PR for the next engine capability or an explicitly named ready issue. Attach a Capture video under ## Demo for every website change.",
-      "review": "Follow the trusted risk handoff. The owner merges Medium and High changes. Only engine features add a capability to the accepted list."
+      "review": "Follow the trusted risk handoff. The owner merges High work and Medium changes outside the two-review engine exception. Only engine features add a capability to the accepted list."
     }
   },
   "orchestrator": "Run one stage. For specification and implementation, follow docs/github-workflow.md#start-from-current-main. Read the instructions and selection from the same fetched commit before upkeep or setup. Stop on failure and reconcile movement before acting. Reconcile merged issues and wiki changes. Use the separate agents below for engine work and the named issue checks in docs/github-workflow.md for other work.",
@@ -28,7 +28,7 @@
     {
       "id": "review",
       "role": "reviewer",
-      "deliverable": "Code review findings and trusted evaluation of the selected capability, dependencies and accepted regressions. Check website impact and confirm or raise risk against the final diff and owner instructions."
+      "deliverable": "Code review findings and trusted evaluation of the selected capability, dependencies and accepted regressions. Check website impact and confirm or raise risk against the final diff and owner instructions. Independently inspect every final engine capture and report specific visual findings."
     },
     {
       "id": "fix",
@@ -39,9 +39,9 @@
     {
       "id": "publish",
       "role": "pr-author",
-      "deliverable": "Review outcome, confirmed risk, technical explanation, related tests, explorer screenshots, website impact with any follow-up link and the single acceptance entry in a feature PR. Recheck all links on head or base movement. Follow docs/github-workflow.md#refresh-screenshot-links only for independently reverified unchanged source and PNGs. Otherwise repeat review and capture."
+      "deliverable": "Review outcome, confirmed risk, technical explanation, related tests, explorer screenshots, website impact with any follow-up link and the single acceptance entry in a feature PR. Record separate visual findings from the reviewer and orchestrator. Repeat both inspections and recheck all links on head or base movement. Follow docs/github-workflow.md#refresh-screenshot-links only for independently reverified unchanged source and PNGs. Otherwise repeat review and capture."
     }
   ],
-  "completion": "Use docs/github-workflow.md#risk-and-handoff. For website changes, independently verify playback against the reviewed build as described in docs/github-workflow.md#website-demos. Respect holds, mark verified work ready and wait for fresh checks. Only authorized Minor changes may merge automatically through the trusted exact-head command. Reconcile the issue, dependent work and architecture against main. Reconcile publication on #151 on entry to specification or implementation and after merges, including closed origins. Follow docs/github-workflow.md#reconcile-publication through verified deployment and live lesson checks.",
+  "completion": "Use docs/github-workflow.md#risk-and-handoff. For website changes, independently verify playback against the reviewed build as described in docs/github-workflow.md#website-demos. Respect holds, mark verified work ready and wait for fresh checks. The orchestrator also inspects all final engine images independently. Automatically merge authorized Minor changes and eligible Medium engine features through the trusted exact-head command. Medium requires both direct visual approvals on the reviewed digest under docs/github-workflow.md#two-visual-reviews. Escalate uncertainty to the owner. Reconcile the issue, dependent work and architecture against main. Reconcile publication on #151 on entry to specification or implementation and after merges, including closed origins. Follow docs/github-workflow.md#reconcile-publication through verified deployment and live lesson checks.",
   "failureCategories": ["specification ambiguity", "oracle drift", "syntax", "semantics", "geometry", "svg/security", "determinism", "resource limit", "infrastructure"]
 }

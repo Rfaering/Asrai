@@ -1,16 +1,19 @@
 // Run only from a clean, trusted main checkout. Never execute PR code here.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { json, root } from '../evaluation/lib/io.mjs';
 import { verifyAcceptance } from '../evaluation/lib/integrity.mjs';
 import { riskRating } from './risk.mjs';
 import { requireWebsiteDemo, reviewMetadata } from './review.mjs';
-import { readBacklog } from '../evaluation/lib/contract.mjs';
+import { acceptedPath, readBacklog } from '../evaluation/lib/contract.mjs';
 import { nextCapability } from './backlog.mjs';
 import { plannedEvidence } from './explorer-evidence.mjs';
 import { checkLinks } from './evidence-links.mjs';
+import { changes } from './prose.mjs';
+import { confirmVisualReview, engineReview } from './visual-review.mjs';
 
 const repository = 'Rfaering/Asrai';
 const factoryJobs = ['Foundation (ubuntu-24.04)', 'Foundation (windows-latest)',
@@ -109,14 +112,19 @@ export function handoff(api, approval) {
   if (approval.rating !== first.rating || approval.digest !== first.digest) {
     throw new Error('Review changed or disputed. Obtain fresh independent sign-off.');
   }
-  if (first.action === 'owner') return first;
+  const visual = approval.visual !== undefined;
+  if (visual) confirmVisualReview(first, approval.visual);
+  if (first.action === 'owner' && !visual) return first;
   const current = api.read();
   if (JSON.stringify(first) !== JSON.stringify(current)) throw new Error('PR or checks changed. Reassess.');
   if (current.action === 'ready') {
     api.ready();
     return { ...current, action: 'wait for ready checks' };
   }
-  if (current.action !== 'merge' || current.rating !== 'Minor') throw new Error('Require owner merge.');
+  const minor = current.action === 'merge' && current.rating === 'Minor';
+  if (!minor && !(current.action === 'owner' && visual && current.rating === 'Medium')) {
+    throw new Error('Require owner merge.');
+  }
   const result = api.merge(current.head);
   if (result.merged !== true) throw new Error('Merge unconfirmed. Recheck GitHub before proceeding.');
   return { ...current, action: 'reconcile', sha: result.sha };
@@ -165,7 +173,7 @@ const run = (program, ...args) => execFileSync(program, args, {
 const git = (...args) => run('git', ...args);
 const gh = (...args) => JSON.parse(run('gh', 'api', '--hostname', 'github.com', ...args));
 
-export function github(number, policy, request = gh, local = git, evidence) {
+export function github(number, policy, request = gh, local = git, plan, diff = changes) {
   let id;
   return {
     read() {
@@ -179,12 +187,19 @@ export function github(number, policy, request = gh, local = git, evidence) {
         throw new Error('Use clean current main and fetch the exact PR head last.');
       }
       local('merge-base', '--is-ancestor', base, pr.headRefOid);
-      const files = local('diff', '--name-only', '--no-renames', '-z', base, pr.headRefOid).split('\0').filter(Boolean);
-      if (files.some(path => path.startsWith('src/'))) {
-        if (!evidence?.length) throw new Error('Missing trusted evidence plan.');
-        checkLinks(pr.body, pr.headRefOid, evidence);
+      const entries = diff(root, base, pr.headRefOid);
+      const files = entries.map(file => file.path);
+      const product = files.some(path => path.startsWith('src/'));
+      if (product) {
+        if (!plan?.evidence?.length) throw new Error('Missing trusted evidence plan.');
+        checkLinks(pr.body, pr.headRefOid, plan.evidence);
       }
-      return inspect(pr, base, files, policy);
+      const snapshot = inspect(pr, base, files, policy);
+      if (product && snapshot.rating === 'Medium' && (pr.isDraft || pr.timelineItems.nodes[0]?.createdAt)) {
+        snapshot.findings = engineReview(pr, entries, policy, plan,
+          () => JSON.parse(local('show', pr.headRefOid + ':' + acceptedPath)));
+      }
+      return snapshot;
     },
     ready() {
       const mutation = 'mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}';
@@ -199,15 +214,18 @@ export function github(number, policy, request = gh, local = git, evidence) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [number, flag, rating, digest] = process.argv.slice(2);
+  const [number, flag, rating, digest, option] = process.argv.slice(2);
   if (!/^[1-9]\d*$/.test(number) || !Number.isSafeInteger(Number(number)) ||
-      !(process.argv.length === 3 || (process.argv.length === 6 && flag === '--reviewed'))) {
-    throw new Error('Usage: node factory/handoff.mjs PR [--reviewed RATING DIGEST]');
+      !(process.argv.length === 3 || (flag === '--reviewed' && (process.argv.length === 6 ||
+        (process.argv.length === 7 && rating === 'Medium' && option === '--visual'))))) {
+    throw new Error('Usage: node factory/handoff.mjs PR [--reviewed RATING DIGEST [--visual]]');
   }
+  const visual = option && JSON.parse(readFileSync(0, 'utf8'));
   await verifyAcceptance();
   const backlog = await readBacklog();
   const next = nextCapability(backlog);
   const evidence = next && await plannedEvidence(next.id, backlog.accepted);
-  const api = github(Number(number), await json('specs/policy.json'), gh, git, evidence);
-  console.log(JSON.stringify(handoff(api, flag && { rating, digest }), null, 2));
+  const { issues } = await json('factory/github-issues.json');
+  const api = github(Number(number), await json('specs/policy.json'), gh, git, { backlog, issues, evidence });
+  console.log(JSON.stringify(handoff(api, flag && { rating, digest, visual }), null, 2));
 }
