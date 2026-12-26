@@ -42,7 +42,7 @@ test('rejects missing or invalid headers and bare node identifiers', async () =>
 
 test('rejects unsupported shapes and link syntax', async () => {
   const cases = [
-    ['graph TD\nA[(Archive)]', 2, 2],
+    ['graph TD\nA@{ shape: cylinder }', 2, 2],
     ['graph TD\nA[/Slant/]', 2, 2],
     ['graph TD\nA(((Double circle)))', 2, 2],
     ['graph TD\nA([Stadium])', 2, 2],

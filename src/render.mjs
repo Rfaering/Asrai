@@ -1,3 +1,5 @@
+import { cylinderRims } from './cylinder.mjs';
+
 const defaultPalette = {
   primaryColor: '#eff6ff',
   primaryBorderColor: '#31577d',
@@ -55,7 +57,8 @@ function renderTimedCheck(id, centerX, centerY, { numerator, denominator }) {
   return `<path data-completion-node-id="${id}" d="${path}" fill="none" stroke="${completionColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-function renderNode({ id, label, shape }, { x, y, width, height }, palette, { state, previousState, progress } = {}) {
+function renderNode({ id, label, shape }, box, palette, { state, previousState, progress } = {}) {
+  const { x, y, width, height } = box;
   const centerX = x + width / 2;
   const centerY = y + height / 2;
   let { primaryColor, primaryBorderColor } = state === 'active' ? activePaint : palette;
@@ -66,8 +69,14 @@ function renderNode({ id, label, shape }, { x, y, width, height }, palette, { st
   }
   const presentation = `data-node-shape="true" fill="${primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
   let outline;
+  let checkY = y + height / 4;
   if (shape === 'circle') {
     outline = `<circle ${presentation} cx="${centerX}" cy="${centerY}" r="${width / 2}"/>`;
+  } else if (shape === 'cylinder') {
+    const { rx, ry, top, bottom } = cylinderRims(box);
+    const body = `M${x} ${top} H${x + width} V${bottom} A${rx} ${ry} 0 0 1 ${x} ${bottom} Z`;
+    outline = `<g ${presentation}><path d="${body}"/><ellipse cx="${centerX}" cy="${top}" rx="${rx}" ry="${ry}"/></g>`;
+    checkY = top; // Center completion marks inside the lid, clear of the rim.
   } else if (shape === 'diamond') {
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
   } else {
@@ -79,12 +88,11 @@ function renderNode({ id, label, shape }, { x, y, width, height }, palette, { st
   const text = label
     ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${textColor}`)
     : '';
-  // Use the center of the upper half to clear the label and the sloped sides of diamonds.
   let completion = '';
   if (state === 'complete') {
     completion = progress
-      ? renderTimedCheck(id, centerX, y + height / 4 - 1.5, progress)
-      : renderLabel('✓', `data-completion-node-id="${id}" x="${centerX}" y="${y + height / 4}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="${completionColor}"`);
+      ? renderTimedCheck(id, centerX, checkY - 1.5, progress)
+      : renderLabel('✓', `data-completion-node-id="${id}" x="${centerX}" y="${checkY}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="${completionColor}"`);
   }
   return `<g data-node-id="${id}">${outline}${text}${completion}</g>`;
 }

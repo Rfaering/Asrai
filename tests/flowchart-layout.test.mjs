@@ -4,6 +4,25 @@ import { execute } from '../src/index.mjs';
 
 const layout = source => execute({ protocolVersion: 1, operation: 'layout', source });
 
+test('parallel links and loops meet the cylinder sides or the outer half of each elliptical rim', async () => {
+  for (const direction of ['LR', 'RL', 'TB', 'BT']) {
+    const source = `flowchart ${direction}\nA[(Orders)] --> B[(Older orders)]\nA --- B\nA --> A\nB --> C((Stop))`;
+    const { scene } = await layout(source);
+    const [a, b] = scene.nodes;
+    assert.notDeepEqual(scene.edges[0].points, scene.edges[1].points);
+    for (const { target, points } of scene.edges.slice(0, 3)) {
+      for (const [box, point] of [[a, points[0]], [target === 'A' ? a : b, points.at(-1)]]) {
+        const rx = box.width / 2;
+        const ry = box.height / 8;
+        const dx = Math.abs(point.x - box.x - rx);
+        const dy = Math.abs(point.y - box.y - box.height / 2);
+        const beyondSide = Math.max(0, dy - (box.height / 2 - ry));
+        assert.ok(Math.abs(Math.hypot(dx / rx, beyondSide / ry) - 1) < 1e-8);
+      }
+    }
+  }
+});
+
 test('parallel routes and loops meet the circle itself across directions and inside a group', async () => {
   for (const direction of ['LR', 'RL', 'TB', 'BT']) {
     const source = `flowchart ${direction}\nsubgraph S\nA((Stop)) --> B((Longer label))\nA --- B\nA --> A\nend`;
