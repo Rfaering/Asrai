@@ -5,6 +5,18 @@ import { execute } from '../src/index.mjs';
 
 const frame = (source, timestampMs) => execute({ protocolVersion: 1, operation: 'renderFrame', source, timestampMs });
 
+test('instant and timed completion marks sit inside the cylinder lids', async () => {
+  const { svg } = await frame(`animated-flowchart LR
+A[(Orders)] --> B[(Returns)]
+animation {
+  at 0ms complete A
+  at 0ms complete B over 200ms
+}`, 100);
+  const [a, b] = [...svg.matchAll(/<ellipse cx="([^"]+)" cy="([^"]+)"/g)].map(([, x, y]) => ({ x: +x, y: +y }));
+  assert.ok(svg.includes(`<text data-completion-node-id="A" x="${a.x}" y="${a.y}"`));
+  assert.ok(svg.includes(`<path data-completion-node-id="B" d="M${b.x - 5} ${b.y - 1.5} l`));
+});
+
 test('composes active paint, completion marks and a moving marker in an authored storyboard', async () => {
   const graph = 'Intake[Received] --> Review[In review] --> Publish[Published]';
   const source = `animated-flowchart LR

@@ -1,7 +1,8 @@
 const header = /^(?:flowchart|graph)[ \t]+(TB|TD|BT|LR|RL)$/;
 const nodeIdentifier = /^[A-Za-z_][A-Za-z0-9_]*/;
 const nodeShapes = {
-  '[': { closing: ']', shape: 'rect', alternateOpeners: ['[', '(', '/', '\\'] },
+  '[': { closing: ']', shape: 'rect', alternateOpeners: ['[', '/', '\\'] },
+  '[(': { closing: ')]', shape: 'cylinder', alternateOpeners: ['('] },
   '(': { closing: ')', shape: 'rounded', alternateOpeners: ['['] },
   '((': { closing: '))', shape: 'circle', alternateOpeners: ['('] },
   '{': { closing: '}', shape: 'diamond', alternateOpeners: ['{'] },
@@ -82,7 +83,7 @@ function parseFrontmatter(lines) {
 }
 
 function shapeAt(text, index) {
-  return nodeShapes[text.startsWith('((', index) ? '((' : text[index]];
+  return nodeShapes[text.slice(index, index + 2)] ?? nodeShapes[text[index]];
 }
 
 function findLabelEnd(text, closing, opener = 0) {

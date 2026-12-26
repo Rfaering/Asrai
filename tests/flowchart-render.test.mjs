@@ -4,6 +4,29 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('one cylinder covers a closed curved body and lid while bare references keep its quoted label', async () => {
+  const source = 'flowchart LR\nsubgraph front [Counter]\norder[("Order book )]; A & B")]; order --> pay[Pay]\nend';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.nodes, [
+    { id: 'order', label: 'Order book )]; A & B', shape: 'cylinder' },
+    { id: 'pay', label: 'Pay', shape: 'rect' },
+  ]);
+  assert.deepEqual(model.subgraphs[0].nodeIds, ['order', 'pay']);
+  const { scene, svg } = await run('render', source);
+  const [{ x, y, width, height }, pay] = scene.nodes;
+  assert.deepEqual(scene.edges[0].points[0], { x: x + width, y: y + height / 2 });
+  assert.equal(svg.match(/data-node-shape="true"/g).length, 2);
+  assert.match(svg, /<g data-node-id="order"><g data-node-shape="true" [^>]+><path d="M[^"]+ A[^"]+ Z"\/><ellipse /);
+  assert.match(svg, /<g data-node-id="pay"><rect data-node-shape="true"/);
+  assert.ok(width > pay.width);
+  const [, cx, cy, rx, ry] = svg.match(/<ellipse cx="([^"]+)" cy="([^"]+)" rx="([^"]+)" ry="([^"]+)"/).map(Number);
+  assert.equal(cx, x + width / 2);
+  assert.equal(cy - ry, y);
+  assert.equal(2 * rx, width);
+  const [, labelY, font] = svg.match(/<text x="[^"]+" y="([^"]+)" [^>]+font-size="([^"]+)">Order book \)\]; A &amp; B<\/text>/).map(Number);
+  assert.ok(font >= 12 && labelY - font / 2 > cy + ry && labelY + font / 2 < y + height - ry);
+});
+
 test('a circle reuses its node and keeps a long quoted label centered inside the outline', async () => {
   const source = 'flowchart LR\nA(Start) --> B; B(("Baking complete )); cool & serve")); B --> C';
   const { model } = await run('parse', source);

@@ -1,3 +1,5 @@
+import { cylinderRims } from './cylinder.mjs';
+
 const nodeWidth = 96;
 const nodeHeight = 48;
 const margin = 16;
@@ -5,10 +7,13 @@ const gap = 48;
 const maxPortOffset = 12;
 
 function nodeBox({ id, label, shape }) {
-  if (shape !== 'circle') return { id, width: nodeWidth, height: nodeHeight };
-  // Keep the label readable as it grows without stretching the outline.
-  const diameter = Math.max(72, label.length * 12 + 16);
-  return { id, width: diameter, height: diameter };
+  const labelWidth = label.length * 12 + 16;
+  if (shape === 'cylinder') return { id, width: Math.max(nodeWidth, labelWidth), height: 72 };
+  if (shape === 'circle') {
+    const diameter = Math.max(72, labelWidth);
+    return { id, width: diameter, height: diameter };
+  }
+  return { id, width: nodeWidth, height: nodeHeight };
 }
 
 function* connectedComponents(nodes, edges) {
@@ -99,14 +104,20 @@ function swapAxes({ along, across }) {
 }
 
 // Extend the orthogonal lane from the cell boundary to the actual node.
-// For an offset lane, the circle intersection lies on a shorter chord.
+// For an offset lane, intersect the circle or the cylinder's outer arc.
 function attach(point, neighbor, node) {
   const vertical = point.x === neighbor.x;
   const axis = vertical ? 'y' : 'x';
   const half = vertical ? node.height / 2 : node.width / 2;
   const center = node[axis] + half;
   const offset = vertical ? point.x - node.x - node.width / 2 : point.y - node.y - node.height / 2;
-  const reach = node.circle ? Math.sqrt(half ** 2 - offset ** 2) : half;
+  if (node.shape === 'cylinder' && vertical) {
+    const { rx, ry, top, bottom } = cylinderRims(node);
+    const rise = ry * Math.sqrt(1 - (offset / rx) ** 2);
+    point.y = point.y < center ? top - rise : bottom + rise;
+    return;
+  }
+  const reach = node.shape === 'circle' ? Math.sqrt(half ** 2 - offset ** 2) : half;
   point[axis] = center + Math.sign(point[axis] - center) * reach;
 }
 
@@ -234,7 +245,7 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
     const { x, y } = toPoint(positions.get(id));
     return { id, x: x + (cellWidth - width) / 2, y: y + (cellHeight - height) / 2, width, height };
   });
-  const bounds = new Map(sceneNodes.map((node, i) => [node.id, { ...node, circle: nodes[i].shape === 'circle' }]));
+  const bounds = new Map(sceneNodes.map((node, i) => [node.id, { ...node, shape: nodes[i].shape }]));
   const groups = edgeGroups(edges);
   const sceneEdges = edges.map(({ source, target }, edgeIndex) => {
     const from = positions.get(source);
