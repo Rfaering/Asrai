@@ -3,7 +3,8 @@ const nodeIdentifier = /^[A-Za-z_][A-Za-z0-9_]*/;
 const nodeShapes = {
   '[': { closing: ']', shape: 'rect', alternateOpeners: ['[', '/', '\\'] },
   '[(': { closing: ')]', shape: 'cylinder', alternateOpeners: ['('] },
-  '(': { closing: ')', shape: 'rounded', alternateOpeners: ['['] },
+  '(': { closing: ')', shape: 'rounded', alternateOpeners: [] },
+  '([': { closing: '])', shape: 'stadium', alternateOpeners: [] },
   '((': { closing: '))', shape: 'circle', alternateOpeners: ['('] },
   '{': { closing: '}', shape: 'diamond', alternateOpeners: ['{'] },
 };

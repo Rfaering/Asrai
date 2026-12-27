@@ -4,6 +4,24 @@ import { execute } from '../src/index.mjs';
 
 const layout = source => execute({ protocolVersion: 1, operation: 'layout', source });
 
+test('stadium ports follow the semicircular ends and straight sides for parallel links and loops', async () => {
+  for (const direction of ['LR', 'RL', 'TB', 'BT']) {
+    const { scene } = await layout(`flowchart ${direction}\nA([Start]) --> B([The timer rings])\nA --- B\nA --> A\nA --> A\nA --> A`);
+    const [a, b] = scene.nodes;
+    assert.ok(a.width > a.height && b.width > a.width);
+    assert.notDeepEqual(scene.edges[0].points, scene.edges[1].points);
+    for (const { target, points } of scene.edges) {
+      for (const [box, point] of [[a, points[0]], [target === 'A' ? a : b, points.at(-1)]]) {
+        const radius = box.height / 2;
+        // The entire outline is one radius from the segment between cap centers.
+        const nearestX = Math.max(box.x + radius, Math.min(point.x, box.x + box.width - radius));
+        const distance = Math.hypot(point.x - nearestX, point.y - (box.y + radius));
+        assert.ok(Math.abs(distance - radius) < 1e-8);
+      }
+    }
+  }
+});
+
 test('parallel links and loops meet the cylinder sides or the outer half of each elliptical rim', async () => {
   for (const direction of ['LR', 'RL', 'TB', 'BT']) {
     const source = `flowchart ${direction}\nA[(Orders)] --> B[(Older orders)]\nA --- B\nA --> A\nB --> C((Stop))`;

@@ -80,7 +80,9 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
   } else if (shape === 'diamond') {
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
   } else {
-    const rounding = shape === 'rounded' ? ' rx="10"' : '';
+    let rounding = '';
+    if (shape === 'rounded') rounding = ' rx="10"';
+    if (shape === 'stadium') rounding = ` rx="${height / 2}" ry="${height / 2}"`;
     outline = `<rect ${presentation} x="${x}" y="${y}" width="${width}" height="${height}"${rounding}/>`;
   }
   const fontSize = labelSize(label, shape === 'diamond' ? width / 2 : width - 16, 14);

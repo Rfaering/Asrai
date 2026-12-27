@@ -8,6 +8,7 @@ const maxPortOffset = 12;
 
 function nodeBox({ id, label, shape }) {
   const labelWidth = label.length * 12 + 16;
+  if (shape === 'stadium') return { id, width: Math.max(nodeWidth, labelWidth), height: nodeHeight };
   if (shape === 'cylinder') return { id, width: Math.max(nodeWidth, labelWidth), height: 72 };
   if (shape === 'circle') {
     const diameter = Math.max(72, labelWidth);
@@ -104,7 +105,6 @@ function swapAxes({ along, across }) {
 }
 
 // Extend the orthogonal lane from the cell boundary to the actual node.
-// For an offset lane, intersect the circle or the cylinder's outer arc.
 function attach(point, neighbor, node) {
   const vertical = point.x === neighbor.x;
   const axis = vertical ? 'y' : 'x';
@@ -117,7 +117,15 @@ function attach(point, neighbor, node) {
     point.y = point.y < center ? top - rise : bottom + rise;
     return;
   }
-  const reach = node.shape === 'circle' ? Math.sqrt(half ** 2 - offset ** 2) : half;
+  let reach = half;
+  if (node.shape === 'circle' || node.shape === 'stadium') {
+    // The two semicircles share a center for circles. A stadium separates them
+    // by a straight span, where vertical lanes meet the flat top or bottom.
+    const radius = node.height / 2;
+    const halfSpan = (node.width - node.height) / 2;
+    const chordOffset = vertical ? Math.max(0, Math.abs(offset) - halfSpan) : offset;
+    reach = (vertical ? 0 : halfSpan) + Math.sqrt(radius ** 2 - chordOffset ** 2);
+  }
   point[axis] = center + Math.sign(point[axis] - center) * reach;
 }
 
