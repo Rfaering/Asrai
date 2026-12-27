@@ -4,6 +4,26 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('a stadium keeps its quoted label and has deeper corners than an ordinary rounded node', async () => {
+  const source = 'flowchart LR\ntimer(["The timer rings ]); A & B"]); timer --> test(Check) --> done';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.nodes, [
+    { id: 'timer', label: 'The timer rings ]); A & B', shape: 'stadium' },
+    { id: 'test', label: 'Check', shape: 'rounded' },
+    { id: 'done', label: 'done', shape: 'rect' },
+  ]);
+  const { scene, svg } = await run('render', source);
+  const [{ x, y, width, height }, check] = scene.nodes;
+  assert.ok(width > height && width > check.width);
+  assert.deepEqual(scene.edges[0].points[0], { x: x + width, y: y + height / 2 });
+  assert.ok(svg.includes(`width="${width}" height="${height}" rx="${height / 2}" ry="${height / 2}"/>`));
+  assert.match(svg, /<g data-node-id="test"><rect [^>]+ rx="10"\/>/);
+  const [, labelX, labelY, font] = svg.match(/<text x="([^"]+)" y="([^"]+)" [^>]+font-size="([^"]+)">The timer rings \]\); A &amp; B<\/text>/).map(Number);
+  assert.equal(labelX, x + width / 2);
+  assert.equal(labelY, y + height / 2);
+  assert.ok(font >= 12);
+});
+
 test('one cylinder covers a closed curved body and lid while bare references keep its quoted label', async () => {
   const source = 'flowchart LR\nsubgraph front [Counter]\norder[("Order book )]; A & B")]; order --> pay[Pay]\nend';
   const { model } = await run('parse', source);
