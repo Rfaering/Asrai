@@ -1,4 +1,5 @@
 import { cylinderRims } from './cylinder.mjs';
+import { hexagonInset } from './hexagon.mjs';
 
 const nodeWidth = 96;
 const nodeHeight = 48;
@@ -8,6 +9,7 @@ const maxPortOffset = 12;
 
 function nodeBox({ id, label, shape }) {
   const labelWidth = label.length * 12 + 16;
+  if (shape === 'hexagon') return { id, width: Math.max(nodeWidth, labelWidth + 2 * hexagonInset), height: nodeHeight };
   // Reserve room on each side for the subroutine's inset bars.
   if (shape === 'subroutine') return { id, width: Math.max(nodeWidth, labelWidth + 16), height: nodeHeight };
   if (shape === 'stadium') return { id, width: Math.max(nodeWidth, labelWidth), height: nodeHeight };
@@ -120,7 +122,11 @@ function attach(point, neighbor, node) {
     return;
   }
   let reach = half;
-  if (node.shape === 'circle' || node.shape === 'stadium') {
+  if (node.shape === 'hexagon' && !vertical) {
+    // Interpolate along the slope. Vertical lanes hit the flat span, since
+    // even the outermost loop is inset by at least width / 6 (16 units).
+    reach -= hexagonInset * Math.abs(offset) / (node.height / 2);
+  } else if (node.shape === 'circle' || node.shape === 'stadium') {
     // The two semicircles share a center for circles. A stadium separates them
     // by a straight span, where vertical lanes meet the flat top or bottom.
     const radius = node.height / 2;

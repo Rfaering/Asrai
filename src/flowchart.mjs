@@ -7,7 +7,8 @@ const nodeShapes = {
   '(': { closing: ')', shape: 'rounded', alternateOpeners: [] },
   '([': { closing: '])', shape: 'stadium', alternateOpeners: [] },
   '((': { closing: '))', shape: 'circle', alternateOpeners: ['('] },
-  '{': { closing: '}', shape: 'diamond', alternateOpeners: ['{'] },
+  '{': { closing: '}', shape: 'diamond', alternateOpeners: [] },
+  '{{': { closing: '}}', shape: 'hexagon', alternateOpeners: ['{'] },
 };
 // A directly attached o or x extends the open operator to an unsupported link type.
 const edgeOperator = /^(?:(?:-\.->|-->|==>)(?![-=<>])|(?:-\.-|---|===)(?![-=<>ox]))/;

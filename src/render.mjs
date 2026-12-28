@@ -1,4 +1,5 @@
 import { cylinderRims } from './cylinder.mjs';
+import { hexagonInset } from './hexagon.mjs';
 
 const defaultPalette = {
   primaryColor: '#eff6ff',
@@ -84,6 +85,12 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
     const frame = `<rect x="${x}" y="${y}" width="${width}" height="${height}"/>`;
     outline = `<g ${presentation}>${frame}${bar(x + inset)}${bar(x + width - inset)}</g>`;
     textWidth -= 2 * inset;
+  } else if (shape === 'hexagon') {
+    const left = x + hexagonInset;
+    const right = x + width - hexagonInset;
+    const bottom = y + height;
+    outline = `<polygon ${presentation} points="${left},${y} ${right},${y} ${x + width},${centerY} ${right},${bottom} ${left},${bottom} ${x},${centerY}"/>`;
+    textWidth -= 2 * hexagonInset;
   } else if (shape === 'diamond') {
     textWidth = width / 2;
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;

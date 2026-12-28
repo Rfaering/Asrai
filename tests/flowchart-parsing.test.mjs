@@ -23,6 +23,16 @@ test('parses a bare node and normalizes TD to TB', async () => {
   }
 });
 
+test('double braces keep quoted delimiters inside a preparation step beside a decision', async () => {
+  const source = 'flowchart LR\nsubgraph S\nprep{{"Heat }}; mix & stir"}}; prep --> hot{Ready?}\nend';
+  const { model } = await execute({ protocolVersion: 1, operation: 'parse', source });
+  assert.deepEqual(model.nodes, [
+    { id: 'prep', label: 'Heat }}; mix & stir', shape: 'hexagon' },
+    { id: 'hot', label: 'Ready?', shape: 'diamond' },
+  ]);
+  assert.deepEqual(model.subgraphs[0].nodeIds, ['prep', 'hot']);
+});
+
 test('a reusable step stays one node in its group, even with quoted closing brackets', async () => {
   const source = 'flowchart LR\nsubgraph S [Kitchen]\nA[Cool] --> B[["Mix ]]; A & B"]]; B --> C[(Store)]\nend';
   const { model } = await execute({ protocolVersion: 1, operation: 'parse', source });
@@ -213,6 +223,9 @@ test('parse returns validation diagnostics for malformed or unsupported input', 
     ['flowchart LR\nA --> B --- C -..-> D', 'ASRAI_UNSUPPORTED', 2, 15],
     ['graph TD\n  A[(Orders]', 'ASRAI_SYNTAX', 2, 4],
     ['graph TD\n  A[[Archive]', 'ASRAI_SYNTAX', 2, 4],
+    ['flowchart LR\nA{{Setup}', 'ASRAI_SYNTAX', 2, 2],
+    ['flowchart LR\nA{{{Setup}}}', 'ASRAI_UNSUPPORTED', 2, 2],
+    ['flowchart LR\nA@{ shape: hexagon }', 'ASRAI_UNSUPPORTED', 2, 2],
     ['graph TD\n  A@{ shape: subroutine }', 'ASRAI_UNSUPPORTED', 2, 4],
     ['graph TD\n  A["Sø" tail]', 'ASRAI_UNSUPPORTED', 2, 4],
     ['\t; graph LR; A', 'ASRAI_SYNTAX', 1, 2],
