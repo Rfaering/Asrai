@@ -23,6 +23,18 @@ test('parses a bare node and normalizes TD to TB', async () => {
   }
 });
 
+test('a reusable step stays one node in its group, even with quoted closing brackets', async () => {
+  const source = 'flowchart LR\nsubgraph S [Kitchen]\nA[Cool] --> B[["Mix ]]; A & B"]]; B --> C[(Store)]\nend';
+  const { model } = await execute({ protocolVersion: 1, operation: 'parse', source });
+  assert.deepEqual(model.nodes, [
+    { id: 'A', label: 'Cool', shape: 'rect' },
+    { id: 'B', label: 'Mix ]]; A & B', shape: 'subroutine' },
+    { id: 'C', label: 'Store', shape: 'cylinder' },
+  ]);
+  assert.deepEqual(model.subgraphs, [{ id: 'S', label: 'Kitchen', parentId: null, nodeIds: ['A', 'B', 'C'] }]);
+  assert.deepEqual(model.edges.map(({ source, target }) => [source, target]), [['A', 'B'], ['B', 'C']]);
+});
+
 test('parses standalone bare and labeled nodes in source order', async () => {
   const source = [
     'graph TD',
@@ -200,7 +212,8 @@ test('parse returns validation diagnostics for malformed or unsupported input', 
     ['flowchart LR\nA --> B --> C[broken', 'ASRAI_SYNTAX', 2, 14],
     ['flowchart LR\nA --> B --- C -..-> D', 'ASRAI_UNSUPPORTED', 2, 15],
     ['graph TD\n  A[(Orders]', 'ASRAI_SYNTAX', 2, 4],
-    ['graph TD\n  A[[Archive]]', 'ASRAI_UNSUPPORTED', 2, 4],
+    ['graph TD\n  A[[Archive]', 'ASRAI_SYNTAX', 2, 4],
+    ['graph TD\n  A@{ shape: subroutine }', 'ASRAI_UNSUPPORTED', 2, 4],
     ['graph TD\n  A["Sø" tail]', 'ASRAI_UNSUPPORTED', 2, 4],
     ['\t; graph LR; A', 'ASRAI_SYNTAX', 1, 2],
     ['graph LR; A;  B[broken; C', 'ASRAI_SYNTAX', 1, 16],

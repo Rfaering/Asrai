@@ -1,7 +1,8 @@
 const header = /^(?:flowchart|graph)[ \t]+(TB|TD|BT|LR|RL)$/;
 const nodeIdentifier = /^[A-Za-z_][A-Za-z0-9_]*/;
 const nodeShapes = {
-  '[': { closing: ']', shape: 'rect', alternateOpeners: ['[', '/', '\\'] },
+  '[': { closing: ']', shape: 'rect', alternateOpeners: ['/', '\\'] },
+  '[[': { closing: ']]', shape: 'subroutine', alternateOpeners: ['['] },
   '[(': { closing: ')]', shape: 'cylinder', alternateOpeners: ['('] },
   '(': { closing: ')', shape: 'rounded', alternateOpeners: [] },
   '([': { closing: '])', shape: 'stadium', alternateOpeners: [] },

@@ -4,6 +4,30 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('links meet the outer subroutine box and its full-height bars leave room for the label', async () => {
+  const source = 'flowchart LR\n  cool[Cool] --> frost[[Make frosting]] --> party(Add candles)';
+  const { scene, svg } = await run('render', source);
+  const [cool, { x, y, width, height }] = scene.nodes;
+  assert.ok(width > cool.width);
+  assert.deepEqual(scene.edges[0].points.at(-1), { x, y: y + height / 2 });
+  assert.deepEqual(scene.edges[1].points[0], { x: x + width, y: y + height / 2 });
+  assert.equal(svg.match(/data-node-shape="true"/g).length, 3);
+  assert.match(svg, /<g data-node-id="frost"><g data-node-shape="true" [^>]+><rect [^>]+\/><line [^>]+\/><line [^>]+\/><\/g>/);
+  const bars = [...svg.matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"\/>/g)];
+  assert.equal(bars.length, 2);
+  for (const [, x1, y1, x2, y2] of bars) {
+    assert.equal(x1, x2);
+    assert.deepEqual([+y1, +y2], [y, y + height]);
+  }
+  const [left, right] = bars.map(bar => +bar[1]);
+  const [, labelX, font] = svg.match(/<text x="([^"]+)" [^>]+font-size="([^"]+)">Make frosting<\/text>/).map(Number);
+  assert.equal(labelX, x + width / 2);
+  assert.ok(font >= 12);
+  const halfText = 'Make frosting'.length * font / 2;
+  assert.ok(x < left && left < labelX - halfText);
+  assert.ok(labelX + halfText < right && right < x + width);
+});
+
 test('a stadium keeps its quoted label and has deeper corners than an ordinary rounded node', async () => {
   const source = 'flowchart LR\ntimer(["The timer rings ]); A & B"]); timer --> test(Check) --> done';
   const { model } = await run('parse', source);
