@@ -23,6 +23,23 @@ test('parses a bare node and normalizes TD to TB', async () => {
   }
 });
 
+test('a document keeps its quoted delimiters and group membership across bare references', async () => {
+  const source = [
+    'flowchart LR',
+    'subgraph counter',
+    'pay --> slip@{ shape: doc, label: "Café }; paid, in full" }; slip --> file',
+    'end',
+  ].join('\n');
+  const { model } = await execute({ protocolVersion: 1, operation: 'parse', source });
+  assert.deepEqual(model.nodes, [
+    { id: 'pay', label: 'pay', shape: 'rect' },
+    { id: 'slip', label: 'Café }; paid, in full', shape: 'doc' },
+    { id: 'file', label: 'file', shape: 'rect' },
+  ]);
+  assert.deepEqual(model.edges.map(({ source, target }) => [source, target]), [['pay', 'slip'], ['slip', 'file']]);
+  assert.deepEqual(model.subgraphs[0].nodeIds, ['pay', 'slip', 'file']);
+});
+
 test('double braces keep quoted delimiters inside a preparation step beside a decision', async () => {
   const source = 'flowchart LR\nsubgraph S\nprep{{"Heat }}; mix & stir"}}; prep --> hot{Ready?}\nend';
   const { model } = await execute({ protocolVersion: 1, operation: 'parse', source });

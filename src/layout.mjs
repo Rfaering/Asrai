@@ -1,4 +1,5 @@
 import { cylinderRims } from './cylinder.mjs';
+import { documentWave } from './document.mjs';
 import { hexagonInset } from './hexagon.mjs';
 
 const nodeWidth = 96;
@@ -9,6 +10,7 @@ const maxPortOffset = 12;
 
 function nodeBox({ id, label, shape }) {
   const labelWidth = label.length * 12 + 16;
+  if (shape === 'doc') return { id, width: Math.max(nodeWidth, labelWidth), height: 60 };
   if (shape === 'hexagon') return { id, width: Math.max(nodeWidth, labelWidth + 2 * hexagonInset), height: nodeHeight };
   // Reserve room on each side for the subroutine's inset bars.
   if (shape === 'subroutine') return { id, width: Math.max(nodeWidth, labelWidth + 16), height: nodeHeight };
@@ -115,6 +117,13 @@ function attach(point, neighbor, node) {
   const half = vertical ? node.height / 2 : node.width / 2;
   const center = node[axis] + half;
   const offset = vertical ? point.x - node.x - node.width / 2 : point.y - node.y - node.height / 2;
+  if (node.shape === 'doc' && vertical && point.y > center) {
+    const { baseline, controlOffset } = documentWave(node);
+    // Each control sits halfway across its segment, making x linear in t.
+    const t = Math.abs(offset) / (node.width / 2);
+    point.y = baseline + Math.sign(offset) * 2 * t * (1 - t) * controlOffset;
+    return;
+  }
   if (node.shape === 'cylinder' && vertical) {
     const { rx, ry, top, bottom } = cylinderRims(node);
     const rise = ry * Math.sqrt(1 - (offset / rx) ** 2);

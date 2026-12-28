@@ -40,6 +40,26 @@ test('rejects missing or invalid headers and bare node identifiers', async () =>
   }
 });
 
+test('document nodes require ordered fields, one quoted line and a closing brace', async () => {
+  const incomplete = await validate('graph TB\n  X --> A@{ shape: doc, label: "Receipt"');
+  const { code, line, column } = incomplete.diagnostics[0];
+  assert.deepEqual([code, line, column], ['ASRAI_SYNTAX', 2, 10]);
+  for (const statement of [
+    'A @{ shape: doc, label: "Receipt" }',
+    'A@{ label: "Receipt", shape: doc }',
+    'A@{ shape: doc, label: Receipt }',
+    'A@{ shape: doc, label: "" }',
+    'A@{ shape: doc, label: "First" "Second" }',
+    'A@{ shape: doc, label: "Printed\nreceipt" }',
+    'A@{ shape: doc, label: "Receipt", style: red }',
+    'A@{ shape: doc, label: "Receipt" }; e1@{ animate: true }',
+  ]) {
+    const result = await validate('flowchart LR\n' + statement);
+    assert.equal(result.accepted, false, statement);
+    assert.equal(result.diagnostics[0].line, 2, statement);
+  }
+});
+
 test('rejects unsupported shapes and link syntax', async () => {
   const cases = [
     ['graph TD\nA@{ shape: cylinder }', 2, 2],

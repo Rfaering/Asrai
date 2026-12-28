@@ -1,4 +1,5 @@
 import { cylinderRims } from './cylinder.mjs';
+import { documentWave } from './document.mjs';
 import { hexagonInset } from './hexagon.mjs';
 
 const defaultPalette = {
@@ -74,6 +75,11 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
   let textWidth = width - 16;
   if (shape === 'circle') {
     outline = `<circle ${presentation} cx="${centerX}" cy="${centerY}" r="${width / 2}"/>`;
+  } else if (shape === 'doc') {
+    const { baseline, controlOffset } = documentWave(box);
+    const right = `Q${centerX + width / 4} ${baseline + controlOffset} ${centerX} ${baseline}`;
+    const left = `Q${centerX - width / 4} ${baseline - controlOffset} ${x} ${baseline}`;
+    outline = `<path ${presentation} d="M${x} ${y} H${x + width} V${baseline} ${right} ${left} Z"/>`;
   } else if (shape === 'cylinder') {
     const { rx, ry, top, bottom } = cylinderRims(box);
     const body = `M${x} ${top} H${x + width} V${bottom} A${rx} ${ry} 0 0 1 ${x} ${bottom} Z`;

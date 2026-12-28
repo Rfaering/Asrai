@@ -9,6 +9,41 @@ function polygons(svg) {
     .map(([, points]) => points.split(' ').map(pair => pair.split(',').map(Number)));
 }
 
+test('a document keeps its label inert and connects midway along its straight side', async () => {
+  const { scene, svg } = await run('render', 'graph LR\nA@{ shape: doc, label: "<script> & Co" } --> B');
+  assert.match(svg, />&lt;script&gt; &amp; Co<\/text>/);
+  assert.doesNotMatch(svg, /<script>/);
+  const [{ x, y, width, height }, b] = scene.nodes;
+  assert.deepEqual(scene.edges[0].points, [
+    { x: x + width, y: y + height / 2 }, { x: b.x, y: b.y + b.height / 2 },
+  ]);
+});
+
+test('a document loop meets the two extrema of the rendered wave', async () => {
+  const { scene, svg } = await run('render', 'graph LR\nA@{ shape: doc, label: "Invoice" } --> A; A --> A');
+  const [{ x, y, width, height }] = scene.nodes;
+  const [, path] = svg.match(/<path data-node-shape="true" [^>]+ d="([^"]+)"/);
+  assert.equal(path.replace(/[\d. ]/g, ''), 'MHVQQZ');
+  const [startX, top, endX, base, rx, ry, midX, midY, lx, ly, left, bottom] = path.match(/[\d.]+/g).map(Number);
+  assert.deepEqual([startX, top, endX, left], [x, y, x + width, x]);
+  assert.deepEqual([midX, midY, bottom], [x + width / 2, base, base]);
+  assert.deepEqual([lx, rx], [x + width / 4, x + 3 * width / 4]);
+  // The second loop meets the quadratic midpoints, one above and one below the 92% line.
+  const { points } = scene.edges[1];
+  assert.deepEqual(points[0], { x: lx, y: (base + ly) / 2 });
+  assert.deepEqual(points.at(-1), { x: rx, y: (base + ry) / 2 });
+  assert.ok(points[0].y < y + 0.92 * height);
+  assert.equal(points.at(-1).y, y + height);
+});
+
+test('parallel vertical links meet the wave at different heights and the flat top at one height', async () => {
+  const source = 'graph TB\nA@{ shape: doc, label: "Receipt" } --> B@{ shape: doc, label: "Copy" }; A --- B; A --> B';
+  const { scene: { nodes: [a, b], edges } } = await run('layout', source);
+  const [left, middle, right] = edges.map(edge => edge.points[0].y);
+  assert.ok(a.y < left && left < middle && middle < right && right < a.y + a.height);
+  for (const { points } of edges) assert.equal(points.at(-1).y, b.y);
+});
+
 test('preparation has a flat span for its label and points toward a four-sided decision', async () => {
   const { scene, svg } = await run('render', 'flowchart LR\nprep{{Preheat oven}} --> hot{Ready?}');
   const [{ x, y, width, height }, decision] = scene.nodes;
