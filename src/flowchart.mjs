@@ -13,6 +13,7 @@ const nodeShapes = {
 // A directly attached o or x extends the open operator to an unsupported link type.
 const edgeOperator = /^(?:(?:-\.->|-->|==>)(?![-=<>])|(?:-\.-|---|===)(?![-=<>ox]))/;
 const inlineSolid = /^--[ \t]+(\w+)[ \t]+-->(?![-=<>])/;
+const inlineDotted = /^-\.[ \t]+(\w+)[ \t]+\.->(?![-=<>])/;
 const quotedLabel = /^"([^"]*)"\s*$/;
 // Recognize just the ordered document fields, up to the closing brace.
 const documentFields = /^@\{[ \t]*shape:[ \t]*doc[ \t]*,[ \t]*label:[ \t]*"([^"\r\n\u2028\u2029]*)"[ \t]*/;
@@ -204,7 +205,7 @@ function parseNode(text, line, column, operatorColumn) {
 }
 
 function parseLink(text, line, column) {
-  const inline = inlineSolid.exec(text);
+  const inline = inlineSolid.exec(text) ?? inlineDotted.exec(text);
   const operator = inline?.[0] ?? edgeOperator.exec(text)?.[0];
   if (!operator) {
     return reject(line, column, 'Expected a supported edge operator or the end of the statement.', 'ASRAI_UNSUPPORTED');
@@ -215,7 +216,7 @@ function parseLink(text, line, column) {
   let rest = text.slice(operator.length).trimStart();
   if (!inline && rest.startsWith('|')) {
     const labelColumn = column + text.length - rest.length;
-    if (stroke) return reject(line, labelColumn, 'Dotted and thick links do not support labels.', 'ASRAI_UNSUPPORTED');
+    if (stroke) return reject(line, labelColumn, 'Dotted and thick links do not support pipe labels.', 'ASRAI_UNSUPPORTED');
     if (!directed) {
       return reject(line, labelColumn, 'Pipe-delimited labels require a directed edge.', 'ASRAI_UNSUPPORTED');
     }

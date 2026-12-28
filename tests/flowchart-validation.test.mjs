@@ -105,6 +105,7 @@ test('reports malformed shapes and incomplete edges as syntax errors', async () 
     ['graph TB\nA [Label]', 2, 3, 'immediately follow'],
     ['flowchart TB\nA -->', 2, 3, 'edge target'],
     ['flowchart LR\nA --> B -- ready -->', 2, 9, 'edge target'],
+    ['flowchart LR\nA -. retry .->', 2, 3, 'edge target'],
     ['flowchart LR\nA ==>', 2, 3, 'edge target'],
     ['flowchart LR\nA ==> B ===', 2, 9, 'edge target'],
     ['graph LR\n  A[Start] ---  ', 2, 12, 'edge target'],
@@ -150,7 +151,10 @@ test('inline solid arrows require one unquoted word and one label', async () => 
 });
 
 test('rejects incomplete dotted links and unsupported labels on line two', async () => {
-  for (const link of ['-.->', '-.-', '-.->|yes| B', '-.-|no| B', '-. retry .-> B']) {
+  for (const link of [
+    '-.->', '-.-', '-.->|yes| B', '-.-|no| B', '-. retry .- B', '-. retry --> B', '-- retry .-> B',
+    '-. try again .-> B', '-. "retry" .-> B', '-. retry .->|wait| B', '-. retry .->; B',
+  ]) {
     const result = await validate('flowchart LR\nA ' + link);
     assert.equal(result.accepted, false, link);
     assert.equal(result.diagnostics[0].line, 2);
