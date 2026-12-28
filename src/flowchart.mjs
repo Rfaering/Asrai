@@ -13,6 +13,8 @@ const nodeShapes = {
 // A directly attached o or x extends the open operator to an unsupported link type.
 const edgeOperator = /^(?:(?:-\.->|-->|==>)(?![-=<>])|(?:-\.-|---|===)(?![-=<>ox]))/;
 const quotedLabel = /^"([^"]*)"\s*$/;
+// Recognize just the ordered document fields, up to the closing brace.
+const documentFields = /^@\{[ \t]*shape:[ \t]*doc[ \t]*,[ \t]*label:[ \t]*"([^"\r\n\u2028\u2029]*)"[ \t]*/;
 const plainLabelDelimiters = /[\[\](){}"]/;
 const frontmatterDelimiter = /^--- *$/;
 const frontmatterEntry = /^( *)([A-Za-z_][A-Za-z0-9_-]*):( *)(.*)$/;
@@ -107,6 +109,13 @@ function* statementEnds(line) {
       continue;
     }
 
+    // Braces and semicolons inside a document's quoted label are ordinary text.
+    if (character === '@') {
+      const fields = documentFields.exec(line.slice(index));
+      if (fields) index += fields[0].length - 1;
+      continue;
+    }
+
     const closing = character === '|' ? '|' : shapeAt(line, index)?.closing;
     if (!closing) continue;
     const labelEnd = findLabelEnd(line, closing, index);
@@ -169,12 +178,22 @@ function parseNode(text, line, column, operatorColumn) {
   }
 
   const suffix = text.slice(id.length).trimStart();
+  const labelColumn = column + text.length - suffix.length;
+  const fields = documentFields.exec(suffix);
+  if (fields) {
+    if (labelColumn !== column + id.length) return reject(line, labelColumn, 'Expected @ immediately after the node identifier.');
+    const label = fields[1].trim();
+    if (!label) return reject(line, labelColumn, 'Expected text inside the document label.');
+    const rest = suffix.slice(fields[0].length);
+    if (rest.startsWith(',')) return reject(line, labelColumn, 'Unsupported document field.', 'ASRAI_UNSUPPORTED');
+    if (!rest.startsWith('}')) return reject(line, labelColumn, 'Expected } to close the document node.');
+    return { node: { id, label, shape: 'doc' }, rest: rest.slice(1).trimStart(), labeled: true };
+  }
   const shape = shapeAt(suffix, 0);
   if (!shape) {
     return { node: { id, label: id, shape: 'rect' }, rest: suffix, labeled: false };
   }
 
-  const labelColumn = column + text.length - suffix.length;
   const parsed = parseLabel(suffix, shape.closing, 'node', line, labelColumn);
   if (!Object.hasOwn(parsed, 'label')) return parsed;
   if (labelColumn !== column + id.length) {
