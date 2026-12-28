@@ -8,6 +8,8 @@ const maxPortOffset = 12;
 
 function nodeBox({ id, label, shape }) {
   const labelWidth = label.length * 12 + 16;
+  // Reserve room on each side for the subroutine's inset bars.
+  if (shape === 'subroutine') return { id, width: Math.max(nodeWidth, labelWidth + 16), height: nodeHeight };
   if (shape === 'stadium') return { id, width: Math.max(nodeWidth, labelWidth), height: nodeHeight };
   if (shape === 'cylinder') return { id, width: Math.max(nodeWidth, labelWidth), height: 72 };
   if (shape === 'circle') {

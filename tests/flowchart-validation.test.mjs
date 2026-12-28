@@ -70,6 +70,8 @@ test('rejects unsupported shapes and link syntax', async () => {
 test('reports malformed shapes and incomplete edges as syntax errors', async () => {
   const cases = [
     ['flowchart TB\nA[broken', 2, 2, 'close the node label'],
+    ['flowchart LR\nA[[Review]', 2, 2, 'close the node label'],
+    ['flowchart LR\nA --> B[[]]', 2, 8, 'Expected text'],
     ['flowchart LR\nA((Stop)', 2, 2, 'close the node label'],
     ['flowchart LR\nA([Start)', 2, 2, 'close the node label'],
     ['flowchart LR\nA --> B([Start]', 2, 8, 'close the node label'],

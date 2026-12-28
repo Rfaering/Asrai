@@ -70,6 +70,7 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
   const presentation = `data-node-shape="true" fill="${primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
   let outline;
   let checkY = y + height / 4;
+  let textWidth = width - 16;
   if (shape === 'circle') {
     outline = `<circle ${presentation} cx="${centerX}" cy="${centerY}" r="${width / 2}"/>`;
   } else if (shape === 'cylinder') {
@@ -77,7 +78,14 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
     const body = `M${x} ${top} H${x + width} V${bottom} A${rx} ${ry} 0 0 1 ${x} ${bottom} Z`;
     outline = `<g ${presentation}><path d="${body}"/><ellipse cx="${centerX}" cy="${top}" rx="${rx}" ry="${ry}"/></g>`;
     checkY = top; // Center completion marks inside the lid, clear of the rim.
+  } else if (shape === 'subroutine') {
+    const inset = 8;
+    const bar = left => `<line x1="${left}" y1="${y}" x2="${left}" y2="${y + height}"/>`;
+    const frame = `<rect x="${x}" y="${y}" width="${width}" height="${height}"/>`;
+    outline = `<g ${presentation}>${frame}${bar(x + inset)}${bar(x + width - inset)}</g>`;
+    textWidth -= 2 * inset;
   } else if (shape === 'diamond') {
+    textWidth = width / 2;
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
   } else {
     let rounding = '';
@@ -85,7 +93,7 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
     if (shape === 'stadium') rounding = ` rx="${height / 2}" ry="${height / 2}"`;
     outline = `<rect ${presentation} x="${x}" y="${y}" width="${width}" height="${height}"${rounding}/>`;
   }
-  const fontSize = labelSize(label, shape === 'diamond' ? width / 2 : width - 16, 14);
+  const fontSize = labelSize(label, textWidth, 14);
   const textColor = palette.primaryTextColor ? ` fill="${palette.primaryTextColor}"` : '';
   const text = label
     ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${textColor}`)
