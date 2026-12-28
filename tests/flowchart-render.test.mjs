@@ -4,6 +4,17 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('inline solid labels render like pipe labels in a mixed chain', async () => {
+  const inline = 'flowchart LR\nwet{Wet batter?} --   Yes   --> bake[Bake longer] -->|Next| check -- retry --> wet';
+  const pipes = inline.replace('--   Yes   -->', '-->|Yes|').replace('-- retry -->', '-->|retry|');
+  const parsed = await run('parse', inline);
+  assert.deepEqual(parsed, await run('parse', pipes));
+  assert.deepEqual(parsed.model.nodes.map(node => node.id), ['wet', 'bake', 'check']);
+  const rendered = await run('render', inline);
+  assert.deepEqual(rendered, await run('render', pipes));
+  assert.equal(rendered.svg.match(/>Yes<\/text>/g)?.length, 1);
+});
+
 function polygons(svg) {
   return [...svg.matchAll(/<polygon data-node-shape="true" [^>]+points="([^"]+)"/g)]
     .map(([, points]) => points.split(' ').map(pair => pair.split(',').map(Number)));
