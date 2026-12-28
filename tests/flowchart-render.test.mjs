@@ -4,6 +4,51 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+function polygons(svg) {
+  return [...svg.matchAll(/<polygon data-node-shape="true" [^>]+points="([^"]+)"/g)]
+    .map(([, points]) => points.split(' ').map(pair => pair.split(',').map(Number)));
+}
+
+test('preparation has a flat span for its label and points toward a four-sided decision', async () => {
+  const { scene, svg } = await run('render', 'flowchart LR\nprep{{Preheat oven}} --> hot{Ready?}');
+  const [{ x, y, width, height }, decision] = scene.nodes;
+  const [hexagon, diamond] = polygons(svg);
+  assert.equal(diamond.length, 4);
+  const left = hexagon[0][0];
+  const right = hexagon[1][0];
+  assert.ok(x < left && left < right && right < x + width);
+  assert.deepEqual(hexagon, [
+    [left, y], [right, y], [x + width, y + height / 2],
+    [right, y + height], [left, y + height], [x, y + height / 2],
+  ]);
+  assert.deepEqual(scene.edges[0].points, [
+    { x: x + width, y: y + height / 2 }, { x: decision.x, y: decision.y + decision.height / 2 },
+  ]);
+  const [, labelX, font] = svg.match(/<text x="([^"]+)" [^>]+font-size="([^"]+)">Preheat oven<\/text>/).map(Number);
+  assert.equal(labelX, x + width / 2);
+  assert.ok(font >= 12 && 'Preheat oven'.length * font < right - left);
+});
+
+test('parallel links and loops meet the drawn hexagon segments in every direction', async () => {
+  function onOutline(vertices, { x, y }) {
+    return vertices.some(([ax, ay], index) => {
+      const [bx, by] = vertices.at(index - 1);
+      const length = Math.hypot(ax - bx, ay - by);
+      return Math.abs(Math.hypot(x - ax, y - ay) + Math.hypot(x - bx, y - by) - length) < 1e-8;
+    });
+  }
+  for (const direction of ['LR', 'RL', 'TB', 'BT']) {
+    const source = `flowchart ${direction}\nA{{A}} --> B{{Preheat oven}}\nA --- B\nA --> A\nA --> A`;
+    const { scene, svg } = await run('render', source);
+    const [a, b] = polygons(svg);
+    assert.notDeepEqual(scene.edges[0].points, scene.edges[1].points);
+    for (const { target, points } of scene.edges) {
+      assert.ok(onOutline(a, points[0]));
+      assert.ok(onOutline(target === 'A' ? a : b, points.at(-1)));
+    }
+  }
+});
+
 test('links meet the outer subroutine box and its full-height bars leave room for the label', async () => {
   const source = 'flowchart LR\n  cool[Cool] --> frost[[Make frosting]] --> party(Add candles)';
   const { scene, svg } = await run('render', source);
