@@ -15,6 +15,26 @@ test('inline solid labels render like pipe labels in a mixed chain', async () =>
   assert.equal(rendered.svg.match(/>Yes<\/text>/g)?.length, 1);
 });
 
+test('an inline dotted arrow keeps its own label and tip in a mixed chain', async () => {
+  const source = 'flowchart LR\nA -.  Retry_2\t.-> B -.- C -- wait --> D';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.nodes.map(node => node.id), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(model.edges, [
+    { source: 'A', target: 'B', label: 'Retry_2', directed: true, stroke: 'dotted' },
+    { source: 'B', target: 'C', label: '', directed: false, stroke: 'dotted' },
+    { source: 'C', target: 'D', label: 'wait', directed: true },
+  ]);
+  const { scene, svg } = await run('render', source);
+  const solid = await run('render', source.replace('-.  Retry_2\t.->', '-->|Retry_2|'));
+  assert.deepEqual(scene, solid.scene);
+  const paths = svg.match(/<path data-edge-source=[^>]+>/g);
+  assert.match(paths[0], /stroke-dasharray="2 3"/);
+  assert.match(paths[0], /marker-end=/);
+  assert.doesNotMatch(paths[1], /marker-end=/);
+  assert.doesNotMatch(paths[2], /stroke-dasharray=/);
+  assert.equal(svg.match(/>Retry_2<\/text>/g)?.length, 1);
+});
+
 function polygons(svg) {
   return [...svg.matchAll(/<polygon data-node-shape="true" [^>]+points="([^"]+)"/g)]
     .map(([, points]) => points.split(' ').map(pair => pair.split(',').map(Number)));
