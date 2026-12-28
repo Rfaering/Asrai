@@ -14,6 +14,7 @@ const nodeShapes = {
 const edgeOperator = /^(?:(?:-\.->|-->|==>)(?![-=<>])|(?:-\.-|---|===)(?![-=<>ox]))/;
 const inlineSolid = /^--[ \t]+(\w+)[ \t]+-->(?![-=<>])/;
 const inlineDotted = /^-\.[ \t]+(\w+)[ \t]+\.->(?![-=<>])/;
+const inlineThick = /^==[ \t]+(\w+)[ \t]+==>(?![-=<>])/;
 const quotedLabel = /^"([^"]*)"\s*$/;
 // Recognize just the ordered document fields, up to the closing brace.
 const documentFields = /^@\{[ \t]*shape:[ \t]*doc[ \t]*,[ \t]*label:[ \t]*"([^"\r\n\u2028\u2029]*)"[ \t]*/;
@@ -205,7 +206,7 @@ function parseNode(text, line, column, operatorColumn) {
 }
 
 function parseLink(text, line, column) {
-  const inline = inlineSolid.exec(text) ?? inlineDotted.exec(text);
+  const inline = inlineSolid.exec(text) ?? inlineDotted.exec(text) ?? inlineThick.exec(text);
   const operator = inline?.[0] ?? edgeOperator.exec(text)?.[0];
   if (!operator) {
     return reject(line, column, 'Expected a supported edge operator or the end of the statement.', 'ASRAI_UNSUPPORTED');
