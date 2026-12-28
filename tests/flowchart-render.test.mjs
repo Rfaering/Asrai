@@ -35,6 +35,22 @@ test('an inline dotted arrow keeps its own label and tip in a mixed chain', asyn
   assert.equal(svg.match(/>Retry_2<\/text>/g)?.length, 1);
 });
 
+test('only the urgent branch gets a thick arrow and its inline label', async () => {
+  const source = 'flowchart LR\nwet{Wet batter?} ==\tRush_2   ==> bake[Bake longer]\nwet -->|No| cool[Cool]';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.nodes.map(node => node.id), ['wet', 'bake', 'cool']);
+  assert.deepEqual(model.edges, [
+    { source: 'wet', target: 'bake', label: 'Rush_2', directed: true, stroke: 'thick' },
+    { source: 'wet', target: 'cool', label: 'No', directed: true },
+  ]);
+  const { scene, svg } = await run('render', source);
+  const control = await run('render', source.replace('==\tRush_2   ==>', '-->|Rush_2|'));
+  assert.deepEqual(scene, control.scene);
+  assert.match(svg, /<path data-edge-source="wet" data-edge-target="bake" [^>]*stroke-width="3\.5"[^>]*marker-end=/);
+  assert.equal(svg.match(/>Rush_2<\/text>/g)?.length, 1);
+  assert.equal(svg.replace('stroke-width="3.5"', 'stroke-width="1.5"'), control.svg);
+});
+
 function polygons(svg) {
   return [...svg.matchAll(/<polygon data-node-shape="true" [^>]+points="([^"]+)"/g)]
     .map(([, points]) => points.split(' ').map(pair => pair.split(',').map(Number)));

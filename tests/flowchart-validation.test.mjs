@@ -72,7 +72,7 @@ test('rejects unsupported shapes and link syntax', async () => {
     ['graph LR\nA ----> B', 2, 3],
     ['graph LR\nA ===> B', 2, 3],
     ['graph LR\nA ===oB', 2, 3],
-    ['graph LR\nA == rush ==> B', 2, 3],
+    ['graph LR\nA == rush === B', 2, 3],
     ['graph LR\nA ==>|yes| B', 2, 6],
     ['graph LR\nA ===|no| B', 2, 6],
   ];
@@ -144,6 +144,22 @@ test('dispatches supported operations only for protocol version 1', async () => 
 
 test('inline solid arrows require one unquoted word and one label', async () => {
   for (const link of ['-- two words --> B', '-- "yes" --> B', '-- yes -->|no| B', '-- yes --- B', '-- yes -->; B']) {
+    const result = await validate('flowchart LR\nA ' + link);
+    assert.equal(result.accepted, false, link);
+    assert.equal(result.diagnostics[0].line, 2, link);
+  }
+});
+
+test('inline thick labels require a destination and matching delimiters', async () => {
+  assert.equal((await validate('graph LR\nA == rush ==> B')).accepted, true);
+  const missing = await validate('flowchart LR\nA == rush ==>');
+  assert.equal(missing.accepted, false);
+  assert.equal(missing.diagnostics[0].code, 'ASRAI_SYNTAX');
+  assert.equal(missing.diagnostics[0].line, 2);
+  for (const link of [
+    '== rush --> B', '== rush .-> B', '-- rush ==> B', '-. rush ==> B',
+    '== "rush" ==> B', '== go now ==> B', '== rush ==>|now| B', '== rush ==>; B',
+  ]) {
     const result = await validate('flowchart LR\nA ' + link);
     assert.equal(result.accepted, false, link);
     assert.equal(result.diagnostics[0].line, 2, link);
