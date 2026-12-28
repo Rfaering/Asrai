@@ -104,6 +104,7 @@ test('reports malformed shapes and incomplete edges as syntax errors', async () 
     ['graph TB\nA[""]', 2, 2, 'Expected text'],
     ['graph TB\nA [Label]', 2, 3, 'immediately follow'],
     ['flowchart TB\nA -->', 2, 3, 'edge target'],
+    ['flowchart LR\nA --> B -- ready -->', 2, 9, 'edge target'],
     ['flowchart LR\nA ==>', 2, 3, 'edge target'],
     ['flowchart LR\nA ==> B ===', 2, 9, 'edge target'],
     ['graph LR\n  A[Start] ---  ', 2, 12, 'edge target'],
@@ -138,6 +139,14 @@ test('dispatches supported operations only for protocol version 1', async () => 
   }
   await assert.rejects(validate(null), TypeError);
   await assert.rejects(execute({ protocolVersion: 1, operation: 'parse', source: null }), TypeError);
+});
+
+test('inline solid arrows require one unquoted word and one label', async () => {
+  for (const link of ['-- two words --> B', '-- "yes" --> B', '-- yes -->|no| B', '-- yes --- B', '-- yes -->; B']) {
+    const result = await validate('flowchart LR\nA ' + link);
+    assert.equal(result.accepted, false, link);
+    assert.equal(result.diagnostics[0].line, 2, link);
+  }
 });
 
 test('rejects incomplete dotted links and unsupported labels on line two', async () => {
