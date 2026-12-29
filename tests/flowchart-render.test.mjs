@@ -4,6 +4,29 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('a two-ended arrow keeps its place in a chain and its reciprocal has a separate path', async () => {
+  const source = 'flowchart RL\nA-->B<-->C --- D; C --> B';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.edges, [
+    { source: 'A', target: 'B', label: '', directed: true },
+    { source: 'B', target: 'C', label: '', directed: true, startTip: 'arrow' },
+    { source: 'C', target: 'D', label: '', directed: false },
+    { source: 'C', target: 'B', label: '', directed: true },
+  ]);
+  const { scene, svg } = await run('render', source);
+  assert.deepEqual(scene, (await run('layout', source.replace('<-->', '-->'))).scene);
+  assert.notDeepEqual(scene.edges[1].points, scene.edges[3].points.toReversed());
+
+  const paths = svg.match(/<path data-edge-source="[^>]+>/g);
+  assert.deepEqual(paths.map(path => path.includes('marker-start=')), [false, true, false, false]);
+  assert.deepEqual(paths.map(path => path.includes('marker-end=')), [true, true, false, true]);
+  const arrows = new Map(Array.from(svg.matchAll(/<marker id="([^"]+)"[^>]*orient="([^"]+)"[^>]*><path /g),
+    ([, id, orient]) => [id, orient]));
+  const start = paths[1].match(/marker-start="url\(#([^)]+)\)"/)[1];
+  assert.equal(arrows.get(start), 'auto-start-reverse');
+  assert.ok(arrows.has(paths[1].match(/marker-end="url\(#([^)]+)\)"/)[1]));
+});
+
 test('a cross belongs to one directed link and leaves x-prefixed targets intact', async () => {
   const source = 'flowchart LR\nexit--xxray --- X --o oven --> ok';
   const { model } = await run('parse', source);

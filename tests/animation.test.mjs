@@ -429,6 +429,23 @@ animation {
   assert.deepEqual(tips, ['#15803d', '#475569']);
 });
 
+test('a two-ended arrow highlights both tips but only accepts movement in source order', async () => {
+  const source = `animated-flowchart LR
+A(First) <--> B(Second) <--> C(Third)
+animation {
+  move A -> B from 0ms to 1000ms with handoff highlight green
+}`;
+  const { svg } = await frame(source, 400);
+  const fills = new Map(Array.from(svg.matchAll(/<marker id="([^"]+)"[^>]*><path [^>]+fill="([^"]+)"/g),
+    ([, id, fill]) => [id, fill]));
+  const colors = Array.from(svg.matchAll(/marker-(?:start|end)="url\(#([^)]+)\)"/g), ([, id]) => fills.get(id));
+  assert.deepEqual(colors, ['#15803d', '#15803d', '#475569', '#475569']);
+
+  const reverse = await frame(source.replace('A -> B', 'B -> A'), 400);
+  assert.equal(reverse.accepted, false);
+  assert.match(reverse.diagnostics[0].message, /No directed edge matches B -> A/);
+});
+
 test('cross tips use the matching edge paint during a highlight', async () => {
   const source = `animated-flowchart LR
 A(First) --x B(Second) --x C(Third)
