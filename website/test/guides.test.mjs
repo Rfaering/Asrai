@@ -14,7 +14,7 @@ const story = slug => url + '#guides/' + slug;
 const lesson = (page, n) => page.locator('.lesson').nth(n - 1);
 const enter = link => link.press('Enter');
 
-test('four keyboard-accessible tiles, direct URLs, reload, back and thirteen live previews', async t => {
+test('four keyboard-accessible tiles, direct URLs, reload, back and fifteen live previews', async t => {
   const page = await openPage(t);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -38,7 +38,7 @@ test('four keyboard-accessible tiles, direct URLs, reload, back and thirteen liv
     await page.goto(story(slug));
     await page.reload();
     assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), guides[i].title);
-    const count = [5, 2, 3, 3][i];
+    const count = [5, 2, 5, 3][i];
     assert.equal(await page.locator('.lesson').count(), count);
     for (let n = 1; n <= count; n++) {
       const section = lesson(page, n);
@@ -222,11 +222,91 @@ test('drafts, rejected edits, copy and reset stay local across navigation', asyn
   assert.equal(await first.locator('textarea').inputValue(), original);
 });
 
-test('nested café stations and independent lemonade palettes follow the source', async t => {
+async function checkCounter(section, ids) {
+  const svg = section.locator('svg');
+  assert.deepEqual(await svg.locator('[data-node-id]').evaluateAll(nodes => nodes.map(n => n.dataset.nodeId)), ids);
+  assert.equal(await svg.locator('[data-subgraph-id] text').textContent(), 'Counter');
+  assert.equal(await svg.locator('path[data-edge-source]').count(), ids.length - 1);
+  assert.ok(await svg.evaluate(svg => {
+    const group = svg.querySelector('[data-subgraph-id] rect').getBoundingClientRect();
+    const inside = (a, b) => a.left > b.left && a.right < b.right && a.top > b.top && a.bottom < b.bottom;
+    for (const cell of svg.querySelectorAll('[data-node-id]')) {
+      const shape = cell.querySelector('[data-node-shape]').getBoundingClientRect();
+      const text = cell.querySelector('text').getBoundingClientRect();
+      const lid = cell.querySelector('ellipse')?.getBoundingClientRect();
+      if (!inside(shape, group) || !inside(text, shape) || text.height < 10) return false;
+      if (lid && (text.top <= lid.bottom || text.bottom >= shape.bottom - lid.height / 2)) return false;
+    }
+    const box = id => svg.querySelector(`[data-node-id="${id}"] [data-node-shape]`).getBBox();
+    return [...svg.querySelectorAll('path[data-edge-source]')].every(path => {
+      const from = box(path.dataset.edgeSource);
+      const to = box(path.dataset.edgeTarget);
+      const start = path.getPointAtLength(0);
+      const end = path.getPointAtLength(path.getTotalLength());
+      return path.hasAttribute('marker-end') && start.x === from.x + from.width &&
+        start.y === from.y + from.height / 2 && end.x === to.x && end.y === to.y + to.height / 2;
+    });
+  }), 'Counter contains the shapes, their labels and attached arrows');
+}
+
+for (const width of [1440, 390, 375, 320]) {
+  test(`café records and receipts stay inside Counter at ${width}px`, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    await page.goto(story('grouping'));
+    await page.waitForSelector('#grouping-3');
+    await page.evaluate(() => document.fonts.ready);
+    const book = lesson(page, 2);
+    const receipt = lesson(page, 3);
+    const order = book.getByRole('textbox');
+    const slip = receipt.getByRole('textbox');
+    const original = await order.inputValue();
+    const printed = await slip.inputValue();
+    await checkCounter(book, ['order', 'pay']);
+    await checkCounter(receipt, ['order', 'pay', 'slip']);
+    assert.ok(await book.locator('[data-node-id="order"] ellipse').isVisible());
+    assert.match(await book.locator('[data-node-id="order"] path').getAttribute('d'), / A/);
+    assert.match(await receipt.locator('[data-node-id="slip"] path').getAttribute('d'), / H.* V.* Q.* Q/);
+    assert.equal(await receipt.locator('path[data-edge-source="pay"][data-edge-target="slip"]').count(), 1);
+    if (width >= 375) {
+      for (const section of [book, receipt]) {
+        assert.ok(await section.locator('.drawing').evaluate(el => el.scrollWidth <= el.clientWidth));
+        assert.ok(await section.locator('.scroll-hint').isHidden());
+      }
+    }
+
+    const gift = printed.replace('Printed receipt', 'Gift receipt');
+    await slip.fill(gift);
+    await checkCounter(receipt, ['order', 'pay', 'slip']);
+    assert.equal(await receipt.locator('[data-node-id="slip"] text').textContent(), 'Gift receipt');
+    await order.fill(original.replace('[(Order book)]', '[Order book]'));
+    assert.ok(await book.locator('[data-node-id="order"] rect').isVisible());
+    await order.fill(original.replace(')]', ']'));
+    assert.match(await book.getByRole('alert').textContent(), /Line 3, column 10\b/);
+    assert.equal(await book.locator('svg').count(), 0);
+    await order.fill(original);
+    assert.ok(await book.locator('ellipse').isVisible());
+    await order.fill(original.replace('Order book', 'Orders'));
+    await enter(book.locator('.reset'));
+    assert.equal(await order.inputValue(), original);
+    assert.equal(await slip.inputValue(), gift);
+
+    await slip.fill(gift.replace('}', ''));
+    assert.match(await receipt.getByRole('alert').textContent(), /Line 3, column 39\b/);
+    assert.equal(await receipt.locator('svg').count(), 0);
+    assert.ok(await book.locator('ellipse').isVisible());
+    await slip.fill(gift);
+    assert.equal(await receipt.getByRole('alert').textContent(), '');
+    await enter(receipt.locator('.reset'));
+    assert.equal(await slip.inputValue(), printed);
+    assert.equal(await receipt.locator('[data-node-id="slip"] text').textContent(), 'Printed receipt');
+  });
+}
+
+test('nested café stations follow the source', async t => {
   const page = await openPage(t);
   await page.goto(story('grouping'));
-  const last = lesson(page, 3);
-  await last.locator('textarea').fill(guides[2].steps[2].source.replace('Drinks', 'Coffee bar'));
+  const last = lesson(page, 5);
+  await last.locator('textarea').fill(guides[2].steps[4].source.replace('Drinks', 'Coffee bar'));
   assert.equal(await last.locator('[data-subgraph-id="drinks"] text').textContent(), 'Coffee bar');
   assert.ok(await last.evaluate(section => {
     const box = id => section.querySelector('[data-subgraph-id=' + id + '] rect').getBBox();
@@ -235,7 +315,12 @@ test('nested café stations and independent lemonade palettes follow the source'
       b.x + b.width < kitchen.x + kitchen.width && b.y + b.height < kitchen.y + kitchen.height);
   }));
   assert.equal(await last.locator('path[data-edge-target="pickup"]').count(), 2);
+});
+
+test('independent lemonade palettes follow the source', async t => {
+  const page = await openPage(t);
   await page.goto(story('styling'));
+  const last = lesson(page, 3);
   await page.waitForSelector('#styling-3');
   await last.locator('textarea').fill(guides[3].steps[2].source.replace('#fff095', '#c9efbc')
     .replace('#8f600e', '#215c3a').replace('#54370c', '#215c3a'));

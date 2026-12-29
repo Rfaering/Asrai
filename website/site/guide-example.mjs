@@ -1,6 +1,6 @@
 import { execute } from './engine/index.mjs';
 import { parseDiagram, sampleTime } from './preview-tools.mjs';
-import { present } from './guide-diagram.mjs';
+import { present, sizeRowLabels } from './guide-diagram.mjs';
 
 export function mountExample(section, step, draft, pauseAll) {
   const find = selector => section.querySelector(selector);
@@ -28,6 +28,7 @@ export function mountExample(section, step, draft, pauseAll) {
   }
 
   function checkOverflow() {
+    sizeRowLabels(drawing.querySelector('svg'));
     hint.hidden = drawing.scrollWidth <= drawing.clientWidth;
     drawing.tabIndex = hint.hidden ? -1 : 0;
   }
