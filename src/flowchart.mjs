@@ -11,7 +11,8 @@ const nodeShapes = {
   '{{': { closing: '}}', shape: 'hexagon', alternateOpeners: ['{'] },
 };
 // A directly attached o or x extends the open operator to an unsupported link type.
-const edgeOperator = /^(?:(?:-\.->|-->|==>|--o)(?![-=<>])|(?:-\.-|---|===)(?![-=<>ox]))/;
+const edgeOperator = /^(?:(?:-\.->|-->|==>|--[ox])(?![-=<>])|(?:-\.-|---|===)(?![-=<>ox]))/;
+const destinationTips = { '--o': 'circle', '--x': 'cross' };
 const inlineSolid = /^--[ \t]+(\w+)[ \t]+-->(?![-=<>])/;
 const inlineDotted = /^-\.[ \t]+(\w+)[ \t]+\.->(?![-=<>])/;
 const inlineThick = /^==[ \t]+(\w+)[ \t]+==>(?![-=<>])/;
@@ -211,7 +212,7 @@ function parseLink(text, line, column) {
   if (!operator) {
     return reject(line, column, 'Expected a supported edge operator or the end of the statement.', 'ASRAI_UNSUPPORTED');
   }
-  const endTip = operator === '--o' ? 'circle' : undefined;
+  const endTip = destinationTips[operator];
   const directed = operator.endsWith('>') || endTip !== undefined;
   const stroke = operator.startsWith('=') ? 'thick' : operator.includes('.') ? 'dotted' : undefined;
   let label = inline?.[1] ?? '';
