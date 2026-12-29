@@ -47,6 +47,20 @@ test('a busy junction separates all tips and keeps the middle lane straight', as
   }
 });
 
+test('parallel links reserve the same lanes at both ends between opposing branches', async () => {
+  for (const pair of ['B --> D --> B', 'B --> D\nB --> D']) {
+    const { scene } = await render(`flowchart LR\nA --> E\n${pair}\nB --> E\nC --> D`);
+    const [, first, second, above, below] = scene.edges;
+    for (const { points } of [first, second]) {
+      assert.equal(points.length, 2);
+      assert.equal(points[0].y, points[1].y);
+    }
+    // At B a branch leaves above the pair. At D another arrives below it.
+    const lanes = [above.points[0].y, first.points[0].y, second.points[0].y, below.points.at(-1).y];
+    for (let i = 1; i < lanes.length; i++) assert.ok(lanes[i] - lanes[i - 1] >= 10);
+  }
+});
+
 test('an opposed pair and a third arrow stay on three straight lanes between curved ends', async () => {
   const { scene } = await render('flowchart BT\nA([Start]) --> B((End)) --> A\nA --> B');
   const [a, b] = scene.nodes;

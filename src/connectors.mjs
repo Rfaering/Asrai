@@ -5,7 +5,7 @@ export function assignPorts(edges, routes, positions, rounded) {
   const through = new Map();
   function port(node, peer, lane) {
     const key = node + (peer.along > positions.get(node).along ? '+' : '-');
-    const side = sides.get(key) ?? { node, ports: [] };
+    const side = sides.get(key) ?? { node, ports: [], limit: rounded.has(node) ? 14 : 15 };
     sides.set(key, side);
     const end = { lane, side };
     side.ports.push(end);
@@ -18,10 +18,14 @@ export function assignPorts(edges, routes, positions, rounded) {
     if (from.along === to.along || (rounded.has(source) && rounded.has(target))) continue;
     const change = to.column - from.column;
     // A bypass leaves by the gap below the source row before turning back.
-    const bypass = Math.abs(to.rank - from.rank) > 1;
+    const bypass = Math.abs(to.rank - from.rank) > 1 && !routes[i].clearSpan;
     const start = port(source, to, bypass ? 0.5 : change);
     const end = port(target, from, bypass ? 0.5 - change : -change);
-    links.push({ start, end, change, step: Math.sign(to.along - from.along), route: routes[i] });
+    if (start.lane === 0) {
+      start.side.peer = end.side;
+      end.side.peer = start.side;
+    }
+    links.push({ start, end, step: Math.sign(to.along - from.along), route: routes[i] });
   }
   // Align a single through lane across both sides of the node. Leave room
   // for the widest fan inside the straight part of a step's soft corners.
@@ -29,28 +33,34 @@ export function assignPorts(edges, routes, positions, rounded) {
     const { ports, node } = side;
     ports.sort((a, b) => a.lane - b.lane);
     const direct = ports.filter(p => p.lane === 0);
-    if (direct.length !== 1) continue;
-    side.anchor = ports.indexOf(direct[0]);
-    const fan = through.get(node) ?? { above: 0, below: 0 };
-    fan.above = Math.max(fan.above, side.anchor);
-    fan.below = Math.max(fan.below, ports.length - side.anchor - 1);
-    through.set(node, fan);
+    // Center on the entire straight bundle. A single through lane can
+    // also align with its continuation on the far side of the node.
+    const middle = (direct.length - 1) / 2;
+    side.anchor = direct.length ? ports.indexOf(direct[0]) + middle : (ports.length - 1) / 2;
+    const fan = { above: side.anchor, below: ports.length - side.anchor - 1 };
+    if (direct.length === 1) {
+      const shared = through.get(node) ?? fan;
+      shared.above = Math.max(shared.above, fan.above);
+      shared.below = Math.max(shared.below, fan.below);
+      through.set(node, shared);
+      side.fan = shared;
+    } else side.fan = fan;
   }
-  for (const { node, ports, anchor } of sides.values()) {
-    const limit = rounded.has(node) ? 14 : 15;
-    const { above, below } = anchor === undefined
-      ? { above: (ports.length - 1) / 2, below: (ports.length - 1) / 2 } : through.get(node);
+  for (const side of sides.values()) {
+    // Reserve room for branches at BOTH ends before placing any ports.
+    // The pair uses identical pitch and offset even for a return arrow.
+    const { ports, anchor, peer = side, fan } = side;
+    const limit = Math.min(side.limit, peer.limit);
+    const above = Math.max(fan.above, peer.fan.above);
+    const below = Math.max(fan.below, peer.fan.below);
     const pitch = Math.min(12, 2 * limit / Math.max(1, above + below));
     const offset = Math.max(above * pitch - limit, Math.min(0, limit - below * pitch));
-    for (const [i, p] of ports.entries()) p.offset = offset + (i - (anchor ?? above)) * pitch;
+    for (const [i, p] of ports.entries()) p.offset = offset + (i - anchor) * pitch;
   }
-  for (const { start, end, change, step, route } of links) {
-    if (!change) {
-      // Move the free end with its busy counterpart to keep a single run.
-      route.startOffset = route.endOffset = start.side.ports.length >= end.side.ports.length ? start.offset : end.offset;
-    } else {
-      route.startOffset = start.offset;
-      route.endOffset = end.offset;
+  for (const { start, end, step, route } of links) {
+    route.startOffset = start.offset;
+    route.endOffset = end.offset;
+    if (start.lane !== 0) {
       // Turn the outer branches first so adjacent departures don't overprint.
       const fan = start.side.ports.length > 1 ? start : end;
       if (route.group.count === 1) route.bend = -step * Math.sign(start.lane) * fan.offset;

@@ -210,7 +210,7 @@ function attach(point, neighbor, node) {
   point[axis] = center + Math.sign(point[axis] - center) * reach;
 }
 
-function routeBetween(from, to, { startOffset, endOffset, bend }, occupiedCells) {
+function routeBetween(from, to, { startOffset, endOffset, bend, clearSpan }) {
   const forward = to.along > from.along;
   const step = forward ? 1 : -1;
   const spacing = from.spacing ?? gap;
@@ -224,9 +224,7 @@ function routeBetween(from, to, { startOffset, endOffset, bend }, occupiedCells)
   };
   const firstBend = start.along + step * spacing / 2 + bend;
 
-  // A two-rank arrow can go straight if the skipped cell is empty.
-  if (occupiedCells && from.column === to.column && Math.abs(to.rank - from.rank) === 2
-    && !occupiedCells.has(`${(from.rank + to.rank) / 2},${from.column}`)) return [start, end];
+  if (clearSpan) return [start, end];
 
   if (Math.abs(end.along - start.along) === spacing) {
     if (start.across === end.across) return [start, end];
@@ -352,8 +350,17 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
   });
   const bounds = new Map(sceneNodes.map((node, i) => [node.id, { ...node, shape: nodes[i].shape }]));
   const groups = edgeGroups(edges);
+  // Allocate ports for a straight two-rank arrow only if the skipped cell is empty.
+  if (occupiedCells) {
+    for (const [i, { source, target, minSpan }] of edges.entries()) {
+      if (minSpan !== 2) continue;
+      const from = positions.get(source), to = positions.get(target);
+      groups[i].clearSpan = from.column === to.column && Math.abs(to.rank - from.rank) === 2
+        && !occupiedCells.has(`${(from.rank + to.rank) / 2},${from.column}`);
+    }
+  }
   if (!grouped) assignPorts(edges, groups, positions, rounded);
-  const sceneEdges = edges.map(({ source, target, minSpan }, edgeIndex) => {
+  const sceneEdges = edges.map(({ source, target }, edgeIndex) => {
     const from = positions.get(source);
     const to = positions.get(target);
     const route = groups[edgeIndex];
@@ -367,7 +374,7 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
     } else if (from.along === to.along) {
       points = routeBetween(swapAxes(from), swapAxes(to), route).map(swapAxes);
     } else {
-      points = routeBetween(from, to, route, minSpan === 2 ? occupiedCells : null);
+      points = routeBetween(from, to, route);
     }
     const path = points.map(toPoint);
     attach(path[0], path[1], bounds.get(source));
