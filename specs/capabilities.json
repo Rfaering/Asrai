@@ -1505,16 +1505,50 @@
       "milestone": "flowchart-visual-v1",
       "description": "Improve ordinary node spacing and legibility",
       "referenceBehaviour": {
-        "version": "Asrai visual study",
-        "source": "specs/flowchart-extensions.md",
-        "fixtures": []
+        "version": "11.17.2",
+        "source": "specs/node-legibility.md",
+        "fixtures": [
+          "nodes-cafe",
+          "nodes-services",
+          "nodes-order",
+          "nodes-long",
+          "nodes-author"
+        ]
       },
       "dependencies": [
         "FC010",
+        "FC015",
+        "FC028",
         "FC051"
       ],
-      "acceptanceCriteria": [],
-      "specification": "deferred"
+      "acceptanceCriteria": [
+        "nodes-cafe:validate",
+        "nodes-cafe:parse",
+        "nodes-cafe:layout",
+        "nodes-cafe:render",
+        "nodes-cafe:determinism",
+        "nodes-services:validate",
+        "nodes-services:parse",
+        "nodes-services:layout",
+        "nodes-services:render",
+        "nodes-services:determinism",
+        "nodes-order:validate",
+        "nodes-order:parse",
+        "nodes-order:layout",
+        "nodes-order:render",
+        "nodes-order:determinism",
+        "nodes-long:validate",
+        "nodes-long:parse",
+        "nodes-long:layout",
+        "nodes-long:render",
+        "nodes-long:determinism",
+        "nodes-author:validate",
+        "nodes-author:parse",
+        "nodes-author:layout",
+        "nodes-author:render",
+        "nodes-author:determinism"
+      ],
+      "specification": "specified"
     },
     {
       "id": "FC053",

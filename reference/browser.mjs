@@ -119,7 +119,11 @@ export async function observe(browser, source, config, { render=false, recordPal
             const shape = node.querySelector('.label-container');
             const rect = node.getBoundingClientRect();
             return {
-              text: text?.textContent, fill: shape && getComputedStyle(shape).fill,
+              // Wrapped rows have no intervening whitespace in SVG textContent.
+              text: text?.querySelector(':scope > tspan.row')
+                ? [...text.querySelectorAll(':scope > tspan.row')].map(row => row.textContent).join(' ')
+                : text?.textContent,
+              fill: shape && getComputedStyle(shape).fill,
               weight: text && getComputedStyle(text.querySelector('tspan:last-child tspan') ?? text).fontWeight,
               x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
             };
@@ -153,7 +157,7 @@ export async function observe(browser, source, config, { render=false, recordPal
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route, inspectFlow=false, xy=false }={}) {
+export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route, inspectFlow=false, nodeStudy, xy=false }={}) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
@@ -449,11 +453,11 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
           groupText: colors('g[data-subgraph-id] > text', 'fill'),
         };
       }
-      if (recordPalette || recordFrame) result.title = svgElement.querySelector(':scope > title')?.textContent;
+      if (recordPalette || recordFrame || inspectFlow) result.title = svgElement.querySelector(':scope > title')?.textContent;
       return result;
     },{svg,recordPalette,recordFrame,markerProgress,route,inspectFlow,xy}));
     if (xy && !inspected.failures.length) return await bounded(page.evaluate(measureBars));
-    if (inspectFlow && !inspected.failures.length) inspected.flow = await bounded(page.evaluate(inspectFlowDrawing));
+    if (inspectFlow && !inspected.failures.length) inspected.flow = await bounded(page.evaluate(inspectFlowDrawing, nodeStudy));
     return inspected;
   } finally { await page.close(); }
 }

@@ -86,6 +86,10 @@ function showExpectations(selected) {
   if (!selected) return;
   const results = verdicts.get(selected.id)?.[operation] ?? [];
   const checks = checksFor(selected.checks, operation);
+  if (selected.nodeStudy && operation === 'render') {
+    const view = selected.nodeStudy.scheme ?? 'standalone';
+    panel.append(element('p', `Showing the ${view} export. All three palettes are checked at 100% and 75%.`));
+  }
   if (!checks.length) {
     const note = element('p', undefined, 'expectation-note');
     const icon = element('span', undefined, 'verdict-icon');

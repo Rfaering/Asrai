@@ -1,6 +1,6 @@
 // Runs in the pinned browser, only after the static SVG safety check.
 // Read primitives and computed paint. No verdict is inferred from a shape name supplied by the product.
-export function inspectFlowDrawing() {
+export function inspectFlowDrawing(study) {
   const svg = document.querySelector('svg');
   const all = (root, selector) => [...root.querySelectorAll(selector)];
   const close = (x, y) => Math.abs(x - y) < 0.1;
@@ -25,7 +25,9 @@ export function inspectFlowDrawing() {
     if (tag !== 'g' && !border(el)) return 'invalid';
     if (tag === 'circle' && close(w,h)) return 'circle';
     if (tag === 'rect') {
-      if (el.rx.baseVal.value === 0 && el.ry.baseVal.value === 0) return 'rect';
+      if (study?.scheme && [el.rx.baseVal.value,el.hasAttribute('ry') ? el.ry.baseVal.value : el.rx.baseVal.value]
+          .every(r => r >= 12 && r <= 18 && r < h / 2)) return 'rect';
+      if (!study?.scheme && el.rx.baseVal.value === 0 && el.ry.baseVal.value === 0) return 'rect';
       if (w > h && close(el.rx.baseVal.value, h / 2) && close(el.ry.baseVal.value || el.rx.baseVal.value, h / 2)) return 'stadium';
     }
     if (tag === 'polygon' && el.points.length === 4) {
@@ -104,15 +106,52 @@ export function inspectFlowDrawing() {
     return 'invalid';
   }
 
+  // Measure the exported artwork at its own size and again as a smaller embed.
+  // Read client pixels so a transform cannot disguise a shrunken label.
+  function measure(group, el, labels) {
+    const [label] = labels;
+    if (labels.length !== 1 || label.children.length || label.closest('defs,marker') ||
+        group.children.length !== 2 || !translatedOnly(label) || !translatedOnly(el) ||
+        !(el.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING)) return null;
+    const css = getComputedStyle(label);
+    if (css.stroke !== 'none') return null;
+    const parts = el.matches('g') ? [...el.children] : [el];
+    if (!(parts[0] instanceof SVGGeometryElement)) return null;
+    const result = {
+      font: parseFloat(css.fontSize), text: css.fill,
+      parts: parts.map(part => {
+        const paint = getComputedStyle(part);
+        return { width: parseFloat(paint.strokeWidth), fill: paint.fill, stroke: paint.stroke };
+      }),
+      samples: [],
+    };
+    const inverse = parts[0].getScreenCTM().inverse();
+    const ink = label.getBoundingClientRect();
+    // Probe the sloping decision boundary and the cylinder body, clear of its lid.
+    const lid = parts[1]?.getBoundingClientRect();
+    result.inside = (!lid || ink.top >= lid.bottom + 4) &&
+      [ink.left-4, ink.right+4].every(x => [ink.top-4, ink.bottom+4].every(y =>
+        parts[0].isPointInFill(new DOMPoint(x,y).matrixTransform(inverse))));
+    for (const scale of [1, .75]) {
+      svg.style.transform = 'scale(' + scale + ')';
+      const box = el.getBoundingClientRect(), text = label.getBoundingClientRect();
+      result.samples.push({ scale, height: text.height, width: text.width,
+        left: text.left-box.left, right: box.right-text.right,
+        top: text.top-box.top, bottom: box.bottom-text.bottom });
+    }
+    svg.style.removeProperty('transform');
+    return result;
+  }
   const nodes = all(svg, 'g[data-node-id]').map(group => {
     const el = group.querySelector('[data-node-shape]');
     const labels = all(group,'text');
     return {
       id: group.dataset.nodeId, shape: outline(el), fill: getComputedStyle(el).fill,
       stroke: getComputedStyle(el).stroke,
+      ...(study && { metrics: measure(group, el, labels) }),
       weights: labels.flatMap(text => [text,...all(text,'tspan')].map(t=>getComputedStyle(t).fontWeight)),
       visible: labels.every(t => painted(t,'fill') && t.getBBox().width > 0 &&
-        [t,...all(t,'tspan')].every(part => getComputedStyle(part).fill === 'rgb(23, 43, 68)')),
+        (!!study || [t,...all(t,'tspan')].every(part => getComputedStyle(part).fill === 'rgb(23, 43, 68)'))),
     };
   });
   const paths = all(svg,'path[data-edge-source][data-edge-target]');
@@ -134,11 +173,16 @@ export function inspectFlowDrawing() {
   const canvas = svg.viewBox.baseVal;
   if (background?.matches('svg > rect') && !background.hasAttribute('transform') &&
       ['x','y','width','height'].every(k => background.getBBox()[k] === canvas[k]) &&
-      getComputedStyle(background).fill === 'rgb(255, 255, 255)' && getComputedStyle(background).stroke === 'none' &&
+      (study ? painted(background,'fill') : getComputedStyle(background).fill === 'rgb(255, 255, 255)') && getComputedStyle(background).stroke === 'none' &&
       !background.rx.baseVal.value && !background.ry.baseVal.value) artwork.shift();
   const extras = artwork.filter(el =>
     !el.closest('defs,marker,g[data-node-id],g[data-subgraph-id]') && !paths.includes(el) &&
     !el.matches('text[data-edge-source][data-edge-target]'));
   return { nodes, edges, extra: extras.length,
+    ...(study && { canvas: getComputedStyle(background).fill,
+      standalone: !svg.hasAttribute('transform') && svg.width.baseVal.value === canvas.width &&
+        svg.height.baseVal.value === canvas.height && svg.width.baseVal.unitType === SVGLength.SVG_LENGTHTYPE_NUMBER &&
+        svg.height.baseVal.unitType === SVGLength.SVG_LENGTHTYPE_NUMBER &&
+        svg.getAttribute('role') === 'img' && !!svg.querySelector(':scope > title')?.textContent.trim() }),
     labelsVisible: all(svg, 'text[data-edge-source]').every(t => painted(t,'fill') && t.getBBox().width > 0 && !t.closest('defs,marker')) };
 }

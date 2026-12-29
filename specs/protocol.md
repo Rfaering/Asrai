@@ -10,6 +10,8 @@ The candidate is a Node ESM entry point, default `src/adapter.mjs`. It reads one
 
 The [first XY bar series](xy-bar.md) uses these same operations with an ordered bar model and a tick-based scene. Its SVG profile and diagnostics are specified there. The examples below describe flowcharts.
 
+For [FC052 static exports](node-legibility.md#render-contexts), the optional v1 `render` request field `colorScheme` selects `"light"` or `"dark"` paint on unchanged source. For example, `{"protocolVersion":1,"operation":"render","colorScheme":"dark","source":"flowchart LR\nA[Order desk] --> B[Kitchen]"}`. Omitting the field retains the standalone palette. No field is added to the model, layout request or response. See [accepted IDs](accepted.json) for implementation status.
+
 Validation success:
 
 ```json

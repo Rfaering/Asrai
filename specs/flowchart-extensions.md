@@ -28,7 +28,7 @@ Use the [flowchart cases](../fixtures/flowchart/cases.json) by the names below. 
 
 ## Static visual work
 
-The [owner's examples](https://github.com/Rfaering/Asrai/issues/195) start with ordinary flowcharts. The [queue proposal](https://github.com/Rfaering/Asrai/issues/196) reserves two positions after the accepted contour fix and longer link. Each needs its own reviewed specification and executable checks before implementation. The examples below describe the questions for those reviews. They grant no new syntax or rendering behavior.
+The [owner's examples](https://github.com/Rfaering/Asrai/issues/195) start with ordinary flowcharts. The [node contract](node-legibility.md) supplies the first executable checks after the accepted contour change and longer link. Connectors still need their own reviewed specification.
 
 | Priority | Issue | Review question |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ The [owner's examples](https://github.com/Rfaering/Asrai/issues/195) start with 
 | 42 | [FC053 · Connectors](https://github.com/Rfaering/Asrai/issues/198) | After FC052, does Kiosk → Order desk → Kitchen stay straight while the path from Mobile app turns smoothly? Check both ends against the outline as in FC051. |
 | 43 | [FC045 · One fill](https://github.com/Rfaering/Asrai/issues/134) | After FC053, compare Barista with Kitchen. Does changing one fill preserve the other nodes, labels and routes? |
 
-With only the existing contracts, the queue has **no ready build**. Approving the node specification makes FC052 eligible. Accepting its product change satisfies the prerequisite for FC053, which also needs its own approved specification. Only acceptance of FC053 releases FC045. Its existing fill checks can still run separately against FC015.
+Merging the node specification makes FC052 eligible. Accepting its product change satisfies the prerequisite for FC053, which also needs its own approved specification. Only acceptance of FC053 releases FC045. Its existing fill checks can still run separately against FC015.
 
 The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. Icons, interaction and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
 

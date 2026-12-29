@@ -4013,5 +4013,209 @@
         }
       }
     ]
+  },
+  {
+    "id": "nodes-cafe",
+    "source": "flowchart LR\n  app[Mobile app] --> account[Account] --> points[Loyalty] --> rewards[Rewards] --> coupon[Voucher]\n  app --> desk[Order desk] --> bar[Barista] --> pack[Pack order] --> pickup[Pickup]\n  kiosk[Kiosk] --> desk --> food[Kitchen] --> pack --> deliver[Delivery]\n  counter[Counter] --> desk --> payment[Payment] --> receipt[Receipt] --> email[Email]\n  desk --> inventory[Inventory] --> restock[Restock] --> supplier[Supplier] --> shipment[Shipment]",
+    "oracle": {"accepted":true},
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"app","label":"Mobile app","shape":"rect"},
+        {"id":"account","label":"Account","shape":"rect"},
+        {"id":"points","label":"Loyalty","shape":"rect"},
+        {"id":"rewards","label":"Rewards","shape":"rect"},
+        {"id":"coupon","label":"Voucher","shape":"rect"},
+        {"id":"desk","label":"Order desk","shape":"rect"},
+        {"id":"bar","label":"Barista","shape":"rect"},
+        {"id":"pack","label":"Pack order","shape":"rect"},
+        {"id":"pickup","label":"Pickup","shape":"rect"},
+        {"id":"kiosk","label":"Kiosk","shape":"rect"},
+        {"id":"food","label":"Kitchen","shape":"rect"},
+        {"id":"deliver","label":"Delivery","shape":"rect"},
+        {"id":"counter","label":"Counter","shape":"rect"},
+        {"id":"payment","label":"Payment","shape":"rect"},
+        {"id":"receipt","label":"Receipt","shape":"rect"},
+        {"id":"email","label":"Email","shape":"rect"},
+        {"id":"inventory","label":"Inventory","shape":"rect"},
+        {"id":"restock","label":"Restock","shape":"rect"},
+        {"id":"supplier","label":"Supplier","shape":"rect"},
+        {"id":"shipment","label":"Shipment","shape":"rect"}
+      ],
+      "edges": [
+        {"source":"app","target":"account","label":"","directed":true},
+        {"source":"account","target":"points","label":"","directed":true},
+        {"source":"points","target":"rewards","label":"","directed":true},
+        {"source":"rewards","target":"coupon","label":"","directed":true},
+        {"source":"app","target":"desk","label":"","directed":true},
+        {"source":"desk","target":"bar","label":"","directed":true},
+        {"source":"bar","target":"pack","label":"","directed":true},
+        {"source":"pack","target":"pickup","label":"","directed":true},
+        {"source":"kiosk","target":"desk","label":"","directed":true},
+        {"source":"desk","target":"food","label":"","directed":true},
+        {"source":"food","target":"pack","label":"","directed":true},
+        {"source":"pack","target":"deliver","label":"","directed":true},
+        {"source":"counter","target":"desk","label":"","directed":true},
+        {"source":"desk","target":"payment","label":"","directed":true},
+        {"source":"payment","target":"receipt","label":"","directed":true},
+        {"source":"receipt","target":"email","label":"","directed":true},
+        {"source":"desk","target":"inventory","label":"","directed":true},
+        {"source":"inventory","target":"restock","label":"","directed":true},
+        {"source":"restock","target":"supplier","label":"","directed":true},
+        {"source":"supplier","target":"shipment","label":"","directed":true}
+      ]
+    },
+    "nodeStudy": {"scheme":"light"},
+    "checks": [
+      {"capability":"FC052","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC052","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC052","operation":"layout","expected":{}},
+      {"capability":"FC052","operation":"render","expected":{}},
+      {"capability":"FC052","operation":"determinism","expected":{}}
+    ]
+  },
+  {
+    "id": "nodes-services",
+    "source": "flowchart LR\n  web[Web app] --> cdn[CDN] --> files[Assets]\n  web --> bal[Balancer] --> api[API gateway] --> cache[Cache]\n  phone[Mobile] --> bal\n  phone --> auth[Auth] --> api --> db[Database] --> backup[Backup]\n  partner[Partners] --> auth --> users[Accounts]\n  api --> queue[Queue] --> jobs[Worker]\n  queue --> events[Analytics]\n  jobs --> db\n  files --> cache",
+    "oracle": {"accepted":true},
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"web","label":"Web app","shape":"rect"},
+        {"id":"cdn","label":"CDN","shape":"rect"},
+        {"id":"files","label":"Assets","shape":"rect"},
+        {"id":"bal","label":"Balancer","shape":"rect"},
+        {"id":"api","label":"API gateway","shape":"rect"},
+        {"id":"cache","label":"Cache","shape":"rect"},
+        {"id":"phone","label":"Mobile","shape":"rect"},
+        {"id":"auth","label":"Auth","shape":"rect"},
+        {"id":"db","label":"Database","shape":"rect"},
+        {"id":"backup","label":"Backup","shape":"rect"},
+        {"id":"partner","label":"Partners","shape":"rect"},
+        {"id":"users","label":"Accounts","shape":"rect"},
+        {"id":"queue","label":"Queue","shape":"rect"},
+        {"id":"jobs","label":"Worker","shape":"rect"},
+        {"id":"events","label":"Analytics","shape":"rect"}
+      ],
+      "edges": [
+        {"source":"web","target":"cdn","label":"","directed":true},
+        {"source":"cdn","target":"files","label":"","directed":true},
+        {"source":"web","target":"bal","label":"","directed":true},
+        {"source":"bal","target":"api","label":"","directed":true},
+        {"source":"api","target":"cache","label":"","directed":true},
+        {"source":"phone","target":"bal","label":"","directed":true},
+        {"source":"phone","target":"auth","label":"","directed":true},
+        {"source":"auth","target":"api","label":"","directed":true},
+        {"source":"api","target":"db","label":"","directed":true},
+        {"source":"db","target":"backup","label":"","directed":true},
+        {"source":"partner","target":"auth","label":"","directed":true},
+        {"source":"auth","target":"users","label":"","directed":true},
+        {"source":"api","target":"queue","label":"","directed":true},
+        {"source":"queue","target":"jobs","label":"","directed":true},
+        {"source":"queue","target":"events","label":"","directed":true},
+        {"source":"jobs","target":"db","label":"","directed":true},
+        {"source":"files","target":"cache","label":"","directed":true}
+      ]
+    },
+    "nodeStudy": {"scheme":"dark"},
+    "checks": [
+      {"capability":"FC052","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC052","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC052","operation":"layout","expected":{}},
+      {"capability":"FC052","operation":"render","expected":{}},
+      {"capability":"FC052","operation":"determinism","expected":{}}
+    ]
+  },
+  {
+    "id": "nodes-order",
+    "source": "flowchart LR\napp[Mobile app] --> desk[Order desk] --> decide{Ready?} --> store[(Orders)]\nother[Mobile app] --> desk",
+    "oracle": {"accepted":true},
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"app","label":"Mobile app","shape":"rect"},
+        {"id":"desk","label":"Order desk","shape":"rect"},
+        {"id":"decide","label":"Ready?","shape":"diamond"},
+        {"id":"store","label":"Orders","shape":"cylinder"},
+        {"id":"other","label":"Mobile app","shape":"rect"}
+      ],
+      "edges": [
+        {"source":"app","target":"desk","label":"","directed":true},
+        {"source":"desk","target":"decide","label":"","directed":true},
+        {"source":"decide","target":"store","label":"","directed":true},
+        {"source":"other","target":"desk","label":"","directed":true}
+      ]
+    },
+    "nodeStudy": {},
+    "checks": [
+      {"capability":"FC052","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC052","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC052","operation":"layout","expected":{}},
+      {"capability":"FC052","operation":"render","expected":{}},
+      {"capability":"FC052","operation":"determinism","expected":{}}
+    ]
+  },
+  {
+    "id": "nodes-long",
+    "source": "flowchart LR\napp[Mobile app] --> desk[\"Café Østerbro — Vérification des commandes à emporter\"] --> decide{Ready?} --> store[(Orders)]\nother[Mobile app] --> desk",
+    "oracle": {"accepted":true},
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"app","label":"Mobile app","shape":"rect"},
+        {"id":"desk","label":"Café Østerbro — Vérification des commandes à emporter","shape":"rect"},
+        {"id":"decide","label":"Ready?","shape":"diamond"},
+        {"id":"store","label":"Orders","shape":"cylinder"},
+        {"id":"other","label":"Mobile app","shape":"rect"}
+      ],
+      "edges": [
+        {"source":"app","target":"desk","label":"","directed":true},
+        {"source":"desk","target":"decide","label":"","directed":true},
+        {"source":"decide","target":"store","label":"","directed":true},
+        {"source":"other","target":"desk","label":"","directed":true}
+      ]
+    },
+    "nodeStudy": {"scheme":"light","short":"flowchart LR\napp[Mobile app] --> desk[Order desk] --> decide{Ready?} --> store[(Orders)]\nother[Mobile app] --> desk"},
+    "checks": [
+      {"capability":"FC052","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC052","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC052","operation":"layout","expected":{}},
+      {"capability":"FC052","operation":"render","expected":{}},
+      {"capability":"FC052","operation":"determinism","expected":{}}
+    ]
+  },
+  {
+    "id": "nodes-author",
+    "source": "---\nconfig:\n  theme: base\n  themeVariables:\n    primaryColor: \"#E8F4F1\"\n    primaryBorderColor: \"#246A60\"\n    primaryTextColor: \"#143D37\"\n    lineColor: \"#54736E\"\n---\nflowchart LR\napp[Mobile app] --> desk[Order desk] --> decide{Ready?} --> store[(Orders)]\nother[Mobile app] --> desk",
+    "oracle": {"accepted":true},
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {"id":"app","label":"Mobile app","shape":"rect"},
+        {"id":"desk","label":"Order desk","shape":"rect"},
+        {"id":"decide","label":"Ready?","shape":"diamond"},
+        {"id":"store","label":"Orders","shape":"cylinder"},
+        {"id":"other","label":"Mobile app","shape":"rect"}
+      ],
+      "edges": [
+        {"source":"app","target":"desk","label":"","directed":true},
+        {"source":"desk","target":"decide","label":"","directed":true},
+        {"source":"decide","target":"store","label":"","directed":true},
+        {"source":"other","target":"desk","label":"","directed":true}
+      ]
+    },
+    "nodeStudy": {"scheme":"dark","plain":"flowchart LR\napp[Mobile app] --> desk[Order desk] --> decide{Ready?} --> store[(Orders)]\nother[Mobile app] --> desk","colors":{"fill":"#E8F4F1","stroke":"#246A60","text":"#143D37","line":"#54736E"}},
+    "checks": [
+      {"capability":"FC052","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC052","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC052","operation":"layout","expected":{}},
+      {"capability":"FC052","operation":"render","expected":{}},
+      {"capability":"FC052","operation":"determinism","expected":{}}
+    ]
   }
 ]

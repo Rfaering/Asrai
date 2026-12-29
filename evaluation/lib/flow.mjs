@@ -64,17 +64,23 @@ export function layoutFlowFailures(scene, { leftOf, above, spanControl, model, d
   return failures;
 }
 
-export function drawingFlowFailures(model, drawing, dash) {
+export function drawingFlowFailures(model, drawing, dash, study) {
   if (!drawing) return ['missing flowchart inspection'];
   const failures = [];
+  const paint = study && nodePaint(study);
+  if (study) {
+    if (!drawing.standalone) failures.push('expected an accessible, intrinsic-size export');
+    failures.push(...paletteFailures({canvas:paint.canvas}, {canvas:[drawing.canvas]}));
+  }
   if (drawing.extra || !drawing.labelsVisible) failures.push('unexpected SVG content or hidden edge text');
   for (const node of model.nodes) {
     const actual = drawing.nodes.find(n => n.id === node.id);
     if (!actual?.visible || actual.shape !== node.shape || !actual.weights.length ||
-        actual.weights.some(weight => weight !== (node.bold ? '700' : '400'))) {
+        actual.weights.some(weight => weight !== (node.bold ? '700' : study?.scheme ? '600' : '400'))) {
       failures.push('node outline or text differs: ' + node.id);
     }
-    failures.push(...paletteFailures({fill: node.fill ?? '#eff6ff', stroke:'#31577d'},
+    if (study) failures.push(...labelFailures(node,actual?.metrics,paint));
+    failures.push(...paletteFailures({fill: node.fill ?? paint?.fill ?? '#eff6ff', stroke:paint?.stroke ?? '#31577d'},
       {fill:[actual?.fill],stroke:[actual?.stroke]}));
   }
   if (drawing.edges.length !== model.edges.length) failures.push('visible edge count differs');
@@ -89,9 +95,57 @@ export function drawingFlowFailures(model, drawing, dash) {
     const offset = edge.animate ? dash?.offset ?? 900 : 0;
     if (actual.width !== (edge.stroke === 'thick' ? 3.5 : 1.5) || actual.dash !== pattern ||
         actual.offset !== offset) failures.push('edge width, dash or phase differs: ' + i);
-    const color = edge.color ?? '#475569';
+    const color = edge.color ?? paint?.line ?? '#475569';
     failures.push(...paletteFailures({stroke:color},{stroke:[actual.color]}));
     if (actual.end === 'arrow' && actual.arrowFill !== actual.color) failures.push('arrow paint differs');
+  }
+  return failures;
+}
+
+function nodePaint({scheme,colors}) {
+  const palette = {
+    light: {canvas:'#F4F6ED', fill:'#FFFFFF', text:'#17271F', stroke:'#A8BAAE', line:'#798D82'},
+    dark: {canvas:'#10201C', fill:'#20352E', text:'#F2F7EF', stroke:'#52695F', line:'#80988D'},
+    classic: {canvas:'#FFFFFF', fill:'#EFF6FF', text:'#172B44', stroke:'#31577D', line:'#475569'},
+  };
+  return {...palette[scheme ?? 'classic'], ...colors};
+}
+
+function labelFailures(node, metrics, paint) {
+  if (!metrics) return ['expected a single unscaled label above its outline: ' + node.id];
+  const {font, parts, inside, samples, text} = metrics;
+  const failures = paletteFailures({text:paint.text, fill:paint.fill, stroke:paint.stroke},
+    {text:[text], fill:parts.map(p=>p.fill), stroke:parts.map(p=>p.stroke)});
+  if (parts.some(p => !(p.width >= 1 && p.width <= 1.5))) failures.push('outline width: ' + node.id);
+  if (!inside) failures.push('label crosses inner contour: ' + node.id);
+  if (font !== 16 || samples.length !== 2 || samples.some(s =>
+      !(s.height >= 14*s.scale && s.width > 0 &&
+        Math.min(s.left,s.right) >= 16*s.scale && Math.min(s.top,s.bottom) >= 12*s.scale &&
+        Math.abs(s.left-s.right) <= 4*s.scale && Math.abs(s.top-s.bottom) <= 6*s.scale))) {
+    failures.push('type, padding or centering: ' + node.id);
+  }
+  return failures;
+}
+
+export function nodeSpacingFailures(scene, model, short) {
+  const failures = [];
+  const boxes = new Map(scene.nodes.map(n => [n.id,n]));
+  for (const [i,a] of scene.nodes.entries()) {
+    if (a.height < 56 || a.width < 96 ||
+        (model.nodes.find(n=>n.id===a.id).shape === 'rect' && a.height > 68)) {
+      failures.push('node dimensions: ' + a.id);
+    }
+    for (const b of scene.nodes.slice(i+1)) {
+      const gap = Math.max(a.x-b.x-b.width,b.x-a.x-a.width,a.y-b.y-b.height,b.y-a.y-a.height);
+      if (gap < 20) failures.push('node separation: ' + a.id + ' and ' + b.id);
+    }
+  }
+  for (const {source,target} of model.edges) {
+    const a=boxes.get(source), b=boxes.get(target);
+    if (b.x < a.x+a.width+20) failures.push('left-to-right spacing: ' + source + ' to ' + target);
+  }
+  if (short && !(boxes.get('desk').width >= short.nodes.find(n=>n.id==='desk')?.width + 160)) {
+    failures.push('long Order desk edit must widen the node');
   }
   return failures;
 }
