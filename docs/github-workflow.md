@@ -53,7 +53,9 @@ Open the newest [engine queue run](https://github.com/Rfaering/Asrai/actions/wor
 
 The [selector](../factory/backlog.mjs) supplies the next item and readiness in priority order. Each waiting item links to its unmet direct dependencies. For example, at [a38e947](https://github.com/Rfaering/Asrai/commit/a38e947669ecdb187394d0097a7028ba87dadb07), FC025 is next, XY001 is also ready and FC034 needs both FC025 and FC033. Accepting FC025 alone leaves FC033 on that row.
 
-The queue describes technical eligibility. It cannot see holds or ongoing work. Check the issue, discussion, open PRs and owner instructions before starting or resuming. Stop for a hold or ambiguous block and report it without skipping ahead. A legacy readiness label cannot override the selector or a human decision. Publication never creates a task packet, edits issues, starts work or merges anything.
+The [registry](../specs/capabilities.json) separates permission to schedule work from the existence of tests. A deferred specification needs a contract. For an existing contract, `queue: "deferred"` pauses selection until a reviewed registry change and `queue: "superseded"` keeps historical checks outside the work order. Neither can enter the accepted list while held. A `queueAfter` ID must be accepted before selection. Unlike an engine dependency, it adds no checks to a manual evaluation. For example, [one fill](https://github.com/Rfaering/Asrai/issues/134) can be tested today but waits for [connectors](https://github.com/Rfaering/Asrai/issues/198). See the [static visual sequence](../specs/flowchart-extensions.md#static-visual-work).
+
+The queue cannot see live holds or ongoing work. Check the issue, discussion, open PRs and owner instructions before starting or resuming. Stop for a hold or ambiguous block and report it without skipping ahead. A legacy readiness label cannot override the selector or a human decision. Publication never creates a task packet, edits issues, starts work or merges anything.
 
 ### Named issues
 

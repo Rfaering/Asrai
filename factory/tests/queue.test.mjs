@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderQueue } from '../queue.mjs';
-import { nextCapability } from '../backlog.mjs';
+import { capabilityStage, nextCapability, priorityOrder } from '../backlog.mjs';
+import { selectedIds } from '../../evaluation/run.mjs';
 import { readBacklog } from '../../evaluation/lib/contract.mjs';
 import { json } from '../../evaluation/lib/io.mjs';
 
@@ -11,7 +12,15 @@ const capabilities = [
   { id: 'FC003', priority: 3, description: 'Join', dependencies: ['FC001', 'FC002'] },
   { id: 'FC002', priority: 2, description: 'A [label]\n## Header', dependencies: [] },
   { id: 'FC001', priority: 1, description: 'Start', dependencies: [] },
-].map(item => ({ ...item, specification: 'specified' }));
+].map(item => ({ ...item, specification: 'specified', acceptanceCriteria: ['example:parse'] }));
+
+test('a specification flag alone cannot schedule an entry without checks', () => {
+  for (const acceptanceCriteria of [undefined, null, [], 'invalid']) {
+    const item = { ...capabilities[0], acceptanceCriteria };
+    assert.equal(capabilityStage(item, new Set()), 'deferred');
+  }
+  assert.equal(nextCapability({ capabilities: [{ ...capabilities[0], dependencies: undefined }], accepted: new Set() }), undefined);
+});
 
 test('each snapshot follows selection, showing only unmet prerequisites with issue links', () => {
   const backlog = { capabilities, accepted: new Set(['FC001']) };
@@ -35,7 +44,7 @@ test('no selection distinguishes deferred and waiting items from a completed que
   const snapshot = renderQueue(backlog, links);
   assert.match(snapshot, /No ready capability/);
   assert.match(snapshot, /Waiting on dependencies \(1\)\n\n- \[FC003 .*needs \[FC002 /);
-  assert.match(snapshot, /Deferred \(1\)\n\n- \[FC002 /);
+  assert.match(snapshot, /Needs specification \(1\)\n\n- \[FC002 /);
   const complete = renderQueue({ capabilities, accepted: new Set(Object.keys(links.issues)) }, links);
   assert.match(complete, /No ready capability/);
   assert.doesNotMatch(complete, /\/issues\//);
@@ -56,4 +65,53 @@ test('the repository queue uses the selector and map without changing the backlo
   assert.ok(text.includes(next ? `**Next** · [${next.id} #${map.issues[next.id]}]` : 'No ready capability.'));
   assert.equal(renderQueue(backlog, map), text);
   assert.deepEqual(backlog, before);
+});
+
+test('the visual reviews precede color and deferred work cannot fill an empty queue', async () => {
+  const backlog = await readBacklog();
+  const map = await json('factory/github-issues.json');
+  const { accepted, capabilities } = backlog;
+  const item = id => capabilities.find(c => c.id === id);
+  const next = () => nextCapability(backlog)?.id;
+  assert.ok(accepted.has('FC051') && accepted.has('FC039'));
+  assert.equal(next(), undefined);
+  const snapshot = renderQueue(backlog, map);
+  assert.match(snapshot, /Needs specification \(2\)\n\n- \[FC052 #197\].*\n- \[FC053 #198\].*needs \[FC052 #197\]/);
+  assert.match(snapshot, /\[FC045 #134\].*needs \[FC053 #198\]/);
+  assert.deepEqual(priorityOrder(capabilities).filter(c => c.queue === 'deferred').map(c => map.issues[c.id]),
+    [138, 131, 133, 130, 136, 135, 132, 129, 137, 141]);
+  // Scheduling must not make an existing evaluation depend on an unwritten contract.
+  assert.deepEqual(selectedIds(backlog, 'FC045'), new Set([...accepted, 'FC045']));
+  // Simulate separate specification approvals in reverse order. No product or fixture writes.
+  const nodes = item('FC052'), connectors = item('FC053');
+  assert.deepEqual([nodes.priority, connectors.priority, item('FC045').priority], [41, 42, 43]);
+  connectors.specification = nodes.specification = 'specified';
+  assert.equal(next(), undefined);
+  connectors.acceptanceCriteria = ['turn:render'];
+  assert.equal(next(), undefined);
+  nodes.acceptanceCriteria = ['spacing:render'];
+  for (const id of ['FC052', 'FC053', 'FC045']) {
+    assert.equal(next(), id);
+    accepted.add(id);
+  }
+  assert.equal(next(), undefined);
+  assert.equal(capabilityStage(item('FC047'), accepted), 'deferred');
+});
+
+test('accepting named edges cannot revive the superseded dash proposal', async () => {
+  const backlog = await readBacklog();
+  const map = await json('factory/github-issues.json');
+  const dash = backlog.capabilities.find(c => c.id === 'FC050');
+  const ids = selectedIds(backlog, 'FC050');
+  assert.ok(ids.has('FC049') && ids.has('FC016'));
+  assert.ok(dash.acceptanceCriteria.includes('edge-motion-samples:renderFrame'));
+  assert.equal(backlog.accepted.has(dash.id), false);
+  const named = backlog.capabilities.find(c => c.id === 'FC049');
+  delete named.queue;
+  assert.equal(nextCapability(backlog).id, named.id);
+  backlog.accepted.add(named.id);
+  assert.ok(dash.dependencies.every(id => backlog.accepted.has(id)));
+  assert.equal(capabilityStage(dash, backlog.accepted), 'superseded');
+  assert.equal(nextCapability(backlog), undefined);
+  assert.match(renderQueue(backlog, map), /Superseded \(1\)\n\n- \[FC050 #139\]/);
 });

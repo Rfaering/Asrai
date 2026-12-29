@@ -1,6 +1,6 @@
 # XY001 · One vertical bar series
 
-This proposed [#141](https://github.com/Rfaering/Asrai/issues/141) contract covers the first item in [#140](https://github.com/Rfaering/Asrai/issues/140). It uses the XY bar milestone, priority 100 and no engine dependencies. Only a merged specification and selection on main authorize a build. Acceptance requires a later feature PR. Keep the remaining chart ideas and flowchart work separate.
+This proposed [#141](https://github.com/Rfaering/Asrai/issues/141) contract covers the first item in [#140](https://github.com/Rfaering/Asrai/issues/140). It uses the XY bar milestone, priority 100 and no engine dependencies. The [owner's ordering](https://github.com/Rfaering/Asrai/issues/195) defers XY001 and its website example. Its checks remain available. A reviewed queue change and selection on main must precede implementation. Acceptance requires a later feature PR.
 
 ## Authoring
 

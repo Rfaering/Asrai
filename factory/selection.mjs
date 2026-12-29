@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { capabilityStage, nextCapability } from './backlog.mjs';
+import { capabilityStage, nextCapability, prerequisites, priorityOrder } from './backlog.mjs';
 
 function reader(repository, main) {
   if (!/^[a-f0-9]{40}$/.test(main)) throw new Error('Expected the fetched main commit.');
@@ -26,11 +26,11 @@ export function plan(repository, issue, main) {
     if (requested !== next) return {
       main, action: 'stop', capability: requested.id,
       stage: capabilityStage(requested, accepted), next: next?.id,
-      missing: requested.dependencies.filter(id => !accepted.has(id)),
+      missing: prerequisites(requested).filter(id => !accepted.has(id)),
     };
   }
-  if (!next) return { main, action: 'empty', remaining: capabilities.filter(c => !accepted.has(c.id)).map(c => ({
-    id: c.id, stage: capabilityStage(c, accepted), missing: c.dependencies.filter(id => !accepted.has(id)),
+  if (!next) return { main, action: 'empty', remaining: priorityOrder(capabilities).filter(c => !accepted.has(c.id)).map(c => ({
+    id: c.id, stage: capabilityStage(c, accepted), missing: prerequisites(c).filter(id => !accepted.has(id)),
   })) };
   return { main, action: 'engine', capability: next.id, issue: issues[next.id] };
 }
