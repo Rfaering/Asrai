@@ -191,18 +191,53 @@ test('keeps a downstream branch after a cycle even if declared first', async () 
   assertSceneBounds(scene);
 });
 
+test('one extra dash lengthens only the selected step in a chain', async () => {
+  for (const [direction, axis] of [['LR', 'x'], ['RL', 'x'], ['TB', 'y'], ['BT', 'y']]) {
+    const source = `flowchart ${direction}\nstart--->wait --> done; other --> endNode`;
+    const { scene } = await layout(source);
+    const baseline = await layout(source.replace('--->', '-->'));
+    const lengths = graph => graph.edges.map(({ points }) => Math.abs(points[0][axis] - points.at(-1)[axis]));
+    assert.ok(lengths(scene)[0] >= lengths(baseline.scene)[0] + 24);
+    assert.deepEqual(lengths(scene).slice(1), lengths(baseline.scene).slice(1));
+    assert.equal(scene.edges[0].points.length, 2);
+    assertSceneBounds(scene);
+  }
+});
+
+test('parallel links keep the larger span through group projection', async () => {
+  const source = 'flowchart LR\nsubgraph S\nA\nend\nA ---> B\nA --> B';
+  const { scene } = await layout(source);
+  const baseline = await layout(source.replace('--->', '-->'));
+  assert.ok(scene.nodes[1].x >= baseline.scene.nodes[1].x + 24);
+  assert.notDeepEqual(scene.edges[0].points, scene.edges[1].points);
+  assertSceneBounds(scene);
+});
+
+function assertAvoids({ points }, box) {
+  for (const [index, end] of points.slice(1).entries()) {
+    const start = points[index];
+    assert.ok(Math.max(start.x, end.x) <= box.x || Math.min(start.x, end.x) >= box.x + box.width
+      || Math.max(start.y, end.y) <= box.y || Math.min(start.y, end.y) >= box.y + box.height);
+  }
+}
+
+test('a long branch clears the nearer destination without adding a spacer', async () => {
+  const source = 'flowchart LR\nA --> near\nA ---> far';
+  const { scene } = await layout(source);
+  assert.deepEqual(scene.nodes.map(node => node.id), ['A', 'near', 'far']);
+  const [a, near, far] = scene.nodes;
+  assert.ok(a.x < near.x && near.x < far.x);
+  assertAvoids(scene.edges[1], near);
+  assertSceneBounds(scene);
+});
+
 test('routes a shortcut around the node between its endpoints', async () => {
   const response = await layout('flowchart LR\nA --> C\nA --> B --> C');
   assert.equal(response.status, 'ok');
   const { scene } = response;
   const [a, c, b] = scene.nodes;
   assert.ok(a.x < b.x && b.x < c.x);
-  const { points } = scene.edges[0];
-  for (const [index, end] of points.slice(1).entries()) {
-    const start = points[index];
-    assert.ok(Math.max(start.x, end.x) <= b.x || Math.min(start.x, end.x) >= b.x + b.width
-      || Math.max(start.y, end.y) <= b.y || Math.min(start.y, end.y) >= b.y + b.height);
-  }
+  assertAvoids(scene.edges[0], b);
   assertSceneBounds(scene);
 });
 
