@@ -136,7 +136,7 @@ function renderEdgeLabel(label, endpoints, points, canvasWidth) {
   return renderLabel(label, `${endpoints} x="${x + (right ? 6 : -6)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="central" font-size="${fontSize}"`);
 }
 
-function renderMarker(id, tip, color) {
+function renderMarker(id, tip, color, orient) {
   let shape;
   if (tip === 'cross') {
     const paint = `stroke="${color}" stroke-width="2"`;
@@ -146,10 +146,10 @@ function renderMarker(id, tip, color) {
   } else {
     shape = `<path d="M0 0 L8 4 L0 8 Z" fill="${color}"/>`;
   }
-  return `<marker id="${id}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto">${shape}</marker>`;
+  return `<marker id="${id}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="${orient}">${shape}</marker>`;
 }
 
-function renderEdge({ source, target, points }, { label, directed, stroke, endTip }, canvasWidth, lineColor, accent, markers) {
+function renderEdge({ source, target, points }, { label, directed, stroke, startTip, endTip }, canvasWidth, lineColor, accent, markers) {
   const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
   const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
   const width = accent ? 2.5 : stroke === 'thick' ? 3.5 : 1.5;
@@ -157,9 +157,12 @@ function renderEdge({ source, target, points }, { label, directed, stroke, endTi
   let marker = '';
   if (directed) {
     const tip = endTip ?? 'arrow';
-    const id = accent ? `asrai-highlight-${tip}` : `asrai-${tip}`;
-    if (!markers.has(id)) markers.set(id, renderMarker(id, tip, accent ?? lineColor));
-    marker = ` marker-end="url(#${id})"`;
+    const both = startTip === 'arrow';
+    const id = `asrai-${accent ? 'highlight-' : ''}${both ? 'both-' : ''}${tip}`;
+    const orient = both ? 'auto-start-reverse' : 'auto';
+    if (!markers.has(id)) markers.set(id, renderMarker(id, tip, accent ?? lineColor, orient));
+    if (both) marker = ` marker-start="url(#${id})"`;
+    marker += ` marker-end="url(#${id})"`;
   }
   const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
   return `<path ${endpoints} d="${path}" fill="none" stroke="${accent ?? lineColor}" stroke-width="${width}" stroke-linejoin="round"${dash}${marker}/>${text}`;
