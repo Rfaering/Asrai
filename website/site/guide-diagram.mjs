@@ -43,7 +43,9 @@ export function present(svg, scene, animated) {
     if (animated) continue;
     const box = nodes.get(group.dataset.nodeId);
     ports.set(box.id, box.y);
+    // Keep the engine's outline and label sizing for preparation hexagons.
     const diamond = group.querySelector('polygon');
+    if (diamond && diamond.points.numberOfItems !== 4) continue;
     if (diamond && !grouped) {
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
@@ -57,7 +59,7 @@ export function present(svg, scene, animated) {
       bottom = Math.max(bottom, y + 54);
       ports.set(box.id, y - 46);
       wrap(text, 52, 74);
-    } else if (!diamond) {
+    } else if (group.querySelector(':scope > rect[data-node-shape]')) {
       wrap(text, box.width - 12);
     }
   }
