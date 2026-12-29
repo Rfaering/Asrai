@@ -7,12 +7,16 @@ function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true }).trim();
 }
 
-// Use fetched refs in both repositories. Local drafts must never count as published.
-export function architectureStatus(repository, wiki) {
-  const index = git(wiki, 'show', 'refs/remotes/origin/master:Architecture.md');
+export function reviewedMain(index) {
   const markers = index.split(/\r?\n/).filter(line => line.includes('asrai-reviewed-main:'));
   const reviewed = /^<!-- asrai-reviewed-main: ([a-f0-9]{40}) -->$/.exec(markers[0])?.[1];
-  if (markers.length !== 1 || !reviewed) throw new Error('Expected one reviewed main SHA in the published Architecture.md.');
+  if (markers.length !== 1 || !reviewed) throw new Error('Expected one reviewed main SHA in Architecture.md.');
+  return reviewed;
+}
+
+// Use fetched refs in both repositories. Local drafts must never count as published.
+export function architectureStatus(repository, wiki) {
+  const reviewed = reviewedMain(git(wiki, 'show', 'refs/remotes/origin/master:Architecture.md'));
   const main = git(repository, 'rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
   if (reviewed === main) return `Architecture reviewed through ${main}.`;
   git(repository, 'merge-base', '--is-ancestor', reviewed, main);

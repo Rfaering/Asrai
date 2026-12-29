@@ -5,6 +5,8 @@ description: Implement the next ready Asrai engine capability or a named ready i
 
 # Implement one item
 
+During merged-work upkeep, follow the [wiki reader standard](../../../docs/github-workflow.md#writing-for-the-wiki). Trace the merged behavior through the affected chapters and verify the worked examples. Identify the reader impact in the PR so the next review can find it.
+
 Use [current main](../../../docs/github-workflow.md#start-from-current-main) in Rfaering/Asrai. Read the returned instructions before [merged-work upkeep](../../../docs/github-workflow.md#keep-issues-and-the-wiki-current) on entry and after observing a merge.
 
 ## Choose before setup
