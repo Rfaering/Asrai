@@ -137,9 +137,15 @@ function renderEdgeLabel(label, endpoints, points, canvasWidth) {
 }
 
 function renderMarker(id, tip, color) {
-  const shape = tip === 'circle'
-    ? `<circle cx="4" cy="4" r="4" fill="${color}"/>`
-    : `<path d="M0 0 L8 4 L0 8 Z" fill="${color}"/>`;
+  let shape;
+  if (tip === 'cross') {
+    const paint = `stroke="${color}" stroke-width="2"`;
+    shape = `<line x1="1" y1="1" x2="7" y2="7" ${paint}/><line x1="1" y1="7" x2="7" y2="1" ${paint}/>`;
+  } else if (tip === 'circle') {
+    shape = `<circle cx="4" cy="4" r="4" fill="${color}"/>`;
+  } else {
+    shape = `<path d="M0 0 L8 4 L0 8 Z" fill="${color}"/>`;
+  }
   return `<marker id="${id}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto">${shape}</marker>`;
 }
 
@@ -150,7 +156,7 @@ function renderEdge({ source, target, points }, { label, directed, stroke, endTi
   const dash = stroke === 'dotted' ? ' stroke-dasharray="2 3"' : '';
   let marker = '';
   if (directed) {
-    const tip = endTip === 'circle' ? 'circle' : 'arrow';
+    const tip = endTip ?? 'arrow';
     const id = accent ? `asrai-highlight-${tip}` : `asrai-${tip}`;
     if (!markers.has(id)) markers.set(id, renderMarker(id, tip, accent ?? lineColor));
     marker = ` marker-end="url(#${id})"`;

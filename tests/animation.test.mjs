@@ -429,6 +429,19 @@ animation {
   assert.deepEqual(tips, ['#15803d', '#475569']);
 });
 
+test('cross tips use the matching edge paint during a highlight', async () => {
+  const source = `animated-flowchart LR
+A(First) --x B(Second) --x C(Third)
+animation {
+  move A -> B from 0ms to 1000ms with handoff highlight green
+}`;
+  const { svg } = await frame(source, 400);
+  const markers = new Map(Array.from(svg.matchAll(/<marker id="([^"]+)"[^>]*>(.*?)<\/marker>/g),
+    ([, id, shape]) => [id, Array.from(shape.matchAll(/<line [^>]+stroke="([^"]+)"/g), match => match[1])]));
+  const colors = Array.from(svg.matchAll(/marker-end="url\(#([^)]+)\)"/g), ([, id]) => markers.get(id));
+  assert.deepEqual(colors, [['#15803d', '#15803d'], ['#475569', '#475569']]);
+});
+
 test('a highlight overrides a thick stroke only during the handoff', async () => {
   const source = `animated-flowchart LR
   open(Open) ==> review(Review) -.-> done(Done)

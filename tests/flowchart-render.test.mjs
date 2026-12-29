@@ -4,6 +4,32 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('a cross belongs to one directed link and leaves x-prefixed targets intact', async () => {
+  const source = 'flowchart LR\nexit--xxray --- X --o oven --> ok';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.nodes.map(node => node.id), ['exit', 'xray', 'X', 'oven', 'ok']);
+  assert.deepEqual(model.edges, [
+    { source: 'exit', target: 'xray', label: '', directed: true, endTip: 'cross' },
+    { source: 'xray', target: 'X', label: '', directed: false },
+    { source: 'X', target: 'oven', label: '', directed: true, endTip: 'circle' },
+    { source: 'oven', target: 'ok', label: '', directed: true },
+  ]);
+  const { scene, svg } = await run('render', source);
+  assert.deepEqual(scene, (await run('layout', source.replace('--x', '-->'))).scene);
+  const paths = svg.match(/<path data-edge-source="[^>]+>/g);
+  assert.doesNotMatch(paths[0], /stroke-dasharray|marker-start/);
+  assert.equal(paths[0].match(/stroke-width="([^"]+)"/)[1], paths[3].match(/stroke-width="([^"]+)"/)[1]);
+  assert.doesNotMatch(paths[1], /marker-/);
+  const markers = new Map(Array.from(svg.matchAll(/<marker id="([^"]+)"[^>]*>(.*?)<\/marker>/g),
+    ([, id, shape]) => [id, shape]));
+  const tip = path => markers.get(path.match(/marker-end="url\(#([^)]+)\)"/)[1]);
+  assert.match(tip(paths[2]), /^<circle /);
+  assert.match(tip(paths[3]), /^<path /);
+  const diagonals = Array.from(tip(paths[0]).matchAll(/<line x1="(\d+)" y1="(\d+)" x2="(\d+)" y2="(\d+)" [^>]+>/g),
+    ([, x1, y1, x2, y2]) => Math.sign((x2 - x1) * (y2 - y1)));
+  assert.deepEqual(diagonals.sort(), [-1, 1]);
+});
+
 test('destination circles preserve adjacent IDs and stay local to their own links', async () => {
   const source = 'flowchart LR\norder--ooffer --- xray --> ok --o order';
   const { model } = await run('parse', source);
