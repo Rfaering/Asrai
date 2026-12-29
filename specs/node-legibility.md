@@ -26,7 +26,7 @@ Both complete LR inputs come from the plain text blocks in #195. They have no ha
 | `nodes-long` | The desk grows by at least 160 units compared with the short control. Its label does not shrink. | Light |
 | `nodes-author` | The four explicit FC015 colors override the matching roles in every context. Compare geometry to the plain short control. | Dark |
 
-For each case, run validation, ordered parsing, layout, rendering and a fresh-process repeat. Review the primary export in the explorer and compare the other paints using the same source. The render check also evaluates both alternate exports. The [registry](capabilities.json) puts FC052 at priority 41 after FC010, FC015, FC028 and FC051. Only a merged feature adds FC052 to acceptance. FC053 still needs its own contract.
+For each case, run validation, ordered parsing, layout, rendering and a fresh-process repeat. Review the primary export in the explorer and compare the other paints using the same source. The render check also evaluates both alternate exports. The [registry](capabilities.json) puts FC052 at priority 41 after FC010, FC015, FC028 and FC051. [FC053](connector-routing.md) reuses both complete inputs and all three paints for its connector review.
 
 ## Layout and measured type
 

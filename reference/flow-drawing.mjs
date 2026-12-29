@@ -1,6 +1,6 @@
 // Runs in the pinned browser, only after the static SVG safety check.
 // Read primitives and computed paint. No verdict is inferred from a shape name supplied by the product.
-export function inspectFlowDrawing(study) {
+export function inspectFlowDrawing({study, routes}) {
   const svg = document.querySelector('svg');
   const all = (root, selector) => [...root.querySelectorAll(selector)];
   const close = (x, y) => Math.abs(x - y) < 0.1;
@@ -154,6 +154,71 @@ export function inspectFlowDrawing(study) {
         (!!study || [t,...all(t,'tspan')].every(part => getComputedStyle(part).fill === 'rgb(23, 43, 68)'))),
     };
   });
+  // Measure the actual viewport and painted apex, not the marker ID or path end.
+  // In the connector studies one local marker unit is one scene unit.
+  function ornament(path, side) {
+    const ref = getComputedStyle(path)[side === 'start' ? 'markerStart' : 'markerEnd'];
+    const marker = document.getElementById(/#([\w.-]+)/.exec(ref)?.[1]);
+    const shape = marker?.firstElementChild;
+    if (!shape || !marker.matches('marker') || marker.children.length !== 1 ||
+        marker.getAttribute('markerUnits') !== 'userSpaceOnUse' || !marker.hasAttribute('viewBox') ||
+        marker.hasAttribute('transform') || shape.hasAttribute('transform') ||
+        !painted(shape,'fill') || getComputedStyle(shape).fill !== getComputedStyle(path).stroke ||
+        getComputedStyle(shape).stroke !== 'none') return;
+    const box = shape.getBBox(), view = marker.viewBox.baseVal;
+    if (!close(view.width,marker.markerWidth.baseVal.value) || !close(view.height,marker.markerHeight.baseVal.value) ||
+        box.x < view.x || box.y < view.y || box.x+box.width > view.x+view.width ||
+        box.y+box.height > view.y+view.height) return;
+    const x = marker.refX.baseVal.value, y = marker.refY.baseVal.value;
+    if (!close(y,box.y + box.height/2)) return;
+    if (shape.matches('circle') && close(x,box.x + box.width/2) && box.width >= 4 && box.width <= 6) return 'port';
+    if (!shape.matches('polygon,path') || !close(x,box.x+box.width) ||
+        box.width < 9 || box.width > 14 || box.height < 7 || box.height > 12) return;
+    // Sample the nose and both flanks. Moving refX alone leaves a gap.
+    const filled = (u,v) => shape.isPointInFill(new DOMPoint(x-u*box.width,y+v*box.height));
+    if (filled(.01,0) && [-1,1].every(s => !filled(.1,s*.15) && filled(.65,s*.22))) return 'arrow';
+  }
+  const toScene = el => svg.getCTM().inverse().multiply(el.getCTM());
+  function labelBox(label) {
+    const {x,y,width,height} = label.getBBox();
+    const at = new DOMPoint(x,y).matrixTransform(toScene(label));
+    const edge = label.hasAttribute('data-edge-source');
+    return {x:at.x,y:at.y,width,height,edge,source:label.dataset.edgeSource,target:label.dataset.edgeTarget,
+      visible:translatedOnly(label) && !label.children.length && painted(label,'fill') &&
+        (!edge || getComputedStyle(label).fill === 'rgb(23, 43, 68)') &&
+        getComputedStyle(label).stroke === 'none' && height >= 10 && width > 0};
+  }
+  let remaining = 24000;
+  function trace(path) {
+    const length = path.getTotalLength(), steps = Math.ceil(length);
+    if (!(steps > 0 && steps <= remaining) || getComputedStyle(path).fill !== 'none' ||
+        getComputedStyle(path).markerMid !== 'none' || ((path.getAttribute('d') ?? '').match(/m/gi) ?? []).length !== 1) return;
+    remaining -= steps;
+    const matrix = toScene(path);
+    const samples = Array.from({length:steps+1},(_,i) => {
+      const {x,y} = path.getPointAtLength(length*i/steps).matrixTransform(matrix);
+      return {x,y};
+    });
+    // A subpixel reversal can flip an auto-oriented arrow even if every
+    // sampled position agrees. Check the actual first and last commands.
+    const data = path.getAttribute('d');
+    const number = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g;
+    const commands = data.match(/[a-df-z][^a-df-z]*/gi) ?? [];
+    const parts = commands.map(c => ({op:c[0],args:(c.match(number) ?? []).map(Number)}));
+    if (parts[0]?.op !== 'M' || parts[1]?.op !== 'L' || parts.at(-1).op !== 'L' ||
+        parts.some(({op,args})=>args.length !== ({M:2,L:2,Q:4,C:6})[op] || !args.every(Number.isFinite))) return;
+    function tipAlongPath(side) {
+      const start = side === 'start';
+      const tip = start ? samples[0] : samples.at(-1);
+      const back = start ? samples[3] : samples.at(-4);
+      const [x,y] = parts.at(start ? 1 : -2).args.slice(-2);
+      const p = new DOMPoint(x,y).matrixTransform(matrix);
+      const run = Math.hypot(tip.x-p.x,tip.y-p.y);
+      const projection = (tip.x-p.x)*(tip.x-back.x)+(tip.y-p.y)*(tip.y-back.y);
+      if (run >= 2 && projection >= .96*run*Math.hypot(tip.x-back.x,tip.y-back.y)) return ornament(path,side);
+    }
+    return {length,samples,start:tipAlongPath('start'),end:tipAlongPath('end')};
+  }
   const paths = all(svg,'path[data-edge-source][data-edge-target]');
   const edges = paths.map(path => {
     const css = getComputedStyle(path);
@@ -161,6 +226,8 @@ export function inspectFlowDrawing(study) {
     return {
       source: path.dataset.edgeSource, target: path.dataset.edgeTarget,
       start: tip(path,'start'), end: tip(path,'end'),
+      ...(study?.scheme && {port:ornament(path,'start') === 'port'}),
+      ...(routes && {trace:trace(path)}),
       arrowFill: marker?.firstElementChild && getComputedStyle(marker.firstElementChild).fill,
       color: css.stroke, width: parseFloat(css.strokeWidth), dash: css.strokeDasharray,
       offset: parseFloat(css.strokeDashoffset), d: path.getAttribute('d'),
@@ -179,6 +246,7 @@ export function inspectFlowDrawing(study) {
     !el.closest('defs,marker,g[data-node-id],g[data-subgraph-id]') && !paths.includes(el) &&
     !el.matches('text[data-edge-source][data-edge-target]'));
   return { nodes, edges, extra: extras.length,
+    ...(routes && {labels:all(svg,'text').map(labelBox)}),
     ...(study && { canvas: getComputedStyle(background).fill,
       standalone: !svg.hasAttribute('transform') && svg.width.baseVal.value === canvas.width &&
         svg.height.baseVal.value === canvas.height && svg.width.baseVal.unitType === SVGLength.SVG_LENGTHTYPE_NUMBER &&

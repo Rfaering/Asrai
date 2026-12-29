@@ -1,4 +1,5 @@
 import { layoutFlowFailures, drawingFlowFailures, dashFailures, nodeSpacingFailures } from './lib/flow.mjs';
+import { routeFailures, drawnRouteFailures } from './lib/routes.mjs';
 import { performance } from 'node:perf_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { adapterPath, candidateExchange, candidateRequest } from './lib/process.mjs';
@@ -231,8 +232,9 @@ export function createEngine(candidate) {
         problems.push('missing export or changed scene');
       } else {
         const study = {...nodeStudy,scheme};
-        const other = await inspect(variant.svg, {inspectFlow:true, nodeStudy:study});
+        const other = await inspect(variant.svg, {inspectFlow:true, nodeStudy:study, routes:fixture.routes});
         problems.push(...svgFailures(variant,model,other), ...drawingFlowFailures(model,other.flow,undefined,study));
+        if (fixture.routes && !problems.length) problems.push(...drawnRouteFailures(variant.scene,model,other.flow,scheme));
         if (drawing.title !== other.title) problems.push('accessible title changed');
         if (!isDeepStrictEqual(variant,await sample())) problems.push('fresh-process output differs');
       }
@@ -243,7 +245,7 @@ export function createEngine(candidate) {
 
   async function runPhase(fixture, operation, policy) {
     if (!productOperations.has(operation)) throw new Error(`Unknown product operation: ${operation}`);
-    const nodeStudy = fixture.nodeStudy;
+    const {nodeStudy, routes} = fixture;
     const request = async (source = fixture.source, scheme = nodeStudy?.scheme, phase = operation) => {
       const start = performance.now();
       const color = phase === 'render' && scheme ? {colorScheme:scheme} : {};
@@ -276,7 +278,7 @@ export function createEngine(candidate) {
       };
       try {
         row.failures.push(...compareResponse(actual, check));
-        if (actual?.status === 'ok' && nodeStudy && check.operation === 'determinism') {
+        if (actual?.status === 'ok' && (nodeStudy || routes) && check.operation === 'determinism') {
           // The paired render check inspects all three paintings against the model.
           if (!isDeepStrictEqual(actual,(await request()).actual)) row.failures.push('fresh-process output differs');
         } else if (actual?.status === 'ok') {
@@ -296,7 +298,8 @@ export function createEngine(candidate) {
               if (control.status !== 'ok') row.failures.push('span control failed');
               controlScene = control.scene;
             }
-            row.failures.push(...layoutFlowFailures(actual.scene, check.expected, controlScene));
+            row.failures.push(...layoutFlowFailures(actual.scene, check.expected, controlScene, routes));
+            if (routes) row.failures.push(...routeFailures(actual.scene,check.expected.model,routes));
             if (nodeStudy && operation === 'layout') {
               const { short, plain } = nodeStudy;
               const control = short || plain ? (await request(short ?? plain)).actual : null;
@@ -324,12 +327,18 @@ export function createEngine(candidate) {
                 row.failures.push(...xyDrawingFailures(actual.scene, check.expected.model, await inspection));
               }
             } else {
-              inspection ??= inspect(actual.svg, { recordPalette, inspectFlow, nodeStudy });
+              inspection ??= inspect(actual.svg, { recordPalette, inspectFlow, nodeStudy, routes });
               const drawing = await inspection;
               row.failures.push(...svgFailures(actual, check.expected.model, drawing));
               if (check.expected.inspectFlow && !row.failures.length) {
-                row.failures.push(...layoutFlowFailures(drawing.scene, check.expected, controlScene));
+                row.failures.push(...layoutFlowFailures(drawing.scene, check.expected, controlScene, routes));
                 row.failures.push(...drawingFlowFailures(check.expected.model, drawing.flow, undefined, nodeStudy));
+              }
+              if (routes && !drawing.failures.length && !geometryFailures(actual.scene,check.expected.model).length) {
+                if (!nodeStudy && !isDeepStrictEqual(actual.scene,(await request(fixture.source,null,'layout')).actual.scene)) {
+                  row.failures.push('render differs from layout');
+                }
+                row.failures.push(...drawnRouteFailures(actual.scene,check.expected.model,drawing.flow,nodeStudy?.scheme));
               }
               if (nodeStudy) {
                 row.failures.push(...await nodeExports(fixture,request,actual,drawing,check.expected.model));

@@ -74,27 +74,26 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
   const item = id => capabilities.find(c => c.id === id);
   const next = () => nextCapability(backlog)?.id;
   assert.ok(accepted.has('FC051') && accepted.has('FC039'));
+  accepted.delete('FC045');
+  accepted.delete('FC053');
   accepted.delete('FC052');
   assert.equal(next(), 'FC052');
   const snapshot = renderQueue(backlog, map);
   assert.match(snapshot, /Ready in priority order \(1\)\n\n- \[FC052 #197\]/);
-  assert.match(snapshot, /Needs specification \(1\)\n\n- \[FC053 #198\].*needs \[FC052 #197\]/);
+  assert.match(snapshot, /Waiting on dependencies \(2\)\n\n- \[FC053 #198\].*needs \[FC052 #197\]/);
   assert.match(snapshot, /\[FC045 #134\].*needs \[FC053 #198\]/);
   assert.deepEqual(priorityOrder(capabilities).filter(c => c.queue === 'deferred').map(c => map.issues[c.id]),
     [138, 131, 133, 130, 136, 135, 132, 129, 137, 141]);
   // Scheduling must not make an existing evaluation depend on an unwritten contract.
   assert.deepEqual(selectedIds(backlog, 'FC045'), new Set([...accepted, 'FC045']));
-  // Simulate separate specification approvals in reverse order. No product or fixture writes.
+  // Neither proposal can release downstream work without its checks.
   const nodes = item('FC052'), connectors = item('FC053');
   assert.deepEqual([nodes.priority, connectors.priority, item('FC045').priority], [41, 42, 43]);
-  const checks = nodes.acceptanceCriteria;
-  nodes.acceptanceCriteria = [];
-  connectors.specification = 'specified';
-  assert.equal(next(), undefined);
-  connectors.acceptanceCriteria = ['turn:render'];
-  assert.equal(next(), undefined);
-  nodes.acceptanceCriteria = checks;
   for (const id of ['FC052', 'FC053', 'FC045']) {
+    const checks = item(id).acceptanceCriteria;
+    item(id).acceptanceCriteria = [];
+    assert.equal(next(), undefined);
+    item(id).acceptanceCriteria = checks;
     assert.equal(next(), id);
     accepted.add(id);
   }
@@ -107,6 +106,8 @@ test('accepting named edges cannot revive the superseded dash proposal', async (
   const map = await json('factory/github-issues.json');
   const dash = backlog.capabilities.find(c => c.id === 'FC050');
   backlog.accepted.add('FC052');
+  backlog.accepted.add('FC053');
+  backlog.accepted.add('FC045');
   const ids = selectedIds(backlog, 'FC050');
   assert.ok(ids.has('FC049') && ids.has('FC016'));
   assert.ok(dash.acceptanceCriteria.includes('edge-motion-samples:renderFrame'));
