@@ -4,6 +4,28 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('destination circles preserve adjacent IDs and stay local to their own links', async () => {
+  const source = 'flowchart LR\norder--ooffer --- xray --> ok --o order';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.nodes.map(node => node.id), ['order', 'offer', 'xray', 'ok']);
+  assert.deepEqual(model.edges, [
+    { source: 'order', target: 'offer', label: '', directed: true, endTip: 'circle' },
+    { source: 'offer', target: 'xray', label: '', directed: false },
+    { source: 'xray', target: 'ok', label: '', directed: true },
+    { source: 'ok', target: 'order', label: '', directed: true, endTip: 'circle' },
+  ]);
+  const { scene, svg } = await run('render', source);
+  assert.deepEqual(scene, (await run('layout', source.replaceAll('--o', '-->'))).scene);
+  const markers = new Map(Array.from(svg.matchAll(/<marker id="([^"]+)"[^>]*><(circle|path) /g),
+    ([, id, shape]) => [id, shape]));
+  assert.equal(markers.size, 2);
+  const edges = svg.match(/<path data-edge-source="[^>]+>/g);
+  const tips = edges.map(path => markers.get(path.match(/marker-end="url\(#([^)]+)\)"/)?.[1]));
+  assert.deepEqual(tips, ['circle', undefined, 'path', 'circle']);
+  assert.doesNotMatch(edges[1], /marker-end=/);
+  assert.doesNotMatch(edges[0], /stroke-dasharray|marker-start/);
+});
+
 test('inline solid labels render like pipe labels in a mixed chain', async () => {
   const inline = 'flowchart LR\nwet{Wet batter?} --   Yes   --> bake[Bake longer] -->|Next| check -- retry --> wet';
   const pipes = inline.replace('--   Yes   -->', '-->|Yes|').replace('-- retry -->', '-->|retry|');
