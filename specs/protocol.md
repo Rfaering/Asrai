@@ -63,6 +63,8 @@ Invalid transport, thrown exceptions, nonzero exits, malformed results, timeout,
 
 FC050 also permits `renderFrame` on the specified ordinary flowchart with named edge animation. Use its source unchanged for the static render at phase zero. The only added presentation attribute is `stroke-dashoffset` for timestamped dash positions and that static baseline. The [sampling rule](flowchart-extensions.md#named-edges-and-motion) is independent of the following storyboard grammar.
 
+For [FC053 connectors](connector-routing.md), the existing ordered scene points describe the route in drawing order from source to target. A straight run has two points. A turn has enough intermediate points to follow the painted path by distance. A small themed source port is a centered decoration on a one-way arrow. It adds no semantic start tip or model field.
+
 ## Timestamped flowchart frames
 
 The [animation frame specification](animation-frames.md) defines the `renderFrame` operation. Its request has `protocolVersion: 1`, `operation: "renderFrame"`, the complete animated document in `source`, and `timestampMs` as a nonnegative safe integer.

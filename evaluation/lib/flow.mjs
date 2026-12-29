@@ -39,7 +39,7 @@ function diamondPortsMatch(scene, model) {
   return true;
 }
 
-export function layoutFlowFailures(scene, { leftOf, above, spanControl, model, diamondPorts }, baseline) {
+export function layoutFlowFailures(scene, { leftOf, above, spanControl, model, diamondPorts }, baseline, routes) {
   const failures = [];
   if (diamondPorts && !diamondPortsMatch(scene, model)) failures.push('diamond ports must preserve distinct offset lanes or the centered control');
   const node = (s,id) => s?.nodes?.find(n => n.id === id);
@@ -54,7 +54,7 @@ export function layoutFlowFailures(scene, { leftOf, above, spanControl, model, d
         (node(scene,'C') && !(node(scene,'B').x > node(scene,'C').x))) failures.push('minimum span did not increase');
   }
   for (const n of model.nodes) {
-    if (['rect','rounded','diamond'].includes(n.shape)) continue;
+    if (['rect','rounded','diamond'].includes(n.shape) || (routes?.lanes && n.shape === 'circle')) continue;
     const bounds = node(scene,n.id);
     for (const {source,points} of scene.edges) {
       if (source === n.id && (Math.abs(points[0].x-bounds.x-bounds.width) > 1 ||
@@ -86,8 +86,10 @@ export function drawingFlowFailures(model, drawing, dash, study) {
   if (drawing.edges.length !== model.edges.length) failures.push('visible edge count differs');
   for (const [i, edge] of model.edges.entries()) {
     const actual = drawing.edges[i];
+    // An optional centered port in a themed export is decoration, never a semantic tip.
+    const port = study?.scheme && edge.directed && !edge.startTip && actual?.port;
     if (!actual?.visible || actual.source !== edge.source || actual.target !== edge.target ||
-        actual.start !== (edge.startTip ?? null) || actual.end !== (edge.directed ? edge.endTip ?? 'arrow' : null)) {
+        actual.start !== (port ? 'circle' : edge.startTip ?? null) || actual.end !== (edge.directed ? edge.endTip ?? 'arrow' : null)) {
       failures.push('edge order, visibility or tips differ: ' + i);
       continue;
     }

@@ -61,6 +61,12 @@ try {
     const results = run => run.checks.map(({operation,outcome,failures})=>({operation,outcome,failures}));
     assert.ok(observed.checks.every(c=>['pass','fail'].includes(c.outcome)));
     assert.deepEqual(results(observed),results(expected));
+    const routes = (await readCases(new Set(['FC053']),policy.seed)).find(f=>f.id==='routes-cafe');
+    for (const phase of ['layout','render']) {
+      const live = await fetch(new URL('/api/run?case=routes-cafe&operation='+phase,main.url)).then(r=>r.json());
+      assert.ok(live.checks.length && live.checks.every(c=>['pass','fail'].includes(c.outcome)));
+      assert.deepEqual(results(live),results(await checker.runPhase(routes,phase,policy)));
+    }
   } finally { await checker.close(); }
   await verifyPlayback(page, main.url);
   assert.deepEqual(errors, []);

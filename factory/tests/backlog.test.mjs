@@ -31,7 +31,7 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
     b => b.capabilities[0].queueAfter = 'missing',
     b => b.capabilities[0].queueAfter = 'FC052',
     b => b.capabilities.find(c => c.id === 'FC052').queueAfter = 'FC045',
-    b => b.capabilities.find(c => c.id === 'FC053').specification = 'specified',
+    b => b.capabilities.find(c => c.id === 'FC053').acceptanceCriteria = [],
   ];
   for (const change of changes) {
     const backlog = structuredClone(original);

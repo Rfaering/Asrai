@@ -45,7 +45,7 @@ function subgraphGeometryFailures(scene, model, nodes) {
 
 // Test the semantic silhouette independently of the product's routing code.
 // The scene supplies only the box. Work in coordinates centered on that box.
-function containsPoint(shape, { width, height }, x, y) {
+export function containsPoint(shape, { width, height }, x, y) {
   const a = width / 2, b = height / 2;
   const dx = Math.abs(x), dy = Math.abs(y);
   if (dx > a || dy > b) return false;

@@ -157,7 +157,7 @@ export async function observe(browser, source, config, { render=false, recordPal
     return result;
   } finally { await page.close(); }
 }
-export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route, inspectFlow=false, nodeStudy, xy=false }={}) {
+export async function inspectSvg(browser, svg, { recordPalette=false, recordFrame=false, markerProgress, route, inspectFlow=false, nodeStudy, routes, xy=false }={}) {
   const page=await browser.page();
   try {
     // Inspect as inert XML before attaching to a DOM. No candidate script is executed.
@@ -457,7 +457,7 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
       return result;
     },{svg,recordPalette,recordFrame,markerProgress,route,inspectFlow,xy}));
     if (xy && !inspected.failures.length) return await bounded(page.evaluate(measureBars));
-    if (inspectFlow && !inspected.failures.length) inspected.flow = await bounded(page.evaluate(inspectFlowDrawing, nodeStudy));
+    if (inspectFlow && !inspected.failures.length) inspected.flow = await bounded(page.evaluate(inspectFlowDrawing, {study:nodeStudy, routes}));
     return inspected;
   } finally { await page.close(); }
 }

@@ -34,8 +34,8 @@ async function catalog() {
     readBacklog(), json('specs/policy.json'), readFrameCases(),
   ]);
   const ids = new Set(capabilities.filter(({ specification }) => specification === 'specified').map(({ id }) => id));
-  const cases = (await readCases(ids, policy.seed)).map(({ id, source, checks, nodeStudy }) =>
-    ({ id, source, checks, nodeStudy }));
+  const cases = (await readCases(ids, policy.seed)).map(({ id, source, checks, nodeStudy, routes }) =>
+    ({ id, source, checks, nodeStudy, routes }));
   const frameFixtures = new Map();
   for (const fixture of fixtures) {
     const { capability, diagnostic } = fixture;

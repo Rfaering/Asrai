@@ -1556,16 +1556,60 @@
       "milestone": "flowchart-visual-v1",
       "description": "Draw clear arrowheads and gentle turns between lanes",
       "referenceBehaviour": {
-        "version": "Asrai visual study",
-        "source": "specs/flowchart-extensions.md",
-        "fixtures": []
+        "version": "11.17.2",
+        "source": "specs/connector-routing.md",
+        "fixtures": [
+          "routes-cafe",
+          "routes-services",
+          "routes-lr",
+          "routes-rl",
+          "routes-tb",
+          "routes-bt",
+          "routes-styles"
+        ]
       },
       "dependencies": [
         "FC051",
         "FC052"
       ],
-      "acceptanceCriteria": [],
-      "specification": "deferred"
+      "acceptanceCriteria": [
+        "routes-cafe:validate",
+        "routes-cafe:parse",
+        "routes-cafe:layout",
+        "routes-cafe:render",
+        "routes-cafe:determinism",
+        "routes-services:validate",
+        "routes-services:parse",
+        "routes-services:layout",
+        "routes-services:render",
+        "routes-services:determinism",
+        "routes-lr:validate",
+        "routes-lr:parse",
+        "routes-lr:layout",
+        "routes-lr:render",
+        "routes-lr:determinism",
+        "routes-rl:validate",
+        "routes-rl:parse",
+        "routes-rl:layout",
+        "routes-rl:render",
+        "routes-rl:determinism",
+        "routes-tb:validate",
+        "routes-tb:parse",
+        "routes-tb:layout",
+        "routes-tb:render",
+        "routes-tb:determinism",
+        "routes-bt:validate",
+        "routes-bt:parse",
+        "routes-bt:layout",
+        "routes-bt:render",
+        "routes-bt:determinism",
+        "routes-styles:validate",
+        "routes-styles:parse",
+        "routes-styles:layout",
+        "routes-styles:render",
+        "routes-styles:determinism"
+      ],
+      "specification": "specified"
     },
     {
       "id": "XY001",
