@@ -23,19 +23,26 @@ function scopeFor({ id, milestone, referenceBehaviour }) {
 export function capabilityIssue(capability, fixtures, links={}, accepted=new Set(), frameCases=[]) {
   const frames=frameCases.filter(f=>f.capability===capability.id);
   const example=frames[0]??fixtures.find(f=>f.checks.some(c=>c.capability===capability.id));
-  const dependencies=capability.dependencies.length?capability.dependencies.map(id=>links[id]?`- ${id}: #${links[id]}`:`- ${id}`).join('\n'):'None. This is the first independently verifiable increment.';
+  let dependencies=capability.dependencies.length?capability.dependencies.map(id=>links[id]?`- ${id}: #${links[id]}`:`- ${id}`).join('\n'):'None.';
+  if (capability.queueAfter) {
+    const id = capability.queueAfter;
+    dependencies += `\n\nWait for acceptance of ${id}${links[id] ? ' (#' + links[id] + ')' : ''} before implementation.`;
+  }
   const expected=example?.samples??example?.diagnostic??example?.checks.find(c=>c.capability===capability.id)?.expected;
   const stage=capabilityStage(capability,accepted);
   const progress=stage==='accepted'||stage==='deferred'?[`stage:${stage}`]:[];
   const deferred=capability.specification==='deferred';
-  const evaluation=deferred?(frames.length?'Enable the authored frame criteria once #40 supports trusted animation evidence.':'Discover the behavior and propose executable criteria in a specification PR before implementation.'):`A separate review agent runs trusted evaluation for ${capability.id}, its dependencies and all accepted regressions. The reviewer and orchestrator inspect the final images separately. Merging under the [risk and handoff policy](https://github.com/Rfaering/Asrai/blob/main/docs/github-workflow.md#risk-and-handoff) records acceptance.`;
-  const evidence=deferred
+  const evaluation=capability.queue === 'superseded' ? 'Superseded. Keep the examples for historical comparison only.' :
+    capability.queue === 'deferred' ? 'Deferred. A reviewed queue change is required before implementation.' :
+    deferred ? 'Discover the behavior and propose executable criteria in a specification PR before implementation.' :
+    `A separate review agent runs trusted evaluation for ${capability.id}, its dependencies and all accepted regressions. The reviewer and orchestrator inspect the final images separately. Merging under the [risk and handoff policy](https://github.com/Rfaering/Asrai/blob/main/docs/github-workflow.md#risk-and-handoff) records acceptance.`;
+  const evidence=deferred || capability.queue
     ?'Explain the proposed contract and its scope, show versioned reference observations and executable examples, and describe remaining unknowns.'
     :'- Explain the technical changes and affected interfaces with a worked source and result.\n- List the related tests and embed screenshots from the live Asrai test explorer showing matching expectations.\n- Summarize independent review and trusted checks. Use `Closes #N` and include the capability acceptance entry in this feature PR.';
   const xy=capability.id.startsWith('XY');
-  const purpose=xy?'One independently reviewable XY bar chart increment.':frames.length?'This is one independently reviewable Asrai animation increment.':'This is one bounded increment toward independently parsing, laying out and rendering Mermaid-compatible flowcharts. It does not authorize broader Mermaid support.';
+  const purpose=deferred?'This issue reserves a place for a separate specification.':xy?'One independently reviewable XY bar chart increment.':frames.length?'This is one independently reviewable Asrai animation increment.':'This is one bounded increment toward independently parsing, laying out and rendering Mermaid-compatible flowcharts. It does not authorize broader Mermaid support.';
   const scope=scopeFor(capability);
-  const reference=frames.length?capability.referenceBehaviour.version:`Mermaid ${capability.referenceBehaviour.version}`;
+  const reference=frames.length || deferred ? capability.referenceBehaviour.version:`Mermaid ${capability.referenceBehaviour.version}`;
   const criteria=capability.acceptanceCriteria.length?capability.acceptanceCriteria:frames.map(({id})=>`${id}:renderFrame`);
   return {
     title:`[${capability.id}] ${capability.description}`,

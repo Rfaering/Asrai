@@ -19,6 +19,7 @@ test('planning reads fetched main, respects priority and never issues a build pa
   const capabilities = [1, 2, 3, 4].map(n => ({
     id: 'FC00' + n, priority: n, dependencies: n === 2 ? ['FC001'] : [],
     specification: n === 4 ? 'deferred' : 'specified',
+    acceptanceCriteria: n === 4 ? [] : ['example:parse'],
   }));
   await save('specs/capabilities.json', { capabilities });
   await save('factory/github-issues.json', { issues: { FC001: 2, FC002: 3, FC003: 4, FC004: 5 } });
@@ -42,6 +43,22 @@ test('planning reads fetched main, respects priority and never issues a build pa
   assert.equal(plan(cwd, '2').stage, 'accepted');
   assert.deepEqual(plan(cwd), { main: updated, action: 'empty', remaining: [{ id: 'FC004', stage: 'deferred', missing: [] }] });
   assert.deepEqual(plan(cwd, '63'), { main: updated, action: 'inspect-issue', issue: 63 });
+  // Give FC004 a queue prerequisite unrelated to the checks in its contract.
+  capabilities[3].specification = 'specified';
+  capabilities[3].acceptanceCriteria = ['example:parse'];
+  capabilities[3].queueAfter = 'FC003';
+  capabilities[1].queue = 'deferred';
+  capabilities[0].queue = 'superseded';
+  await save('specs/capabilities.json', { capabilities });
+  await publish([]);
+  assert.equal(plan(cwd).capability, 'FC003');
+  assert.equal(plan(cwd, '2').stage, 'superseded');
+  assert.equal(plan(cwd, '3').stage, 'deferred');
+  assert.deepEqual(plan(cwd, '5').missing, ['FC003']);
+  await publish(['FC003']);
+  assert.equal(plan(cwd, '5').capability, 'FC004');
+  await publish(['FC003','FC004']);
+  assert.equal(plan(cwd).action, 'empty');
   await assert.rejects(readFile(resolve(cwd, '.factory/task.json')), { code: 'ENOENT' });
 });
 

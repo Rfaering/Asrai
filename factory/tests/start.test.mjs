@@ -50,7 +50,7 @@ test('a saved checkout plans with current main code and instructions or stops wi
   await put('factory/selection.mjs', selection);
   await put('factory/backlog.mjs', await source('backlog.mjs'));
   await put('specs/capabilities.json', JSON.stringify({ capabilities: ['FC001', 'FC002'].map((id, priority) =>
-    ({ id, priority, specification: 'specified', dependencies: [] })) }));
+    ({ id, priority, specification: 'specified', dependencies: [], acceptanceCriteria: ['example:parse'] })) }));
   await put('specs/accepted.json', '["FC001"]');
   await put('factory/github-issues.json', '{"issues":{"FC001":2,"FC002":3}}');
   const workflow = JSON.stringify({ stages: { implement: { skill: 'asrai-next' }, spec: { skill: 'asrai-spec' } } });

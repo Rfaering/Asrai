@@ -158,6 +158,17 @@ test('issue exports preserve criteria, dependencies, provenance and deferred sco
   assert.match(deferred.body, /before implementation/);
 });
 
+test('issue drafts distinguish a specification, a queue hold and superseded evidence', async () => {
+  const fixtures = await json('fixtures/flowchart/cases.json');
+  const draft = id => capabilityIssue(caps.find(c => c.id === id), fixtures, issues).body;
+  assert.match(draft('FC052'), /No executable example is approved/);
+  assert.doesNotMatch(draft('FC052'), /Mermaid Asrai/);
+  assert.match(draft('FC045'), /Wait for acceptance of FC053 \(#198\)/);
+  assert.match(draft('FC040'), /Deferred\. A reviewed queue change/);
+  assert.match(draft('FC050'), /Superseded\./);
+  assert.doesNotMatch(draft('FC050'), /Closes #N/);
+});
+
 test('explorer evidence groups checks by displayed case and phase and requires a passing report', () => {
   const line = (operation, capability = 'FC012') => ({ caseId: 'edge-label', operation, capability, outcome: 'pass' });
   const report = { requestedCapability: 'FC012', summary: { failed: 0 }, results: [line('parse', 'FC005'), line('render'), line('determinism')] };

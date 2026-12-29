@@ -13,14 +13,17 @@ const work = capabilities.filter(c => c.milestone === 'flowchart-extensions-v1')
 const before = new Set(capabilities.filter(c => c.priority <= 24).map(c => c.id));
 const cases = await readCases(new Set(work.map(c => c.id)), 1729);
 
-test('the 26 increments select in order and have executable positive and negative checks', async () => {
+test('all 26 extensions retain their executable checks, including work outside the active queue', async () => {
   const accepted = new Set(before);
   const links = (await json('factory/github-issues.json')).issues;
   assert.equal(work.length,26);
   assert.deepEqual(work.filter(c => capabilityStage(c,accepted) === 'blocked').map(c=>c.id),
-    ['FC034','FC035','FC047','FC050']);
+    ['FC034','FC035','FC045']);
   for (const [index,c] of work.entries()) {
-    assert.equal(nextCapability({capabilities:work,accepted}).id,c.id);
+    if (index < 15) {
+      assert.equal(nextCapability({capabilities:work,accepted}).id,c.id);
+      accepted.add(c.id);
+    }
     assert.equal(links[c.id],114+index);
     const fixtures = cases.filter(f => f.checks.some(check => check.capability === c.id));
     const valid = fixtures.filter(f => f.graph);
@@ -36,8 +39,8 @@ test('the 26 increments select in order and have executable positive and negativ
     }
     const rejection = fixtures.find(f=>!f.graph).checks[0];
     assert.ok(compareResponse({status:'ok',accepted:true,diagramType:'flowchart',diagnostics:[]},rejection).length);
-    accepted.add(c.id);
   }
+  assert.equal(nextCapability({capabilities:work,accepted}), undefined);
 });
 
 test('FC051 follows FC038 without disturbing the extension order', async () => {

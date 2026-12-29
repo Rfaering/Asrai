@@ -1,4 +1,11 @@
 import { operationFor } from '../evaluation/lib/operations.mjs';
+import { prerequisites } from './backlog.mjs';
+
+// Only these capabilities receive the corresponding cases from generatedChecks.
+const generated = new Map([
+  ['FC007', ['generated:statement-permutations']],
+  ['FC012', ['generated:alpha-renaming', 'generated:whitespace-invariance']],
+]);
 
 export function validateBacklog(document,fixtures,accepted,frameCases=[]) {
   const errors=[];
@@ -9,8 +16,14 @@ export function validateBacklog(document,fixtures,accepted,frameCases=[]) {
   const acceptedIds=new Set(accepted);
   if(acceptedIds.size!==accepted.length || accepted.some(id=>byId.get(id)?.specification!=='specified'))errors.push('invalid accepted capability');
   for(const c of caps) {
-    const allowed=['id','priority','milestone','description','referenceBehaviour','dependencies','acceptanceCriteria','specification'];
+    const allowed=['id','priority','milestone','description','referenceBehaviour','dependencies','acceptanceCriteria','specification','queue','queueAfter'];
     if(Object.keys(c).some(key=>!allowed.includes(key)))errors.push(`${c.id} unknown field`);
+    if ('queue' in c && (!['deferred','superseded'].includes(c.queue) || acceptedIds.has(c.id))) {
+      errors.push(`${c.id} invalid queue state`);
+    }
+    if ('queueAfter' in c && (!byId.has(c.queueAfter) || c.dependencies?.includes(c.queueAfter) || 'queue' in c)) {
+      errors.push(`${c.id} invalid queue prerequisite`);
+    }
     if(!/^(?:FC|XY)\d{3}$/.test(c.id) || typeof c.description!=='string' || !c.description || !Number.isInteger(c.priority) || c.priority<1 || typeof c.milestone!=='string' || !['specified','deferred'].includes(c.specification))errors.push(`invalid capability ${c.id}`);
     for(const key of ['dependencies','acceptanceCriteria']) {
       if(!Array.isArray(c[key]) || c[key].some(v=>typeof v!=='string') || new Set(c[key]).size!==c[key].length)errors.push(`${c.id} invalid ${key}`);
@@ -21,13 +34,14 @@ export function validateBacklog(document,fixtures,accepted,frameCases=[]) {
     for(const dep of c.dependencies??[])if(!byId.has(dep)||dep===c.id)errors.push(`${c.id} invalid dependency ${dep}`);
     for(const id of c.referenceBehaviour?.fixtures??[])if(!fixtures.some(f=>f.id===id)&&!frameCases.some(f=>f.id===id&&f.capability===c.id))errors.push(`${c.id} unknown fixture ${id}`);
     const expected=fixtures.flatMap(f=>f.checks.filter(k=>k.capability===c.id).map(k=>`${f.id}:${k.operation}`));
+    expected.push(...(generated.get(c.id) ?? []));
     if(c.specification==='specified')expected.push(...frameCases.filter(f=>f.capability===c.id).map(f=>`${f.id}:renderFrame`));
     for(const criterion of expected)if(!c.acceptanceCriteria?.includes(criterion))errors.push(`${c.id} missing criterion ${criterion}`);
-    for(const criterion of c.acceptanceCriteria??[])if(!expected.includes(criterion) && !['generated:statement-permutations','generated:alpha-renaming','generated:whitespace-invariance'].includes(criterion))errors.push(`${c.id} unknown criterion ${criterion}`);
-    if(acceptedIds.has(c.id) && c.dependencies?.some(d=>!acceptedIds.has(d)))errors.push(`${c.id} accepted before its dependencies`);
+    for(const criterion of c.acceptanceCriteria??[])if(!expected.includes(criterion))errors.push(`${c.id} unknown criterion ${criterion}`);
+    if(acceptedIds.has(c.id) && prerequisites(c).some(d=>!acceptedIds.has(d)))errors.push(`${c.id} accepted before its dependencies`);
   }
   const visiting=new Set(),done=new Set();
-  function visit(id) {if(visiting.has(id)){errors.push('capability dependency cycle');return;}if(done.has(id)||!byId.has(id))return;visiting.add(id);for(const dep of byId.get(id).dependencies??[])visit(dep);visiting.delete(id);done.add(id);}
+  function visit(id) {if(visiting.has(id)){errors.push('capability dependency cycle');return;}if(done.has(id)||!byId.has(id))return;visiting.add(id);for(const dep of prerequisites(byId.get(id)))visit(dep);visiting.delete(id);done.add(id);}
   caps.forEach(c=>visit(c.id));
   const ids=new Set();
   for(const f of fixtures) {

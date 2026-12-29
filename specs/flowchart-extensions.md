@@ -22,9 +22,23 @@ Use the [flowchart cases](../fixtures/flowchart/cases.json) by the names below. 
 - `validate` accepts the positive inputs without diagnostics. `parse` returns the exact `graph` in first mention order with edges in source order. The new optional properties appear only when used. Keep the existing source, target, label and directed fields. Resolve node names once. Keep independent facts such as stroke and tip separate.
 - `layout` and `render` use the graph or its explicit `projection` for visible geometry. Keep finite bounds, nonoverlap, group containment, edge multiplicity and attached endpoints. The SVG must agree with the scene and have visible, fitting text and an accessible title. Use the existing node, edge and group attributes. Draw paths in authored order. Use the default palette and normal text weight 400 unless overridden. Keep the opaque white canvas behind all artwork. The stroke controls use unscaled paths and node outlines. Keep each marker and its reference point within its viewport. Controls measure computed paint in Chromium.
 - The examples specify small positive forms and selected rejections. Unsupported combinations remain outside each increment. Preserve accepted features when adding a neighbor. No general CSS, embedded HTML, script, arbitrary metadata, alternate diagram family, integration or inspector is authorized.
-- Proposal order follows numeric priority. Only FC034, FC035, FC047 and FC050 wait on new work. Follow [the workflow](../docs/github-workflow.md) for a separate engine PR per issue, developer tests, trusted evaluation and explorer evidence. Each website record is a planning decision. Reconcile delivery before feature handoff, independently of acceptance.
+- The [registry](capabilities.json) sets delivery order independently of the order of these examples. Follow [the workflow](../docs/github-workflow.md) for a separate engine PR per issue, developer tests, trusted evaluation and explorer evidence. Each website record is a planning decision. Reconcile delivery before feature handoff, independently of acceptance.
 
 [Stroke and direction](#stroke-and-direction) · [Node outlines](#node-outlines) · [Labels and tips](#labels-and-tips) · [Ordering and branching](#ordering-and-branching) · [Group boundaries](#group-boundaries) · [Paint and text](#paint-and-text) · [Named edges and motion](#named-edges-and-motion)
+
+## Static visual work
+
+The [owner's examples](https://github.com/Rfaering/Asrai/issues/195) start with ordinary flowcharts. The [queue proposal](https://github.com/Rfaering/Asrai/issues/196) reserves two positions after the accepted contour fix and longer link. Each needs its own reviewed specification and executable checks before implementation. The examples below describe the questions for those reviews. They grant no new syntax or rendering behavior.
+
+| Priority | Issue | Review question |
+| --- | --- | --- |
+| 41 | [FC052 · Nodes](https://github.com/Rfaering/Asrai/issues/197) | In both automatic layouts, can a longer Order desk label fit without clipping, overlap or loss of the decision outline? Preserve FC010 and FC051. |
+| 42 | [FC053 · Connectors](https://github.com/Rfaering/Asrai/issues/198) | After FC052, does Kiosk → Order desk → Kitchen stay straight while the path from Mobile app turns smoothly? Check both ends against the outline as in FC051. |
+| 43 | [FC045 · One fill](https://github.com/Rfaering/Asrai/issues/134) | After FC053, compare Barista with Kitchen. Does changing one fill preserve the other nodes, labels and routes? |
+
+With only the existing contracts, the queue has **no ready build**. Approving the node specification makes FC052 eligible. Accepting its product change satisfies the prerequisite for FC053, which also needs its own approved specification. Only acceptance of FC053 releases FC045. Its existing fill checks can still run separately against FC015.
+
+The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. Icons, interaction and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
 
 ## Stroke and direction
 
@@ -448,6 +462,8 @@ Guide: Styling\
 Try: Make Hot bold and compare it with a plain label.
 
 ## Named edges and motion
+
+The [moving-dash proposal](https://github.com/Rfaering/Asrai/issues/139) is superseded. The FC050 examples, observations, frame samples and original guide idea below remain for comparison only. Accepting edge names cannot release FC050 or request a guide. FC049 remains independently useful for distinguishing parallel links.
 
 Bind one unique ASCII edge name to a solid directed link, then resolve one trailing `animate: true` statement by that ID. A bare ID has no visible effect. Preserve the unselected path, arrowheads, label, title, scene and route throughout motion.
 
