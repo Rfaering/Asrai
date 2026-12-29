@@ -25,11 +25,11 @@ function nodeBox({ id, label, shape }) {
 
 function* connectedComponents(nodes, edges) {
   const graph = new Map(nodes.map(({ id }) => [id, { id, incoming: [], outgoing: [] }]));
-  for (const { source, target } of edges) {
+  for (const { source, target, minSpan = 1 } of edges) {
     if (source === target) continue;
     const from = graph.get(source);
     const to = graph.get(target);
-    from.outgoing.push(to);
+    from.outgoing.push({ target: to, minSpan });
     to.incoming.push(from);
   }
 
@@ -39,7 +39,7 @@ function* connectedComponents(nodes, edges) {
     visited.add(first);
     const component = [first];
     for (const { incoming, outgoing } of component) {
-      for (const neighbor of [...incoming, ...outgoing]) {
+      for (const neighbor of [...incoming, ...outgoing.map(link => link.target)]) {
         if (visited.has(neighbor)) continue;
         visited.add(neighbor);
         component.push(neighbor);
@@ -69,9 +69,9 @@ function rankComponent(component) {
   while (pending.size) {
     const node = next < ready.length ? ready[next++] : firstCycleNode(pending);
     pending.delete(node);
-    for (const target of node.outgoing) {
+    for (const { target, minSpan } of node.outgoing) {
       if (!pending.has(target)) continue;
-      ranks.set(target, Math.max(ranks.get(target), ranks.get(node) + 1));
+      ranks.set(target, Math.max(ranks.get(target), ranks.get(node) + minSpan));
       const remaining = pending.get(target) - 1;
       pending.set(target, remaining);
       if (remaining === 0) ready.push(target);
@@ -146,7 +146,7 @@ function attach(point, neighbor, node) {
   point[axis] = center + Math.sign(point[axis] - center) * reach;
 }
 
-function routeBetween(from, to, length, breadth, offset) {
+function routeBetween(from, to, length, breadth, offset, occupiedCells) {
   const forward = to.along > from.along;
   const step = forward ? 1 : -1;
   const start = {
@@ -158,6 +158,10 @@ function routeBetween(from, to, length, breadth, offset) {
     across: to.across + breadth / 2 + offset,
   };
   const firstBend = start.along + step * gap / 2 + offset;
+
+  // A two-rank arrow can go straight if the skipped cell is empty.
+  if (occupiedCells && from.across === to.across && Math.abs(to.along - from.along) === 2 * (length + gap)
+    && !occupiedCells.has(`${(from.along + to.along) / 2},${from.across}`)) return [start, end];
 
   if (Math.abs(end.along - start.along) === gap) {
     if (start.across === end.across) return [start, end];
@@ -216,7 +220,9 @@ function placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed, cellWidth
       for (const id of child.descendants ?? [child.id]) representatives.set(id, child.id);
     }
     container.descendants = [...representatives.keys()];
-    const projected = edges.map(({ source, target }) => ({ source: representatives.get(source), target: representatives.get(target) }))
+    const projected = edges.map(({ source, target, minSpan }) => ({
+      source: representatives.get(source), target: representatives.get(target), minSpan,
+    }))
       .filter(({ source, target }) => source !== undefined && target !== undefined && source !== target);
     const width = Math.max(...container.children.map(child => child.width));
     const height = Math.max(...container.children.map(child => child.height));
@@ -263,6 +269,9 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
   const breadth = horizontal ? cellHeight : cellWidth;
   const grouped = subgraphs.length ? placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed, cellWidth, cellHeight) : null;
   const positions = grouped?.positions ?? placeNodes(nodes, edges, length, breadth, reversed);
+  // Only an ungrouped diagram has a single uniform rank grid.
+  const occupiedCells = !grouped && edges.some(edge => edge.minSpan)
+    ? new Set([...positions.values()].map(({ along, across }) => `${along},${across}`)) : null;
   const toPoint = ({ along, across }) => horizontal ? { x: along, y: across } : { x: across, y: along };
 
   // Keep scene arrays in model order so rendering can pair their entries directly.
@@ -272,7 +281,7 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
   });
   const bounds = new Map(sceneNodes.map((node, i) => [node.id, { ...node, shape: nodes[i].shape }]));
   const groups = edgeGroups(edges);
-  const sceneEdges = edges.map(({ source, target }, edgeIndex) => {
+  const sceneEdges = edges.map(({ source, target, minSpan }, edgeIndex) => {
     const from = positions.get(source);
     const to = positions.get(target);
     const { group: { count }, index } = groups[edgeIndex];
@@ -286,7 +295,7 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
     } else if (from.along === to.along) {
       points = routeBetween(swapAxes(from), swapAxes(to), breadth, length, offset).map(swapAxes);
     } else {
-      points = routeBetween(from, to, length, breadth, offset);
+      points = routeBetween(from, to, length, breadth, offset, minSpan === 2 ? occupiedCells : null);
     }
     const path = points.map(toPoint);
     attach(path[0], path[1], bounds.get(source));

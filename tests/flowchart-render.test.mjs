@@ -4,6 +4,22 @@ import { execute } from '../src/index.mjs';
 
 const run = (operation, source) => execute({ protocolVersion: 1, operation, source });
 
+test('a long arrow changes spacing without changing the solid line or its tip', async () => {
+  const source = 'flowchart LR\nbake[Bake]--->check{Ready?} --> serve[Serve]';
+  const { model } = await run('parse', source);
+  assert.deepEqual(model.edges, [
+    { source: 'bake', target: 'check', label: '', directed: true, minSpan: 2 },
+    { source: 'check', target: 'serve', label: '', directed: true },
+  ]);
+  const { svg } = await run('render', source);
+  const paths = svg.match(/<path data-edge-source="[^>]+>/g);
+  assert.equal(paths.length, 2);
+  assert.doesNotMatch(paths[0], /stroke-dasharray|marker-start/);
+  for (const path of paths) assert.match(path, /marker-end="url\(#[^)]+\)"/);
+  const width = path => path.match(/stroke-width="([^"]+)"/)[1];
+  assert.equal(width(paths[0]), width(paths[1]));
+});
+
 test('a two-ended arrow keeps its place in a chain and its reciprocal has a separate path', async () => {
   const source = 'flowchart RL\nA-->B<-->C --- D; C --> B';
   const { model } = await run('parse', source);
