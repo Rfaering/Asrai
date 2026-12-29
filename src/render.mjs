@@ -13,8 +13,6 @@ const activePaint = {
 };
 const completionColor = '#166534';
 const accentColors = { amber: '#b45309', green: '#15803d' };
-const arrowId = 'asrai-arrow';
-const accentArrowId = 'asrai-highlight-arrow';
 const textEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\r': '&#13;' };
 
 function renderLabel(label, attributes) {
@@ -138,16 +136,25 @@ function renderEdgeLabel(label, endpoints, points, canvasWidth) {
   return renderLabel(label, `${endpoints} x="${x + (right ? 6 : -6)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" dominant-baseline="central" font-size="${fontSize}"`);
 }
 
-function renderArrow(id, color) {
-  return `<marker id="${id}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="${color}"/></marker>`;
+function renderMarker(id, tip, color) {
+  const shape = tip === 'circle'
+    ? `<circle cx="4" cy="4" r="4" fill="${color}"/>`
+    : `<path d="M0 0 L8 4 L0 8 Z" fill="${color}"/>`;
+  return `<marker id="${id}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto">${shape}</marker>`;
 }
 
-function renderEdge({ source, target, points }, { label, directed, stroke }, canvasWidth, lineColor, accent) {
+function renderEdge({ source, target, points }, { label, directed, stroke, endTip }, canvasWidth, lineColor, accent, markers) {
   const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
   const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
   const width = accent ? 2.5 : stroke === 'thick' ? 3.5 : 1.5;
   const dash = stroke === 'dotted' ? ' stroke-dasharray="2 3"' : '';
-  const marker = directed ? ` marker-end="url(#${accent ? accentArrowId : arrowId})"` : '';
+  let marker = '';
+  if (directed) {
+    const tip = endTip === 'circle' ? 'circle' : 'arrow';
+    const id = accent ? `asrai-highlight-${tip}` : `asrai-${tip}`;
+    if (!markers.has(id)) markers.set(id, renderMarker(id, tip, accent ?? lineColor));
+    marker = ` marker-end="url(#${id})"`;
+  }
   const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
   return `<path ${endpoints} d="${path}" fill="none" stroke="${accent ?? lineColor}" stroke-width="${width}" stroke-linejoin="round"${dash}${marker}/>${text}`;
 }
@@ -161,22 +168,20 @@ export function renderFlowchart(model, scene, overrides, { nodeStates, movement 
   const palette = { ...defaultPalette, ...overrides };
   const accent = accentColors[movement?.accent];
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
+  const markers = new Map();
   const edges = scene.edges.map((edge, index) =>
-    renderEdge(edge, model.edges[index], width, palette.lineColor, index === movement?.edgeIndex ? accent : undefined));
+    renderEdge(edge, model.edges[index], width, palette.lineColor, index === movement?.edgeIndex ? accent : undefined, markers));
   const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index], palette, nodeStates?.get(node.id)));
   const subgraphs = (model.subgraphs ?? []).map(({ id, label }, index) => {
     const { x, y, width, height } = scene.subgraphs[index];
     const text = renderLabel(label, `x="${x + 16}" y="${y + 22}" font-size="${labelSize(label, width - 32, 14)}"`);
     return `<g data-subgraph-id="${id}"><rect data-subgraph-shape="true" x="${x}" y="${y}" width="${width}" height="${height}" fill="none" stroke="#64748b" stroke-width="1.5"/>${text}</g>`;
   });
-  const arrows = model.edges.some(({ directed }) => directed)
-    ? `<defs>${renderArrow(arrowId, palette.lineColor)}${accent ? renderArrow(accentArrowId, accent) : ''}</defs>`
-    : '';
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" role="img" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="sans-serif" fill="#172b44">`,
     '<title>Flowchart</title>',
-    arrows,
+    markers.size && `<defs>${[...markers.values()].join('')}</defs>`,
     `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
     ...subgraphs,
     ...edges,

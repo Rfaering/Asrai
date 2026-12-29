@@ -416,6 +416,19 @@ animation {
   assert.deepEqual(await frame(source, 1900), await frame(source.replaceAll(/ highlight \w+/g, ''), 1900));
 });
 
+test('a highlighted circle tip keeps its shape without recoloring the other circle', async () => {
+  const source = `animated-flowchart LR
+A(First) --o B(Second) --o C(Third)
+animation {
+  move A -> B from 0ms to 1000ms with handoff highlight green
+}`;
+  const { svg } = await frame(source, 400);
+  const fills = new Map(Array.from(svg.matchAll(/<marker id="([^"]+)"[^>]*><circle [^>]+fill="([^"]+)"/g),
+    ([, id, color]) => [id, color]));
+  const tips = Array.from(svg.matchAll(/marker-end="url\(#([^)]+)\)"/g), ([, id]) => fills.get(id));
+  assert.deepEqual(tips, ['#15803d', '#475569']);
+});
+
 test('a highlight overrides a thick stroke only during the handoff', async () => {
   const source = `animated-flowchart LR
   open(Open) ==> review(Review) -.-> done(Done)
