@@ -122,7 +122,7 @@ export const guides = [
       },
       {
         title: 'Hand over the receipt',
-        explanation: 'What does the cashier give you after you pay? Follow the arrow from the Pay box to the receipt. The wavy edge comes from `shape: doc`.',
+        explanation: 'What does the cashier give you after you pay? Follow the arrow from Pay to the receipt. Use `shape: doc` for the wavy edge.',
         exercise: 'Change “Printed receipt” to “Gift receipt”. Look for the new label on the same sheet of paper inside Counter.',
         source: `flowchart LR
   subgraph front [Counter]

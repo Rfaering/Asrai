@@ -52,8 +52,12 @@ function fitRow(svg, scene) {
   if (!Number.isFinite(max) || max < 14) return;
   // Reserve space above the baseline for the larger group heading.
   heading.setAttribute('y', group.y + 32);
+  // Use half the outer margin so narrow screens can fit the group border.
   // Aim for 14 screen pixels, allowing 11 before the row must scroll.
-  svg.style.minWidth = `${scene.width * 11 / max}px`;
+  const inset = Math.min(group.x, scene.width - group.x - group.width) / 2;
+  const width = scene.width - 2 * inset;
+  svg.setAttribute('viewBox', `${inset} 0 ${width} ${scene.height}`);
+  svg.style.minWidth = `${width * 11 / max}px`;
   svg.dataset.rowSize = max;
 }
 

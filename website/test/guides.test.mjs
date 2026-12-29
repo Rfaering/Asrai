@@ -249,7 +249,7 @@ async function checkCounter(section, ids) {
   }), 'Counter contains the shapes, their labels and attached arrows');
 }
 
-for (const width of [1440, 390, 320]) {
+for (const width of [1440, 390, 375, 320]) {
   test(`café records and receipts stay inside Counter at ${width}px`, async t => {
     const page = await openPage(t, { viewport: { width, height: 844 } });
     await page.goto(story('grouping'));
@@ -267,9 +267,10 @@ for (const width of [1440, 390, 320]) {
     assert.match(await book.locator('[data-node-id="order"] path').getAttribute('d'), / A/);
     assert.match(await receipt.locator('[data-node-id="slip"] path').getAttribute('d'), / H.* V.* Q.* Q/);
     assert.equal(await receipt.locator('path[data-edge-source="pay"][data-edge-target="slip"]').count(), 1);
-    if (width >= 390) {
+    if (width >= 375) {
       for (const section of [book, receipt]) {
         assert.ok(await section.locator('.drawing').evaluate(el => el.scrollWidth <= el.clientWidth));
+        assert.ok(await section.locator('.scroll-hint').isHidden());
       }
     }
 
