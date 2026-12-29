@@ -38,7 +38,7 @@ export async function execute(request) {
       if (!parsed.model) return parsed;
       const scene = layoutFlowchart(parsed.model);
       if (operation === 'layout') return { status: 'ok', scene };
-      return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette) };
+      return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette, { colorScheme: request.colorScheme }) };
     }
   }
   return { status: 'unimplemented', code: 'ASRAI_NOT_IMPLEMENTED' };

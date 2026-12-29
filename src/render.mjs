@@ -1,11 +1,28 @@
 import { cylinderRims } from './cylinder.mjs';
 import { documentWave } from './document.mjs';
 import { hexagonInset } from './hexagon.mjs';
+import { nodeFontSize } from './node-size.mjs';
 
 const defaultPalette = {
+  canvas: '#ffffff',
+  text: '#172b44',
   primaryColor: '#eff6ff',
   primaryBorderColor: '#31577d',
   lineColor: '#475569',
+};
+const lightPalette = {
+  canvas: '#f4f6ed',
+  text: '#17271f',
+  primaryColor: '#ffffff',
+  primaryBorderColor: '#a8baae',
+  lineColor: '#798d82',
+};
+const darkPalette = {
+  canvas: '#10201c',
+  text: '#f2f7ef',
+  primaryColor: '#20352e',
+  primaryBorderColor: '#52695f',
+  lineColor: '#80988d',
 };
 const activePaint = {
   primaryColor: '#fde68a',
@@ -70,7 +87,6 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
   const presentation = `data-node-shape="true" fill="${primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
   let outline;
   let checkY = y + height / 4;
-  let textWidth = width - 16;
   if (shape === 'circle') {
     outline = `<circle ${presentation} cx="${centerX}" cy="${centerY}" r="${width / 2}"/>`;
   } else if (shape === 'doc') {
@@ -88,26 +104,24 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
     const bar = left => `<line x1="${left}" y1="${y}" x2="${left}" y2="${y + height}"/>`;
     const frame = `<rect x="${x}" y="${y}" width="${width}" height="${height}"/>`;
     outline = `<g ${presentation}>${frame}${bar(x + inset)}${bar(x + width - inset)}</g>`;
-    textWidth -= 2 * inset;
   } else if (shape === 'hexagon') {
     const left = x + hexagonInset;
     const right = x + width - hexagonInset;
     const bottom = y + height;
     outline = `<polygon ${presentation} points="${left},${y} ${right},${y} ${x + width},${centerY} ${right},${bottom} ${left},${bottom} ${x},${centerY}"/>`;
-    textWidth -= 2 * hexagonInset;
   } else if (shape === 'diamond') {
-    textWidth = width / 2;
     outline = `<polygon ${presentation} points="${centerX},${y} ${x + width},${centerY} ${centerX},${y + height} ${x},${centerY}"/>`;
   } else {
-    let rounding = '';
+    let rounding = palette.softSteps ? ' rx="16"' : '';
     if (shape === 'rounded') rounding = ' rx="10"';
     if (shape === 'stadium') rounding = ` rx="${height / 2}" ry="${height / 2}"`;
     outline = `<rect ${presentation} x="${x}" y="${y}" width="${width}" height="${height}"${rounding}/>`;
   }
-  const fontSize = labelSize(label, textWidth, 14);
+  const fontSize = shape === 'rounded' ? labelSize(label, width - 16, 14) : nodeFontSize;
+  const weight = palette.softSteps ? ' font-weight="600"' : '';
   const textColor = palette.primaryTextColor ? ` fill="${palette.primaryTextColor}"` : '';
   const text = label
-    ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${textColor}`)
+    ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${weight}${textColor}`)
     : '';
   let completion = '';
   if (state === 'complete') {
@@ -172,9 +186,10 @@ function renderBall({ source, target }, { x, y, radius }, fill = '#1d4ed8') {
   return `<circle data-animation-marker="true" data-edge-source="${source}" data-edge-target="${target}" cx="${x}" cy="${y}" r="${radius}" fill="${fill}"/>`;
 }
 
-export function renderFlowchart(model, scene, overrides, { nodeStates, movement } = {}) {
+export function renderFlowchart(model, scene, overrides, { nodeStates, movement, colorScheme } = {}) {
   const { width, height } = scene;
-  const palette = { ...defaultPalette, ...overrides };
+  const base = colorScheme === 'light' ? lightPalette : colorScheme === 'dark' ? darkPalette : defaultPalette;
+  const palette = { ...base, ...overrides, softSteps: base !== defaultPalette };
   const accent = accentColors[movement?.accent];
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
   const markers = new Map();
@@ -188,10 +203,10 @@ export function renderFlowchart(model, scene, overrides, { nodeStates, movement 
   });
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" role="img" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="sans-serif" fill="#172b44">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" role="img" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="sans-serif" fill="${palette.text}">`,
     '<title>Flowchart</title>',
     markers.size && `<defs>${[...markers.values()].join('')}</defs>`,
-    `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
+    `<rect width="${width}" height="${height}" fill="${palette.canvas}"/>`,
     ...subgraphs,
     ...edges,
     ...nodes,

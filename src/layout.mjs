@@ -1,30 +1,14 @@
 import { cylinderRims } from './cylinder.mjs';
 import { documentWave } from './document.mjs';
 import { hexagonInset } from './hexagon.mjs';
+import { nodeBox } from './node-size.mjs';
 
-const nodeWidth = 96;
-const nodeHeight = 48;
 const margin = 16;
 const gap = 48;
 const maxPortOffset = 12;
 
-function nodeBox({ id, label, shape }) {
-  const labelWidth = label.length * 12 + 16;
-  if (shape === 'doc') return { id, width: Math.max(nodeWidth, labelWidth), height: 60 };
-  if (shape === 'hexagon') return { id, width: Math.max(nodeWidth, labelWidth + 2 * hexagonInset), height: nodeHeight };
-  // Reserve room on each side for the subroutine's inset bars.
-  if (shape === 'subroutine') return { id, width: Math.max(nodeWidth, labelWidth + 16), height: nodeHeight };
-  if (shape === 'stadium') return { id, width: Math.max(nodeWidth, labelWidth), height: nodeHeight };
-  if (shape === 'cylinder') return { id, width: Math.max(nodeWidth, labelWidth), height: 72 };
-  if (shape === 'circle') {
-    const diameter = Math.max(72, labelWidth);
-    return { id, width: diameter, height: diameter };
-  }
-  return { id, width: nodeWidth, height: nodeHeight };
-}
-
 function* connectedComponents(nodes, edges) {
-  const graph = new Map(nodes.map(({ id }) => [id, { id, incoming: [], outgoing: [] }]));
+  const graph = new Map(nodes.map(({ id, width, height }) => [id, { id, width, height, incoming: [], outgoing: [] }]));
   for (const { source, target, minSpan = 1 } of edges) {
     if (source === target) continue;
     const from = graph.get(source);
@@ -80,34 +64,73 @@ function rankComponent(component) {
   return ranks;
 }
 
-function placeNodes(nodes, edges, length, breadth, reversed) {
-  const slots = new Map();
-  let finalRank = 0;
-  let nextComponent = 0;
-  for (const component of connectedComponents(nodes, edges)) {
-    const ranks = rankComponent(component);
-    const layerWidths = [];
-    let componentWidth = 0;
-    // Within each rank, use component discovery order to assign columns.
-    for (const node of component) {
-      const rank = ranks.get(node);
-      const column = layerWidths[rank] ?? 0;
-      slots.set(node.id, { rank, column: nextComponent + column });
-      layerWidths[rank] = column + 1;
-      componentWidth = Math.max(componentWidth, column + 1);
-      finalRank = Math.max(finalRank, rank);
-    }
-    nextComponent += componentWidth;
+function offsets(sizes, reversed = false) {
+  let cursor = margin;
+  const starts = [];
+  for (let i = 0; i < sizes.length; i++) {
+    const index = reversed ? sizes.length - 1 - i : i;
+    starts[index] = cursor;
+    // A longer arrow may skip an empty rank. Keep its extra gap.
+    cursor += (sizes[index] ?? 0) + gap;
   }
-
-  return new Map([...slots].map(([id, { rank, column }]) => [id, {
-    along: margin + (reversed ? finalRank - rank : rank) * (length + gap),
-    across: margin + column * (breadth + gap),
-  }]));
+  return starts;
 }
 
-function swapAxes({ along, across }) {
-  return { along: across, across: along };
+function placeNodes(nodes, edges, horizontal, reversed) {
+  const slots = new Map();
+  const breadths = [];
+  for (const component of connectedComponents(nodes, edges)) {
+    const ranks = rankComponent(component);
+    const lengths = [];
+    const layers = [];
+    const firstColumn = breadths.length;
+    let columns = 0;
+    for (const node of component) {
+      const rank = ranks.get(node);
+      const layer = layers[rank] ??= [];
+      node.compactColumn = firstColumn + layer.length;
+      layer.push(node);
+      columns = Math.max(columns, layer.length);
+      lengths[rank] = Math.max(lengths[rank] ?? 0, horizontal ? node.width : node.height);
+    }
+    const along = offsets(lengths, reversed);
+    for (const [rank, layer] of layers.entries()) {
+      if (!layer) continue;
+      let next = firstColumn;
+      for (const [i, node] of layer.entries()) {
+        // After a join, keep neighbors aligned with their predecessors where
+        // possible. Preserve discovery order and the original column count.
+        let preferred = Infinity;
+        for (const parent of node.incoming) {
+          if (ranks.get(parent) === rank - 1) preferred = Math.min(preferred, slots.get(parent.id).column);
+        }
+        const last = firstColumn + columns - (layer.length - i);
+        const column = preferred === Infinity ? next : Math.min(last, Math.max(next, preferred));
+        slots.set(node.id, { rank, column, along: along[rank], length: lengths[rank] });
+        next = column + 1;
+      }
+    }
+    // A straight edge can carry an authored handoff. Keep the compact grid
+    // if alignment would bend one, or change which cells a long link skips.
+    const keepCompact = component.some(node => node.outgoing.some(({ target, minSpan }) =>
+      minSpan > 1 || ranks.get(node) === ranks.get(target) ||
+      (node.compactColumn === target.compactColumn && slots.get(node.id).column !== slots.get(target.id).column)));
+    for (const node of component) {
+      const cell = slots.get(node.id);
+      if (keepCompact) cell.column = node.compactColumn;
+      breadths[cell.column] = Math.max(breadths[cell.column] ?? 0, horizontal ? node.height : node.width);
+    }
+  }
+  const across = offsets(breadths);
+  for (const cell of slots.values()) {
+    cell.across = across[cell.column];
+    cell.breadth = breadths[cell.column];
+  }
+  return slots;
+}
+
+function swapAxes({ along, across, length, breadth }) {
+  return { along: across, across: along, length: breadth, breadth: length };
 }
 
 // Extend the orthogonal lane from the cell boundary to the actual node.
@@ -150,22 +173,22 @@ function attach(point, neighbor, node) {
   point[axis] = center + Math.sign(point[axis] - center) * reach;
 }
 
-function routeBetween(from, to, length, breadth, offset, occupiedCells) {
+function routeBetween(from, to, offset, occupiedCells) {
   const forward = to.along > from.along;
   const step = forward ? 1 : -1;
   const start = {
-    along: from.along + (forward ? length : 0),
-    across: from.across + breadth / 2 + offset,
+    along: from.along + (forward ? from.length : 0),
+    across: from.across + from.breadth / 2 + offset,
   };
   const end = {
-    along: to.along + (forward ? 0 : length),
-    across: to.across + breadth / 2 + offset,
+    along: to.along + (forward ? 0 : to.length),
+    across: to.across + to.breadth / 2 + offset,
   };
   const firstBend = start.along + step * gap / 2 + offset;
 
   // A two-rank arrow can go straight if the skipped cell is empty.
-  if (occupiedCells && from.across === to.across && Math.abs(to.along - from.along) === 2 * (length + gap)
-    && !occupiedCells.has(`${(from.along + to.along) / 2},${from.across}`)) return [start, end];
+  if (occupiedCells && from.column === to.column && Math.abs(to.rank - from.rank) === 2
+    && !occupiedCells.has(`${(from.rank + to.rank) / 2},${from.column}`)) return [start, end];
 
   if (Math.abs(end.along - start.along) === gap) {
     if (start.across === end.across) return [start, end];
@@ -174,7 +197,7 @@ function routeBetween(from, to, length, breadth, offset, occupiedCells) {
 
   // Use the spaces between node rows and ranks to bypass intervening nodes.
   const lastBend = end.along - step * gap / 2 + offset;
-  const lane = from.across + breadth + gap / 2 + offset;
+  const lane = from.across + from.breadth + gap / 2 + offset;
   return [
     start,
     { along: firstBend, across: start.across },
@@ -210,11 +233,11 @@ function edgeGroups(edges) {
   });
 }
 
-function placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed, cellWidth, cellHeight) {
+function placeSubgraphs(boxes, edges, subgraphs, horizontal, reversed) {
   const containers = new Map([[null, { children: [] }], ...subgraphs.map(group => [group.id, { ...group, children: [] }])]);
   const owners = new Map();
   for (const group of subgraphs) for (const id of group.nodeIds) owners.set(id, group.id);
-  for (const node of nodes) containers.get(owners.get(node.id) ?? null).children.push({ id: node.id, width: cellWidth, height: cellHeight });
+  for (const box of boxes) containers.get(owners.get(box.id) ?? null).children.push({ ...box });
   for (const group of subgraphs) containers.get(group.parentId).children.push(containers.get(group.id));
 
   function measure(container) {
@@ -228,19 +251,18 @@ function placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed, cellWidth
       source: representatives.get(source), target: representatives.get(target), minSpan,
     }))
       .filter(({ source, target }) => source !== undefined && target !== undefined && source !== target);
-    const width = Math.max(...container.children.map(child => child.width));
-    const height = Math.max(...container.children.map(child => child.height));
-    const slots = placeNodes(container.children, projected, horizontal ? width : height, horizontal ? height : width, reversed);
+    const slots = placeNodes(container.children, projected, horizontal, reversed);
     const padding = container.id === undefined ? 0 : 24;
     const title = container.id === undefined ? 0 : 32;
     let right = 0;
     let bottom = 0;
     for (const child of container.children) {
-      const { along, across } = slots.get(child.id);
+      const { along, across, length, breadth } = slots.get(child.id);
+      child.cell = { length, breadth };
       child.x = (horizontal ? along : across) + padding;
       child.y = (horizontal ? across : along) + padding + title;
-      right = Math.max(right, child.x + child.width);
-      bottom = Math.max(bottom, child.y + child.height);
+      right = Math.max(right, child.x + (horizontal ? length : breadth));
+      bottom = Math.max(bottom, child.y + (horizontal ? breadth : length));
     }
     container.width = Math.max(right + padding + margin, container.id === undefined ? 0 : 96);
     container.height = bottom + padding + margin;
@@ -256,7 +278,9 @@ function placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed, cellWidth
       if (child.children) {
         rectangles.set(child.id, { id: child.id, x: childX, y: childY, width: child.width, height: child.height });
         place(child, childX, childY);
-      } else positions.set(child.id, horizontal ? { along: childX, across: childY } : { along: childY, across: childX });
+      } else positions.set(child.id, {
+        ...child.cell, along: horizontal ? childX : childY, across: horizontal ? childY : childX,
+      });
     }
   }
   place(root, 0, 0);
@@ -267,20 +291,19 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
   const horizontal = direction === 'LR' || direction === 'RL';
   const reversed = direction === 'RL' || direction === 'BT';
   const boxes = nodes.map(nodeBox);
-  const cellWidth = Math.max(...boxes.map(box => box.width));
-  const cellHeight = Math.max(...boxes.map(box => box.height));
-  const length = horizontal ? cellWidth : cellHeight;
-  const breadth = horizontal ? cellHeight : cellWidth;
-  const grouped = subgraphs.length ? placeSubgraphs(nodes, edges, subgraphs, horizontal, reversed, cellWidth, cellHeight) : null;
-  const positions = grouped?.positions ?? placeNodes(nodes, edges, length, breadth, reversed);
-  // Only an ungrouped diagram has a single uniform rank grid.
+  const grouped = subgraphs.length ? placeSubgraphs(boxes, edges, subgraphs, horizontal, reversed) : null;
+  const positions = grouped?.positions ?? placeNodes(boxes, edges, horizontal, reversed);
+  // Nested groups have independent column indices.
   const occupiedCells = !grouped && edges.some(edge => edge.minSpan)
-    ? new Set([...positions.values()].map(({ along, across }) => `${along},${across}`)) : null;
+    ? new Set([...positions.values()].map(({ rank, column }) => `${rank},${column}`)) : null;
   const toPoint = ({ along, across }) => horizontal ? { x: along, y: across } : { x: across, y: along };
 
   // Keep scene arrays in model order so rendering can pair their entries directly.
   const sceneNodes = boxes.map(({ id, width, height }) => {
-    const { x, y } = toPoint(positions.get(id));
+    const cell = positions.get(id);
+    const { x, y } = toPoint(cell);
+    const cellWidth = horizontal ? cell.length : cell.breadth;
+    const cellHeight = horizontal ? cell.breadth : cell.length;
     return { id, x: x + (cellWidth - width) / 2, y: y + (cellHeight - height) / 2, width, height };
   });
   const bounds = new Map(sceneNodes.map((node, i) => [node.id, { ...node, shape: nodes[i].shape }]));
@@ -297,9 +320,9 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
         ? routeLoop({ along: x, across: y }, width, height, index, count)
         : routeLoop({ along: y, across: x }, height, width, index, count);
     } else if (from.along === to.along) {
-      points = routeBetween(swapAxes(from), swapAxes(to), breadth, length, offset).map(swapAxes);
+      points = routeBetween(swapAxes(from), swapAxes(to), offset).map(swapAxes);
     } else {
-      points = routeBetween(from, to, length, breadth, offset, minSpan === 2 ? occupiedCells : null);
+      points = routeBetween(from, to, offset, minSpan === 2 ? occupiedCells : null);
     }
     const path = points.map(toPoint);
     attach(path[0], path[1], bounds.get(source));

@@ -212,8 +212,13 @@ test('parallel arrows extend to both left slopes of a decision without moving th
   const { scene: control } = await run('layout', source.replace('{OK?}', ''));
   const [diamond] = polygons(svg);
   for (const [index, { points }] of scene.edges.entries()) {
-    const [start, end] = control.edges[index].points;
-    assert.deepEqual(points, [start, { x: end.x + 12, y: end.y }]);
+    const [start, end] = points;
+    const offset = control.edges[index].points[0].y - control.nodes[0].y - control.nodes[0].height / 2;
+    const [a, b] = scene.nodes;
+    assert.equal(points.length, 2);
+    assert.deepEqual(start, { x: a.x + a.width, y: a.y + a.height / 2 + offset });
+    assert.equal(end.y, start.y);
+    assert.ok(end.x > b.x && end.x < b.x + b.width / 2);
     assert.ok(onOutline(diamond, points[1]));
     assert.ok(svg.includes(`d="M${start.x} ${start.y} L${points[1].x} ${end.y}"`));
   }
@@ -328,7 +333,8 @@ test('a circle reuses its node and keeps a long quoted label centered inside the
   const [start, circle, end] = scene.nodes;
   assert.equal(circle.width, circle.height);
   assert.ok(circle.width > start.width);
-  assert.equal(end.height, start.height);
+  assert.equal(start.y + start.height / 2, circle.y + circle.height / 2);
+  assert.equal(end.y + end.height / 2, circle.y + circle.height / 2);
   const r = circle.width / 2;
   const cx = circle.x + r;
   const cy = circle.y + r;
