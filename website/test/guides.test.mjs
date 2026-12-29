@@ -14,7 +14,7 @@ const story = slug => url + '#guides/' + slug;
 const lesson = (page, n) => page.locator('.lesson').nth(n - 1);
 const enter = link => link.press('Enter');
 
-test('four keyboard-accessible tiles, direct URLs, reload, back and eleven live previews', async t => {
+test('four keyboard-accessible tiles, direct URLs, reload, back and thirteen live previews', async t => {
   const page = await openPage(t);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -38,7 +38,7 @@ test('four keyboard-accessible tiles, direct URLs, reload, back and eleven live 
     await page.goto(story(slug));
     await page.reload();
     assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), guides[i].title);
-    const count = slug === 'animation' ? 2 : 3;
+    const count = [5, 2, 3, 3][i];
     assert.equal(await page.locator('.lesson').count(), count);
     for (let n = 1; n <= count; n++) {
       const section = lesson(page, n);
@@ -67,7 +67,7 @@ test('four keyboard-accessible tiles, direct URLs, reload, back and eleven live 
 test('both cake branches stay visible, and the edited loop uses a separate lane', async t => {
   const page = await openPage(t);
   await page.goto(story('decisions'));
-  for (const n of [1, 2, 3]) {
+  for (const n of [1, 4, 5]) {
     const section = lesson(page, n);
     assert.deepEqual(await section.locator('text[data-edge-source="wet"]').allTextContents(), ['Yes', 'No']);
     assert.equal(await section.locator('polygon').count(), 1);
@@ -85,8 +85,8 @@ test('both cake branches stay visible, and the edited loop uses a separate lane'
       assert.match(await section.locator('.presentation').textContent(), /return arrow/);
     }
   }
-  const last = lesson(page, 3);
-  const edit = guides[0].steps[2].source.replace('Add frosting and candles', 'Add strawberries');
+  const last = lesson(page, 5);
+  const edit = guides[0].steps[4].source.replace('Add frosting and candles', 'Add strawberries');
   await last.locator('textarea').fill(edit);
   assert.equal(await last.locator('[data-node-id="party"] text').textContent(), 'Add strawberries');
   await capture(page, 'guide-edited');
@@ -98,6 +98,79 @@ test('both cake branches stay visible, and the edited loop uses a separate lane'
     const view = diamond.ownerSVGElement.viewBox.baseVal;
     return box.y > view.y && box.y + box.height < view.y + view.height;
   }));
+});
+
+for (const width of [1440, 390]) {
+  test(`oven routes keep their stroke, endpoints and independent drafts at ${width}px`, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    await page.goto(story('decisions'));
+
+    async function checkRoute(section, dotted, directed) {
+      assert.deepEqual(await section.locator('text[data-edge-source]').allTextContents(), ['No']);
+      const [oven, cool] = await section.locator('path[data-edge-source]').evaluateAll(paths => paths.map(path => {
+        const svg = path.ownerSVGElement;
+        const tip = path.getAttribute('marker-end');
+        const target = svg.querySelector(`[data-node-id="${path.dataset.edgeTarget}"] rect`).getBBox();
+        const point = path.getPointAtLength(path.getTotalLength());
+        const start = path.getPointAtLength(0);
+        const diamond = svg.querySelector('polygon').getBBox();
+        return {
+          target: path.dataset.edgeTarget,
+          attached: start.x === diamond.x + diamond.width && start.y === diamond.y + diamond.height / 2 &&
+            point.x === target.x && point.y === target.y + target.height / 2,
+          tip: tip && svg.querySelector(tip.slice(4, -1))?.tagName,
+          width: parseFloat(getComputedStyle(path).strokeWidth),
+          dash: getComputedStyle(path).strokeDasharray,
+        };
+      }));
+      assert.equal(oven.target, 'bake');
+      assert.equal(cool.target, 'cool');
+      assert.ok(oven.attached && cool.attached);
+      assert.equal(oven.tip, directed ? 'marker' : null);
+      assert.equal(cool.tip, 'marker');
+      assert.equal(cool.dash, 'none');
+      assert.equal(oven.dash, dotted ? '2px, 3px' : 'none');
+      assert.ok(dotted ? oven.width === cool.width : oven.width > cool.width);
+    }
+
+    for (const [step, arrow, line] of [[2, '-.->', '-.-'], [3, '==>', '===']]) {
+      const section = lesson(page, step);
+      const editor = section.getByRole('textbox');
+      const original = await editor.inputValue();
+      const dotted = step === 2;
+      assert.ok(original.includes(arrow + ' bake[Back to the oven]'));
+      if (dotted) {
+        await editor.fill(original.replace(arrow, '-->'));
+        assert.equal(await section.locator('path[stroke-dasharray]').count(), 0);
+        await editor.fill(original);
+      }
+      await checkRoute(section, dotted, true);
+      const open = original.replace(arrow, line);
+      await editor.fill(open);
+      await checkRoute(section, dotted, false);
+      await editor.fill(open.replace(' bake[Back to the oven]', ''));
+      assert.match(await section.getByRole('alert').textContent(), /Line 2, column 2[01]/);
+      assert.equal(await section.locator('svg').count(), 0);
+      assert.ok(await lesson(page, dotted ? 3 : 2).locator('svg').isVisible());
+      await editor.fill(open);
+      await checkRoute(section, dotted, false);
+      await enter(section.locator('.reset'));
+      assert.equal(await editor.inputValue(), original);
+      assert.equal(await section.getByRole('alert').textContent(), '');
+      await checkRoute(section, dotted, true);
+    }
+  });
+}
+
+test('guide formatting preserves a preparation hexagon beside a decision', async t => {
+  const page = await openPage(t);
+  await page.goto(story('decisions'));
+  const section = lesson(page, 1);
+  await section.getByRole('textbox').fill('flowchart LR\n  prep{{Preheat oven}} --> hot{Ready?}');
+  assert.deepEqual(await section.locator('polygon').evaluateAll(shapes =>
+    shapes.map(shape => shape.points.numberOfItems)), [6, 4]);
+  assert.equal(await section.locator('[data-node-id="prep"] text').textContent(), 'Preheat oven');
+  assert.ok(await section.locator('[data-node-id="hot"] tspan').isVisible());
 });
 
 test('drafts, rejected edits, copy and reset stay local across navigation', async t => {

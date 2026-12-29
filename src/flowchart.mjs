@@ -11,7 +11,7 @@ const nodeShapes = {
   '{{': { closing: '}}', shape: 'hexagon', alternateOpeners: ['{'] },
 };
 // A directly attached o or x extends the open operator to an unsupported link type.
-const edgeOperator = /^(?:(?:-\.->|<-->|-->|==>|--[ox])(?![-=<>])|(?:-\.-|---|===)(?![-=<>ox]))/;
+const edgeOperator = /^(?:(?:-\.->|<-->|--->|-->|==>|--[ox])(?![-=<>])|(?:-\.-|---|===)(?![-=<>ox]))/;
 const destinationTips = { '--o': 'circle', '--x': 'cross' };
 const inlineSolid = /^--[ \t]+(\w+)[ \t]+-->(?![-=<>])/;
 const inlineDotted = /^-\.[ \t]+(\w+)[ \t]+\.->(?![-=<>])/;
@@ -214,13 +214,14 @@ function parseLink(text, line, column) {
   }
   const startTip = operator === '<-->' ? 'arrow' : undefined;
   const endTip = destinationTips[operator];
+  const minSpan = operator === '--->' ? 2 : undefined;
   const directed = operator.endsWith('>') || endTip !== undefined;
   const stroke = operator.startsWith('=') ? 'thick' : operator.includes('.') ? 'dotted' : undefined;
   let label = inline?.[1] ?? '';
   let rest = text.slice(operator.length).trimStart();
   if (!inline && rest.startsWith('|')) {
     const labelColumn = column + text.length - rest.length;
-    if (stroke || startTip || endTip) return reject(line, labelColumn, 'Pipe labels require a standard solid arrow.', 'ASRAI_UNSUPPORTED');
+    if (stroke || startTip || endTip || minSpan) return reject(line, labelColumn, 'Pipe labels require a standard solid arrow.', 'ASRAI_UNSUPPORTED');
     if (!directed) {
       return reject(line, labelColumn, 'Pipe-delimited labels require a directed edge.', 'ASRAI_UNSUPPORTED');
     }
@@ -231,7 +232,7 @@ function parseLink(text, line, column) {
 
   const target = parseNode(rest, line, column + text.length - rest.length, column);
   if (!target.node) return target;
-  return { target, label, directed, stroke, startTip, endTip };
+  return { target, label, directed, stroke, startTip, endTip, minSpan };
 }
 
 function parseStatement(statement, line, column) {
@@ -245,12 +246,13 @@ function parseStatement(statement, line, column) {
   while (previous.rest) {
     const link = parseLink(previous.rest, line, column + statement.length - previous.rest.length);
     if (!link.target) return link;
-    const { target, label, directed, stroke, startTip, endTip } = link;
+    const { target, label, directed, stroke, startTip, endTip, minSpan } = link;
     endpoints.push(target);
     const edge = { source: previous.node.id, target: target.node.id, label, directed };
     if (stroke) edge.stroke = stroke;
     if (startTip) edge.startTip = startTip;
     if (endTip) edge.endTip = endTip;
+    if (minSpan) edge.minSpan = minSpan;
     edges.push(edge);
     previous = target;
   }

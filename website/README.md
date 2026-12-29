@@ -15,9 +15,11 @@ The browser keeps a separate draft for each example, including invalid source. *
 
 ## Flowchart guides
 
-Open **Guides** or append `#guides` to the homepage URL. The four shareable links are `#guides/decisions`, `#guides/animation`, `#guides/grouping` and `#guides/styling`. Animation has two numbered delivery examples. The other guides each have three numbered examples. Guides require JavaScript.
+Open **Guides** or append `#guides` to the homepage URL. The four shareable links are `#guides/decisions`, `#guides/animation`, `#guides/grouping` and `#guides/styling`. Decisions has five examples, Animation has two, and Grouping and Styling each have three. Guides require JavaScript.
 
 Edit a source block to update its diagram. For example, change “Add frosting and candles” to “Add strawberries” at the end of Decisions. Remove the closing parenthesis to see a diagnostic, then restore it. **Reset** affects only that step. **Copy** copies the current draft or selects it for manual copying when clipboard access fails. Navigating among guides and the homepage retains drafts in memory until reload.
+
+In **Draw an optional route**, change `-.->` to `-->` and back. Remove the final `>` to leave a dotted line (`-.-`). In **Emphasize the main route**, change `==>` to `===`. The line stays thick. In both examples, compare the section after the fork with the thin, solid arrow to **Let it cool**. Remove `bake[Back to the oven]` on line 2 to clear that preview and show a diagnostic. Restore the destination and press **Reset** to bring back the arrowhead.
 
 [Guide content](site/guides.mjs) supplies the stories, examples, exercises and playback windows. The guide uses the same pinned browser engine as the homepage, calling `render` for static drafts and `renderFrame` for animation. The [presentation code](site/guide-diagram.mjs) fits static labels, enlarges horizontal decision diamonds and gives top-row return arrows space above the diagram. These guide adjustments use the returned SVG and scene. They leave the source and engine unchanged. Wider diagrams scroll horizontally.
 
@@ -50,7 +52,7 @@ Open [the local homepage](http://127.0.0.1:4173/). Rebuild after changing source
 
 ## Engine interface
 
-[engine.json](engine.json) pins the homepage and guides to the merged FC024 revision. The merge and reviewed head share the same `src/` Git tree, `dd7f300ecae53c2dbde7d849726761ac4f941981`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/103) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/49727473094/job/153185486906)
+[engine.json](engine.json) pins the homepage and guides to the merged FC037 revision. The merge and reviewed head share the same `src/` Git tree, `576d76a853a5e73c0c1d0fc0a8a5ea6dac29e5de`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/183) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/52477552000/job/162344086363)
 
 The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. Playback and seeking send `renderFrame` with the current draft and an integer `timestampMs`. The engine owns parsing, layout, easing, checks and marker geometry. The website owns drafts, diagnostics, the clock and controls. It renders diagnostics as text, clears rejected previews and displays only a successful engine SVG. It maps the sampled fill to the dark palette and fits labels between the marker ports. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
 
@@ -67,7 +69,7 @@ The tests serve the production build at a repository-style path and compare the 
 
 Editor coverage includes the 1799/1800 ms boundary, marker clearance, error recovery, stale responses, independent drafts and inert markup. Captures include the edited label and completion, the timing boundary and the unknown-node diagnostic.
 
-The [guide checks](test/guides.test.mjs) visit all eleven examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
+The [guide checks](test/guides.test.mjs) visit all thirteen examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
 
 Try [both route highlights](https://github.com/Rfaering/Asrai/issues/102) above. Replace `green` with `purple` to check the diagnostic at line 9, column 67 and the cleared preview. Restore `green`, then **Reset** to replay the original delivery without highlights. Browser tests also cover the [bent delivery](https://github.com/Rfaering/Asrai/issues/98) and [Depot fading to idle](https://github.com/Rfaering/Asrai/issues/100).
 
