@@ -2,6 +2,7 @@ import { cylinderRims } from './cylinder.mjs';
 import { documentWave } from './document.mjs';
 import { hexagonInset } from './hexagon.mjs';
 import { nodeBox } from './node-size.mjs';
+import { assignPorts, roundCorners } from './connectors.mjs';
 
 const margin = 16;
 const gap = 48;
@@ -64,19 +65,50 @@ function rankComponent(component) {
   return ranks;
 }
 
-function offsets(sizes, reversed = false) {
+function offsets(sizes, reversed = false, spacing = gap) {
   let cursor = margin;
   const starts = [];
   for (let i = 0; i < sizes.length; i++) {
     const index = reversed ? sizes.length - 1 - i : i;
     starts[index] = cursor;
     // A longer arrow may skip an empty rank. Keep its extra gap.
-    cursor += (sizes[index] ?? 0) + gap;
+    cursor += (sizes[index] ?? 0) + spacing;
   }
   return starts;
 }
 
-function placeNodes(nodes, edges, horizontal, reversed) {
+// A junction with several arrivals and departures can balance both fans.
+// Work backwards, carrying the chosen through lane to the middle feeder.
+// Keep ordinary forks fixed since the first branch can carry a straight move.
+function balanceJunctions(layers, slots, firstColumn, columns) {
+  const feeders = new Map();
+  for (let rank = layers.length - 2; rank >= 0; rank--) {
+    const layer = layers[rank];
+    if (!layer) continue;
+    let next = firstColumn;
+    for (const [i, node] of layer.entries()) {
+      const cell = slots.get(node.id);
+      let preferred = feeders.get(node) ?? cell.column;
+      if (node.incoming.length >= 3 && node.outgoing.length >= 3) {
+        const branches = node.outgoing.map(link => slots.get(link.target.id))
+          .filter(child => child.rank === rank + 1).sort((a, b) => a.column - b.column);
+        if (branches.length >= 3) preferred = branches[Math.floor((branches.length - 1) / 2)].column;
+      }
+      const last = firstColumn + columns - (layer.length - i);
+      const column = Math.min(last, Math.max(next, preferred));
+      if (column !== cell.column) {
+        const parents = node.incoming.filter(parent => slots.get(parent.id).rank === rank - 1)
+          .sort((a, b) => slots.get(a.id).column - slots.get(b.id).column);
+        const middle = parents[Math.floor(parents.length / 2)];
+        if (middle?.outgoing.length === 1) feeders.set(middle, column);
+      }
+      cell.column = column;
+      next = column + 1;
+    }
+  }
+}
+
+function placeNodes(nodes, edges, horizontal, reversed, rounded) {
   const slots = new Map();
   const breadths = [];
   for (const component of connectedComponents(nodes, edges)) {
@@ -93,7 +125,11 @@ function placeNodes(nodes, edges, horizontal, reversed) {
       columns = Math.max(columns, layer.length);
       lengths[rank] = Math.max(lengths[rank] ?? 0, horizontal ? node.width : node.height);
     }
-    const along = offsets(lengths, reversed);
+    // Reserve room for two turns between branching ranks. Rounded handoffs
+    // keep the same grid in ordinary exports and timestamped frames.
+    const fixed = !rounded || component.some(node => rounded.has(node.id));
+    const spacing = !fixed && columns > 1 ? 84 : gap;
+    const along = offsets(lengths, reversed, spacing);
     for (const [rank, layer] of layers.entries()) {
       if (!layer) continue;
       let next = firstColumn;
@@ -106,7 +142,7 @@ function placeNodes(nodes, edges, horizontal, reversed) {
         }
         const last = firstColumn + columns - (layer.length - i);
         const column = preferred === Infinity ? next : Math.min(last, Math.max(next, preferred));
-        slots.set(node.id, { rank, column, along: along[rank], length: lengths[rank] });
+        slots.set(node.id, { rank, column, along: along[rank], length: lengths[rank], spacing });
         next = column + 1;
       }
     }
@@ -115,6 +151,7 @@ function placeNodes(nodes, edges, horizontal, reversed) {
     const keepCompact = component.some(node => node.outgoing.some(({ target, minSpan }) =>
       minSpan > 1 || ranks.get(node) === ranks.get(target) ||
       (node.compactColumn === target.compactColumn && slots.get(node.id).column !== slots.get(target.id).column)));
+    if (!fixed && !keepCompact) balanceJunctions(layers, slots, firstColumn, columns);
     for (const node of component) {
       const cell = slots.get(node.id);
       if (keepCompact) cell.column = node.compactColumn;
@@ -173,31 +210,30 @@ function attach(point, neighbor, node) {
   point[axis] = center + Math.sign(point[axis] - center) * reach;
 }
 
-function routeBetween(from, to, offset, occupiedCells) {
+function routeBetween(from, to, { startOffset, endOffset, bend, clearSpan }) {
   const forward = to.along > from.along;
   const step = forward ? 1 : -1;
+  const spacing = from.spacing ?? gap;
   const start = {
     along: from.along + (forward ? from.length : 0),
-    across: from.across + from.breadth / 2 + offset,
+    across: from.across + from.breadth / 2 + startOffset,
   };
   const end = {
     along: to.along + (forward ? 0 : to.length),
-    across: to.across + to.breadth / 2 + offset,
+    across: to.across + to.breadth / 2 + endOffset,
   };
-  const firstBend = start.along + step * gap / 2 + offset;
+  const firstBend = start.along + step * spacing / 2 + bend;
 
-  // A two-rank arrow can go straight if the skipped cell is empty.
-  if (occupiedCells && from.column === to.column && Math.abs(to.rank - from.rank) === 2
-    && !occupiedCells.has(`${(from.rank + to.rank) / 2},${from.column}`)) return [start, end];
+  if (clearSpan) return [start, end];
 
-  if (Math.abs(end.along - start.along) === gap) {
+  if (Math.abs(end.along - start.along) === spacing) {
     if (start.across === end.across) return [start, end];
     return [start, { along: firstBend, across: start.across }, { along: firstBend, across: end.across }, end];
   }
 
   // Use the spaces between node rows and ranks to bypass intervening nodes.
-  const lastBend = end.along - step * gap / 2 + offset;
-  const lane = from.across + from.breadth + gap / 2 + offset;
+  const lastBend = end.along - step * spacing / 2 + bend;
+  const lane = from.across + from.breadth + gap / 2 + bend;
   return [
     start,
     { along: firstBend, across: start.across },
@@ -224,13 +260,18 @@ function routeLoop(node, length, breadth, index, count) {
 
 function edgeGroups(edges) {
   const groups = new Map();
-  return edges.map(({ source, target }) => {
+  const routes = edges.map(({ source, target }) => {
     // Opposite directions share the same group so their routes take separate ports.
     const key = JSON.stringify(source < target ? [source, target] : [target, source]);
     const group = groups.get(key) ?? { count: 0 };
     groups.set(key, group);
     return { group, index: group.count++ };
   });
+  for (const route of routes) {
+    const offset = maxPortOffset * (2 * (route.index + 0.5) / route.group.count - 1);
+    route.startOffset = route.endOffset = route.bend = offset;
+  }
+  return routes;
 }
 
 function placeSubgraphs(boxes, edges, subgraphs, horizontal, reversed) {
@@ -292,7 +333,8 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
   const reversed = direction === 'RL' || direction === 'BT';
   const boxes = nodes.map(nodeBox);
   const grouped = subgraphs.length ? placeSubgraphs(boxes, edges, subgraphs, horizontal, reversed) : null;
-  const positions = grouped?.positions ?? placeNodes(boxes, edges, horizontal, reversed);
+  const rounded = new Set(nodes.filter(node => node.shape === 'rounded').map(node => node.id));
+  const positions = grouped?.positions ?? placeNodes(boxes, edges, horizontal, reversed, rounded);
   // Nested groups have independent column indices.
   const occupiedCells = !grouped && edges.some(edge => edge.minSpan)
     ? new Set([...positions.values()].map(({ rank, column }) => `${rank},${column}`)) : null;
@@ -308,11 +350,21 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
   });
   const bounds = new Map(sceneNodes.map((node, i) => [node.id, { ...node, shape: nodes[i].shape }]));
   const groups = edgeGroups(edges);
-  const sceneEdges = edges.map(({ source, target, minSpan }, edgeIndex) => {
+  // Allocate ports for a straight two-rank arrow only if the skipped cell is empty.
+  if (occupiedCells) {
+    for (const [i, { source, target, minSpan }] of edges.entries()) {
+      if (minSpan !== 2) continue;
+      const from = positions.get(source), to = positions.get(target);
+      groups[i].clearSpan = from.column === to.column && Math.abs(to.rank - from.rank) === 2
+        && !occupiedCells.has(`${(from.rank + to.rank) / 2},${from.column}`);
+    }
+  }
+  if (!grouped) assignPorts(edges, groups, positions, rounded);
+  const sceneEdges = edges.map(({ source, target }, edgeIndex) => {
     const from = positions.get(source);
     const to = positions.get(target);
-    const { group: { count }, index } = groups[edgeIndex];
-    const offset = maxPortOffset * (2 * (index + 0.5) / count - 1);
+    const route = groups[edgeIndex];
+    const { group: { count }, index } = route;
     let points;
     if (source === target) {
       const { x, y, width, height } = bounds.get(source);
@@ -320,14 +372,15 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
         ? routeLoop({ along: x, across: y }, width, height, index, count)
         : routeLoop({ along: y, across: x }, height, width, index, count);
     } else if (from.along === to.along) {
-      points = routeBetween(swapAxes(from), swapAxes(to), offset).map(swapAxes);
+      points = routeBetween(swapAxes(from), swapAxes(to), route).map(swapAxes);
     } else {
-      points = routeBetween(from, to, offset, minSpan === 2 ? occupiedCells : null);
+      points = routeBetween(from, to, route);
     }
     const path = points.map(toPoint);
     attach(path[0], path[1], bounds.get(source));
     attach(path.at(-1), path.at(-2), bounds.get(target));
-    return { source, target, points: path };
+    const fixed = rounded.has(source) && rounded.has(target);
+    return { source, target, points: fixed || grouped ? path : roundCorners(path) };
   });
 
   let maxX = 0;
