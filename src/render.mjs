@@ -133,16 +133,16 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
 }
 
 function renderEdgeLabel(label, endpoints, points, canvasWidth) {
-  // Routes are orthogonal. Place the label beside the middle segment.
+  // Rounded turns preserve a straight segment between the two middle arcs.
   const middle = Math.floor((points.length - 1) / 2);
   const start = points[middle];
   const end = points[middle + 1];
   const x = (start.x + end.x) / 2;
   const y = (start.y + end.y) / 2;
   if (start.y === end.y) {
-    const width = Math.abs(start.x - end.x) - 8;
+    const width = Math.max(24, Math.abs(start.x - end.x) - 8);
     const fontSize = labelSize(label, width, 12);
-    return renderLabel(label, `${endpoints} x="${x}" y="${y - 6}" text-anchor="middle" font-size="${fontSize}"`);
+    return renderLabel(label, `${endpoints} x="${x}" y="${y - 11}" text-anchor="middle" font-size="${fontSize}"`);
   }
   const right = x <= canvasWidth / 2;
   const width = (right ? canvasWidth - x : x) - 12;
@@ -157,13 +157,17 @@ function renderMarker(id, tip, color, orient) {
     shape = `<line x1="1" y1="1" x2="7" y2="7" ${paint}/><line x1="1" y1="7" x2="7" y2="1" ${paint}/>`;
   } else if (tip === 'circle') {
     shape = `<circle cx="4" cy="4" r="4" fill="${color}"/>`;
+  } else if (tip === 'port') {
+    shape = `<circle cx="4" cy="4" r="3" fill="${color}"/>`;
   } else {
-    shape = `<path d="M0 0 L8 4 L0 8 Z" fill="${color}"/>`;
+    shape = `<path d="M0 0 L11 4 L0 8 Z" fill="${color}"/>`;
   }
-  return `<marker id="${id}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="${orient}">${shape}</marker>`;
+  const width = tip === 'arrow' ? 11 : 8;
+  const refX = tip === 'port' ? 4 : width;
+  return `<marker id="${id}" viewBox="0 0 ${width} 8" markerWidth="${width}" markerHeight="8" markerUnits="userSpaceOnUse" refX="${refX}" refY="4" orient="${orient}">${shape}</marker>`;
 }
 
-function renderEdge({ source, target, points }, { label, directed, stroke, startTip, endTip }, canvasWidth, lineColor, accent, markers) {
+function renderEdge({ source, target, points }, { label, directed, stroke, startTip, endTip }, canvasWidth, { lineColor, softSteps }, accent, markers) {
   const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
   const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
   const width = accent ? 2.5 : stroke === 'thick' ? 3.5 : 1.5;
@@ -176,6 +180,10 @@ function renderEdge({ source, target, points }, { label, directed, stroke, start
     const orient = both ? 'auto-start-reverse' : 'auto';
     if (!markers.has(id)) markers.set(id, renderMarker(id, tip, accent ?? lineColor, orient));
     if (both) marker = ` marker-start="url(#${id})"`;
+    else if (softSteps && tip === 'arrow') {
+      if (!markers.has('asrai-port')) markers.set('asrai-port', renderMarker('asrai-port', 'port', lineColor, 'auto-start-reverse'));
+      marker = ' marker-start="url(#asrai-port)"';
+    }
     marker += ` marker-end="url(#${id})"`;
   }
   const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
@@ -194,7 +202,7 @@ export function renderFlowchart(model, scene, overrides, { nodeStates, movement,
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
   const markers = new Map();
   const edges = scene.edges.map((edge, index) =>
-    renderEdge(edge, model.edges[index], width, palette.lineColor, index === movement?.edgeIndex ? accent : undefined, markers));
+    renderEdge(edge, model.edges[index], width, palette, index === movement?.edgeIndex ? accent : undefined, markers));
   const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index], palette, nodeStates?.get(node.id)));
   const subgraphs = (model.subgraphs ?? []).map(({ id, label }, index) => {
     const { x, y, width, height } = scene.subgraphs[index];
