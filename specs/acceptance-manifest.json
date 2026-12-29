@@ -76,7 +76,7 @@
     "factory/summarize.mjs": "8dbbaee9a7691ebd127f38e1eade24a5691af05b20c81331972b26b2fc412899",
     "factory/test.mjs": "aa53d4c1795dbb8a34743c009d3d1dae5fd5d3a3751343bf5dd3f0818e1b1211",
     "factory/tests/architecture.test.mjs": "705449128b50d4546579530310958ee25abfea4f4502e721e9b5e3263cb07d7f",
-    "factory/tests/backlog.test.mjs": "d24751a265cdeec9d23d37c91cb5337961011f988d1bbd4b54a86598ce3503e0",
+    "factory/tests/backlog.test.mjs": "efcdc0061b6fe24a076cc421ea7fd8373fc862026222a3736d9cb038bd45d1dd",
     "factory/tests/dependencies.test.mjs": "1d8c0f9ef9ec7597ba1436a9e8f539304ebe2ea8ddabd6c32ce905e7d92c8175",
     "factory/tests/evidence-links.test.mjs": "25602656c1eef0bccdbe380ff62556bc573e3473a28f29b8d8ae5407731921e9",
     "factory/tests/handoff.test.mjs": "21d50684d775114e99e48328f612827852d7591b3ea500a4bd2731efea0e3bf2",
