@@ -13,6 +13,33 @@ const node = (id, primitive = box, paint = '#eff6ff', bold = 400) =>
 const triangle = '<path fill="#475569" d="M0 0 L8 4 L0 8 Z"/>';
 const circle = '<circle cx="4" cy="4" r="3" fill="#475569"/>';
 const cross = '<line stroke="#475569" x1="0" x2="8" y1="0" y2="8"/><line stroke="#475569" x1="0" x2="8" y1="8" y2="0"/>';
+
+test('transformed SVG paths meet the drawn silhouette, including compound shapes', async t => {
+  const browser = await createBrowser();
+  t.after(() => browser.close());
+  const diamond = '<polygon points="50,0 100,30 50,60 0,30"/>';
+  for (const [outline, tip, detached] of [
+    [diamond, '25 15', '0 15'],
+    ['<polygon points="0,30 20,0 80,0 100,30 80,60 20,60"/>', '10 15', '0 15'],
+    ['<circle cx="30" cy="30" r="30"/>', '6 12', '0 12'],
+    ['<rect width="100" height="60" rx="30"/>', '6 12', '0 12'],
+    ['<rect width="100" height="60" rx="10"/>', '4 2', '0 0'],
+    ['<g><path d="M0 10 V50 A50 10 0 0 0 100 50 V10 Z"/><ellipse cx="50" cy="10" rx="50" ry="10"/></g>', '20 2', '20 18'],
+    ['<g>'+box+'<line x1="10" x2="10" y1="0" y2="60"/><line x1="90" x2="90" y1="0" y2="60"/></g>', '0 30', '10 30'],
+    ['<path d="M0 0 H100 V54 Q75 66 50 54 Q25 42 0 54 Z"/>', '25 48', '25 60'],
+  ]) {
+    const inspect = (end, start = '-110 30') => inspectSvg(browser, svg(node('A') + node('B', outline) +
+      `<path data-edge-source="A" data-edge-target="B" transform="translate(220 20)" d="M${start} L${end}" stroke="black"/>`),
+      {inspectFlow:true});
+    const valid = await inspect(tip);
+    assert.deepEqual(valid.failures, [], outline);
+    if (outline === diamond) {
+      assert.equal(valid.flow.nodes[1].shape, 'diamond');
+      assert.match((await inspect(tip, '-120 30')).failures.join(), /detached.*A/);
+    }
+    assert.match((await inspect(detached)).failures.join(), /detached.*B/, outline);
+  }
+});
 function connection({marker=triangle, start=false, end=true, width=1.5, pattern='', offset=0}={}) {
   const arrow = '="url(#tip)"';
   return svg(node('A')+node('B')+`<defs><marker id="tip" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse">${marker}</marker></defs>

@@ -2,8 +2,46 @@ import { isDeepStrictEqual as equal } from 'node:util';
 import { paletteFailures } from './palette.mjs';
 import { geometryFailures } from './geometry.mjs';
 
-export function layoutFlowFailures(scene, { leftOf, above, spanControl, model }, baseline) {
+// An implementation could otherwise hide an attachment defect by collapsing
+// both paths onto one vertex. Check ports in the scene and again on the SVG.
+function diamondPortsMatch(scene, model) {
+  const horizontal = model.direction === 'LR' || model.direction === 'RL';
+  const axis = horizontal ? 'x' : 'y';
+  const cross = horizontal ? 'y' : 'x';
+  const first = scene.edges[0];
+  if (first.source !== first.target) {
+    const sign = model.direction === 'BT' ? -1 : 1;
+    if (sign * (first.points.at(-1)[axis] - first.points[0][axis]) <= 0) return false;
+  }
+  for (const { id, shape } of model.nodes) {
+    if (shape !== 'diamond') continue;
+    const box = scene.nodes.find(node => node.id === id);
+    const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const offsets = [];
+    for (const { source, target, points } of scene.edges) {
+      const start = points[0], end = points.at(-1);
+      if (source === target) {
+        if (source !== id) continue;
+        if (start[cross] <= center[cross] || end[cross] <= center[cross]) return false;
+        offsets.push(start[axis] - center[axis], end[axis] - center[axis]);
+      } else {
+        if (id !== source && id !== target) continue;
+        if (Math.abs(start[cross] - end[cross]) > 0.1) return false;
+        const [port, other] = source === id ? [start, end] : [end, start];
+        if ((port[axis] - center[axis]) * (other[axis] - port[axis]) <= 0) return false;
+        offsets.push(port[cross] - center[cross]);
+      }
+    }
+    if (offsets.length === 1) {
+      if (Math.abs(offsets[0]) > 0.1) return false;
+    } else if (!(Math.min(...offsets) <= -2 && Math.max(...offsets) >= 2)) return false;
+  }
+  return true;
+}
+
+export function layoutFlowFailures(scene, { leftOf, above, spanControl, model, diamondPorts }, baseline) {
   const failures = [];
+  if (diamondPorts && !diamondPortsMatch(scene, model)) failures.push('diamond ports must preserve distinct offset lanes or the centered control');
   const node = (s,id) => s?.nodes?.find(n => n.id === id);
   for (const [pair,axis,size] of [[leftOf,'x','width'],[above,'y','height']]) {
     if (!pair) continue;

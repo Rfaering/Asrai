@@ -72,6 +72,38 @@ SVG must be valid, static, accessible (`role="img"` and a title), contain visibl
 
 For the hostile-label fixture, Mermaid exposes a sanitized model label (`<img src="x">`). Asrai instead preserves the original source label as inert, escaped SVG text. This is an explicit security boundary, excluded from exact semantic differential comparison; the fixture stores separate oracle and candidate expectations.
 
+## Offset diamond attachments (FC051)
+
+[Issue #184](https://github.com/Rfaering/Asrai/issues/184) extends the FC004, FC009 and FC010 checks. Keep the existing syntax and ordered graph. Test both ends of each edge in the layout, the scene returned by render and the SVG itself.
+
+```text
+flowchart LR
+A --> B{OK?}
+A --> B
+```
+
+In `diamond-parallel`, preserve two separate horizontal lanes. With a 96 × 48 diamond centered at (208, 40), lanes at y = 34 and 46 meet the left slopes at x = 172. Stopping at x = 160 leaves a visible gap. Moving both tips to the leftmost vertex loses a lane. Reject both results. Absolute placement may vary.
+
+| Fixture | Input after the header | Required ports |
+| --- | --- | --- |
+| `diamond-parallel` · LR | `A --> B{OK?}` then `A --> B` | Two incoming ports on opposite sides of the horizontal centerline |
+| `diamond-return` · TB | `X{Ready} --> Y{Done}` then `Y --> X` | Separate vertical lanes with outgoing and returning ports on both diamonds |
+| `diamond-loop` · RL | `D{Retry} --> D` | Loop leaves and returns on the two lower slopes |
+| `diamond-center` · BT | `P{Pass} --> Q` | Preserve the centered upward link from the top vertex |
+
+Use the four side midpoints of the node box as the diamond vertices. For paired ports require offsets of at least two units on opposite sides of center. For non-loop links keep both endpoints aligned across the lane within 0.1 unit and use the side facing the other node. Allow 0.1 unit of drift for the centered control. These are Asrai geometry checks. Mermaid 11.17.2 provides acceptance, topology, shape and link observations for the [authored examples](../fixtures/flowchart/cases.json).
+
+### Measuring attachment
+
+The shared evaluator checks the outer contour using the expected shape and the reported box. A one-unit probe from each endpoint along the coordinate axes must cross between inside and outside. For rounded corners use radius 10, for stadium ends half the height, and for hexagons a 16-unit inset. Cylinder rims have vertical radius one eighth of the height. The document bottom passes through 90% height at both ends and the middle, with quadratic extrema at 80% and 100% at the quarters. Circles have equal axes. Rectangles, subroutine frames and group boundaries use the outside box.
+
+Chromium also probes the actual drawn outline in diagram coordinates in 16 directions at radius one. Combine the filled geometry of a compound node so an inner cylinder rim or a subroutine bar cannot serve as its boundary. Apply these checks to existing flowchart regressions too. This tests endpoints only. General obstacle avoidance and route optimization remain separate.
+
+### Website impact
+
+Decision: Internal only\
+Reason: Correct existing connector placement and review checks without introducing new authoring syntax or a new lesson. The website uses its own pinned revision.
+
 ## Compatibility and evidence
 
 The hard gate is all checks for a selected capability, its dependencies, and every previously accepted capability. Generated semantic properties use seed 1729 and fresh process requests. The report records digests for candidate source and the trusted contract, plus reference provenance and execution environment. A separate reviewer evaluates the candidate. Merging the verified feature PR under the [risk and handoff policy](../docs/github-workflow.md#risk-and-handoff) records acceptance.

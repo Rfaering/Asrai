@@ -43,10 +43,47 @@ function subgraphGeometryFailures(scene, model, nodes) {
   return failures;
 }
 
+// Test the semantic silhouette independently of the product's routing code.
+// The scene supplies only the box. Work in coordinates centered on that box.
+function containsPoint(shape, { width, height }, x, y) {
+  const a = width / 2, b = height / 2;
+  const dx = Math.abs(x), dy = Math.abs(y);
+  if (dx > a || dy > b) return false;
+  switch (shape) {
+    case 'diamond': return dx / a + dy / b <= 1;
+    case 'hexagon': return dx + 16 * dy / b <= a;
+    case 'circle': return dx ** 2 + dy ** 2 <= a ** 2;
+    case 'rounded':
+    case 'stadium': {
+      const r = shape === 'stadium' ? b : Math.min(10, a, b);
+      return Math.hypot(Math.max(0, dx - a + r), Math.max(0, dy - b + r)) <= r;
+    }
+    case 'cylinder': {
+      const ry = height / 8;
+      return (dx / a) ** 2 + (Math.max(0, dy - b + ry) / ry) ** 2 <= 1;
+    }
+    case 'doc': {
+      const u = x / a;
+      return y <= b * (0.8 + 0.8 * u * (1 - Math.abs(u)));
+    }
+    default: return true; // Rectangle, subroutine frame or subgraph.
+  }
+}
+
+function attached(shape, node, point) {
+  if (shape === 'circle' && Math.abs(node.width - node.height) > tolerance) return false;
+  const x = point.x - node.x - node.width / 2;
+  const y = point.y - node.y - node.height / 2;
+  const inside = containsPoint(shape, node, x, y);
+  return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) =>
+    containsPoint(shape, node, x + dx, y + dy) !== inside);
+}
+
 export function geometryFailures(scene, model) {
   const failures = [];
   if (!scene || !finite(scene.width) || scene.width <= 0 || !finite(scene.height) || scene.height <= 0 || !Array.isArray(scene.nodes) || !Array.isArray(scene.edges)) return ['invalid scene'];
   const byId = new Map();
+  const shapes = new Map(model.nodes.map(node => [node.id, node.shape]));
   for (const node of scene.nodes) {
     if (!node || ![node.x,node.y,node.width,node.height].every(finite) || node.width <= 0 || node.height <= 0) { failures.push('invalid node bounds'); continue; }
     if (byId.has(node.id)) failures.push('duplicate scene node');
@@ -70,9 +107,9 @@ export function geometryFailures(scene, model) {
         e.groupSource && e.source === edge.source && e.target === edge.target);
       const node = groupSource ? scene.subgraphs?.find(group => group.id === id) : byId.get(id);
       if (!node) { failures.push('unknown edge endpoint'); continue; }
-      const inside = point.x >= node.x-2 && point.x <= node.x+node.width+2 && point.y >= node.y-2 && point.y <= node.y+node.height+2;
-      const boundary = Math.min(Math.abs(point.x-node.x),Math.abs(point.x-node.x-node.width),Math.abs(point.y-node.y),Math.abs(point.y-node.y-node.height)) <= 2;
-      if (!inside || !boundary) failures.push('edge endpoint detached from node boundary');
+      if (!attached(groupSource ? 'rect' : shapes.get(id), node, point)) {
+        failures.push('edge endpoint detached from node boundary: ' + id);
+      }
     }
   }
   return [...new Set(failures)];

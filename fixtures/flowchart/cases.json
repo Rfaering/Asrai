@@ -3762,5 +3762,256 @@
         "expected": {"accepted":false,"diagnosticCode":"ASRAI_UNSUPPORTED","diagnosticLine":3}
       }
     ]
+  },
+  {
+    "id": "diamond-parallel",
+    "source": "flowchart LR\nA --> B{OK?}\nA --> B",
+    "oracle": {
+      "accepted": true
+    },
+    "graph": {
+      "type": "flowchart",
+      "direction": "LR",
+      "nodes": [
+        {
+          "id": "A",
+          "label": "A",
+          "shape": "rect"
+        },
+        {
+          "id": "B",
+          "label": "OK?",
+          "shape": "diamond"
+        }
+      ],
+      "edges": [
+        {
+          "source": "A",
+          "target": "B",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "A",
+          "target": "B",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "checks": [
+      {
+        "capability": "FC051",
+        "operation": "validate",
+        "expected": {
+          "accepted": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "parse",
+        "expected": {
+          "ordered": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "layout",
+        "expected": {
+          "diamondPorts": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "render",
+        "expected": {
+          "diamondPorts": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "diamond-return",
+    "source": "flowchart TB\nX{Ready} --> Y{Done}\nY --> X",
+    "oracle": {
+      "accepted": true
+    },
+    "graph": {
+      "type": "flowchart",
+      "direction": "TB",
+      "nodes": [
+        {
+          "id": "X",
+          "label": "Ready",
+          "shape": "diamond"
+        },
+        {
+          "id": "Y",
+          "label": "Done",
+          "shape": "diamond"
+        }
+      ],
+      "edges": [
+        {
+          "source": "X",
+          "target": "Y",
+          "label": "",
+          "directed": true
+        },
+        {
+          "source": "Y",
+          "target": "X",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "checks": [
+      {
+        "capability": "FC051",
+        "operation": "validate",
+        "expected": {
+          "accepted": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "parse",
+        "expected": {
+          "ordered": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "layout",
+        "expected": {
+          "diamondPorts": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "render",
+        "expected": {
+          "diamondPorts": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "diamond-loop",
+    "source": "flowchart RL\nD{Retry} --> D",
+    "oracle": {
+      "accepted": true
+    },
+    "graph": {
+      "type": "flowchart",
+      "direction": "RL",
+      "nodes": [
+        {
+          "id": "D",
+          "label": "Retry",
+          "shape": "diamond"
+        }
+      ],
+      "edges": [
+        {
+          "source": "D",
+          "target": "D",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "checks": [
+      {
+        "capability": "FC051",
+        "operation": "validate",
+        "expected": {
+          "accepted": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "parse",
+        "expected": {
+          "ordered": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "layout",
+        "expected": {
+          "diamondPorts": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "render",
+        "expected": {
+          "diamondPorts": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "diamond-center",
+    "source": "flowchart BT\nP{Pass} --> Q",
+    "oracle": {
+      "accepted": true
+    },
+    "graph": {
+      "type": "flowchart",
+      "direction": "BT",
+      "nodes": [
+        {
+          "id": "P",
+          "label": "Pass",
+          "shape": "diamond"
+        },
+        {
+          "id": "Q",
+          "label": "Q",
+          "shape": "rect"
+        }
+      ],
+      "edges": [
+        {
+          "source": "P",
+          "target": "Q",
+          "label": "",
+          "directed": true
+        }
+      ]
+    },
+    "checks": [
+      {
+        "capability": "FC051",
+        "operation": "validate",
+        "expected": {
+          "accepted": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "parse",
+        "expected": {
+          "ordered": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "layout",
+        "expected": {
+          "diamondPorts": true
+        }
+      },
+      {
+        "capability": "FC051",
+        "operation": "render",
+        "expected": {
+          "diamondPorts": true
+        }
+      }
+    ]
   }
 ]

@@ -1085,7 +1085,7 @@
     },
     {
       "id": "FC039",
-      "priority": 39,
+      "priority": 40,
       "milestone": "flowchart-extensions-v1",
       "description": "Reserve a longer minimum span for one link",
       "referenceBehaviour": {
@@ -1115,7 +1115,7 @@
     },
     {
       "id": "FC040",
-      "priority": 40,
+      "priority": 41,
       "milestone": "flowchart-extensions-v1",
       "description": "Use an invisible link to order nodes",
       "referenceBehaviour": {
@@ -1145,7 +1145,7 @@
     },
     {
       "id": "FC041",
-      "priority": 41,
+      "priority": 42,
       "milestone": "flowchart-extensions-v1",
       "description": "Expand two destinations in source order",
       "referenceBehaviour": {
@@ -1175,7 +1175,7 @@
     },
     {
       "id": "FC042",
-      "priority": 42,
+      "priority": 43,
       "milestone": "flowchart-extensions-v1",
       "description": "Attach an outgoing arrow to a group boundary",
       "referenceBehaviour": {
@@ -1205,7 +1205,7 @@
     },
     {
       "id": "FC043",
-      "priority": 43,
+      "priority": 44,
       "milestone": "flowchart-extensions-v1",
       "description": "Lay out an isolated group left to right",
       "referenceBehaviour": {
@@ -1235,7 +1235,7 @@
     },
     {
       "id": "FC044",
-      "priority": 44,
+      "priority": 45,
       "milestone": "flowchart-extensions-v1",
       "description": "Collapse a group into one labeled node",
       "referenceBehaviour": {
@@ -1265,7 +1265,7 @@
     },
     {
       "id": "FC045",
-      "priority": 45,
+      "priority": 46,
       "milestone": "flowchart-extensions-v1",
       "description": "Set one node fill",
       "referenceBehaviour": {
@@ -1295,7 +1295,7 @@
     },
     {
       "id": "FC046",
-      "priority": 46,
+      "priority": 47,
       "milestone": "flowchart-extensions-v1",
       "description": "Color a link by its zero-based index",
       "referenceBehaviour": {
@@ -1325,7 +1325,7 @@
     },
     {
       "id": "FC047",
-      "priority": 47,
+      "priority": 48,
       "milestone": "flowchart-extensions-v1",
       "description": "Apply a named fill class",
       "referenceBehaviour": {
@@ -1355,7 +1355,7 @@
     },
     {
       "id": "FC048",
-      "priority": 48,
+      "priority": 49,
       "milestone": "flowchart-extensions-v1",
       "description": "Show a whole Markdown label in bold",
       "referenceBehaviour": {
@@ -1385,7 +1385,7 @@
     },
     {
       "id": "FC049",
-      "priority": 49,
+      "priority": 50,
       "milestone": "flowchart-extensions-v1",
       "description": "Identify a directed edge by name",
       "referenceBehaviour": {
@@ -1415,7 +1415,7 @@
     },
     {
       "id": "FC050",
-      "priority": 50,
+      "priority": 51,
       "milestone": "flowchart-extensions-v1",
       "description": "Sample moving dashes on one named edge",
       "referenceBehaviour": {
@@ -1445,6 +1445,46 @@
         "edge-motion-control:render",
         "edge-motion-control-samples:renderFrame",
         "edge-motion-invalid:validate"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC051",
+      "priority": 39,
+      "milestone": "flowchart-geometry-v1",
+      "description": "Attach offset edges to the diamond outline",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/flowchart-core.md",
+        "fixtures": [
+          "diamond-parallel",
+          "diamond-return",
+          "diamond-loop",
+          "diamond-center"
+        ]
+      },
+      "dependencies": [
+        "FC004",
+        "FC009",
+        "FC010"
+      ],
+      "acceptanceCriteria": [
+        "diamond-parallel:validate",
+        "diamond-parallel:parse",
+        "diamond-parallel:layout",
+        "diamond-parallel:render",
+        "diamond-return:validate",
+        "diamond-return:parse",
+        "diamond-return:layout",
+        "diamond-return:render",
+        "diamond-loop:validate",
+        "diamond-loop:parse",
+        "diamond-loop:layout",
+        "diamond-loop:render",
+        "diamond-center:validate",
+        "diamond-center:parse",
+        "diamond-center:layout",
+        "diamond-center:render"
       ],
       "specification": "specified"
     },

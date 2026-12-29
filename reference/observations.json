@@ -7,9 +7,9 @@
   "platform": "win32",
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
-  "fixturesSha256": "f14086d4cf51cd490e8178ebac4f896abe8ec9b2157246f75aa9dcc29013ac6f",
+  "fixturesSha256": "02aa167770977f28a8325005a15df7fb354b429e768ee0fd9367b301392c17d5",
   "xyFixturesSha256": "2da7bbd630180fa2d6318d14f8162503767cc48b70f1683caffca4a40d2e885d",
-  "adapterSha256": "c1d6208941c9c77139af4e78e71ac69927840e5dceb57c860277cab14caa179b",
+  "adapterSha256": "f07aefa09b3ccbea0fe4d39fed17999afd99c7d3a9986273cac8218ef7917f68",
   "cliSha256": "7efc7df4f298ea68624c7bbf2840502c64c67c578bc85bdcfb1180226db974ac",
   "flowSha256": "72f94b5b91e4808ce56f9783bd55128bb9dc521d97342c47a74d00160efa98f4",
   "failures": 0,
@@ -2389,7 +2389,7 @@
           }
         ]
       },
-      "svgSha256": "b32f5bc60debf361c5df3e0608938e24c5240715f38c5f4f48412cafc9b55143",
+      "svgSha256": "03e55fe15fe3e915e4c8c97bfda7a6dc48d5084e449440b222b65d4e273d7d22",
       "failures": []
     },
     {
@@ -2453,7 +2453,7 @@
           }
         ]
       },
-      "svgSha256": "e49bb0bb661adde025fcbc981f6918171b24b6f61776a59b9bed2d0882f29eb8",
+      "svgSha256": "1372c1ad770f5d7c4ad4ad669675fe35750199db7f7cd0dff9291e0115be4feb",
       "failures": []
     },
     {
@@ -2698,7 +2698,7 @@
           }
         ]
       },
-      "svgSha256": "7f0fd389c30001c5d30350e6912360b674ea92c0f35d43329dc05989dbac97ba",
+      "svgSha256": "5cacb0d817e847a846d7e6307e81c1faeb3e4e6f6f0da274ff5982655adc75c3",
       "failures": []
     },
     {
@@ -2762,7 +2762,7 @@
           }
         ]
       },
-      "svgSha256": "3b23ec374b3aae6766aa643ee87a54b69fdb706bcb8947f2111fc379d7a86195",
+      "svgSha256": "87fdc3b50e603e930b38c25bdd4a45a1e89cd5ae3f87b9dd368b8c73acf0f04c",
       "failures": []
     },
     {
@@ -5569,6 +5569,282 @@
           }
         ]
       },
+      "failures": []
+    },
+    {
+      "id": "diamond-parallel",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A",
+            "shape": "rect"
+          },
+          {
+            "id": "B",
+            "label": "OK?",
+            "shape": "diamond"
+          }
+        ],
+        "edges": [
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "A",
+            "target": "B",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 217.6171875 95.1171875",
+        "nodeCount": 2,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_A_B_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_A_B_2",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "A",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 52.00141716003418,
+            "y": 55.5546875
+          },
+          {
+            "text": "OK?",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 178.04965209960938,
+            "y": 55.554686546325684
+          }
+        ]
+      },
+      "svgSha256": "08be5e56d3d93173aee3944ee6e718e292efa886612cc7ccda2ea91483335871",
+      "failures": []
+    },
+    {
+      "id": "diamond-return",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "TB",
+        "nodes": [
+          {
+            "id": "X",
+            "label": "Ready",
+            "shape": "diamond"
+          },
+          {
+            "id": "Y",
+            "label": "Done",
+            "shape": "diamond"
+          }
+        ],
+        "edges": [
+          {
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "Y",
+            "target": "X",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0.5 0 110.25 245.6015625",
+        "nodeCount": 2,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_X_Y_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_Y_X_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Ready",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 63.125003814697266,
+            "y": 63.12324619293213
+          },
+          {
+            "text": "Done",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 63.125,
+            "y": 202.91958618164062
+          }
+        ]
+      },
+      "svgSha256": "c2215373b37f5fd531139270bb23064874f0aee54852d99cef11cf7935c14fb5",
+      "failures": []
+    },
+    {
+      "id": "diamond-loop",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "RL",
+        "nodes": [
+          {
+            "id": "D",
+            "label": "Retry",
+            "shape": "diamond"
+          }
+        ],
+        "edges": [
+          {
+            "source": "D",
+            "target": "D",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0.05000019073486328 0 202.87657165527344 102.2265625",
+        "nodeCount": 1,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_D_D_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Retry",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 159.75864791870117,
+            "y": 59.109374046325684
+          }
+        ]
+      },
+      "svgSha256": "6303742f0bcabd86bc34d8ffbf4f10ace85e73fdea47598c6e5b5e816dac0833",
+      "failures": []
+    },
+    {
+      "id": "diamond-center",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "BT",
+        "nodes": [
+          {
+            "id": "P",
+            "label": "Pass",
+            "shape": "diamond"
+          },
+          {
+            "id": "Q",
+            "label": "Q",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "P",
+            "target": "Q",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0.5 0 98.578125 195.578125",
+        "nodeCount": 2,
+        "edgeCount": 1,
+        "links": [
+          {
+            "id": "L_P_Q_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Pass",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 57.2890625,
+            "y": 154.2890625
+          },
+          {
+            "text": "Q",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 56.7890625,
+            "y": 39.5
+          }
+        ]
+      },
+      "svgSha256": "347d28dc20bca85b33e7c8027b7feed67a74e044cf9a55cbf5fd9589a7bd1818",
       "failures": []
     },
     {
