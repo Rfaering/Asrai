@@ -22,6 +22,9 @@ test('check navigation, update headings and the unique checkpoint outside exampl
   assert.throws(edit('_Sidebar', '[Overview](Architecture)'), /sidebar link to Home/);
   assert.throws(edit('Home', '## Update for [abcd123](Architecture) · 2026-12-29'), /update heading/);
   assert.throws(edit('Home', '### 2026-12-29 Layout'), /update heading/);
+  const commit = '[1cd4184](https://github.com/Rfaering/Asrai/commit/1cd418481fce9b2083aba38ac025340a97f07546)';
+  assert.throws(edit('Home', '**Decisions guide · ' + commit + '**'), /update heading/);
+  assert.doesNotThrow(edit('Home', 'See the example at ' + commit + '.'));
   assert.throws(edit('Home', '```text'), /unclosed/);
   assert.throws(edit('Home', marker), /checkpoint/);
   assert.throws(edit('Architecture', marker + '\n' + marker), /one reviewed main/);

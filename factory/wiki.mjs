@@ -36,7 +36,9 @@ export function checkPages(pages) {
       }
       fence = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
       if (fence) continue;
-      if (/^ {0,3}#{1,6}\s+(?:update for\b|\d{4}-\d\d-\d\d\b|\[?[0-9a-f]{7,40}\b)/i.test(line)) {
+      const heading = /^ {0,3}#{1,6}\s+(?:update for\b|\d{4}-\d\d-\d\d\b|\[?[0-9a-f]{7,40}\b)/i;
+      const commitTitle = /^ {0,3}\*\*.+·\s*\[[a-f0-9]{7,40}\]\([^)]+\)\*\*\s*$/i;
+      if (heading.test(line) || commitTitle.test(line)) {
         throw new Error(name + ' has an update heading. Revise the explanation in place.');
       }
       for (const [, href] of line.matchAll(/(?<!!)\[[^\]]+\]\(([^)\s]+)\)/g)) {
