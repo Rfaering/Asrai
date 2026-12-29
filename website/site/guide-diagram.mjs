@@ -28,6 +28,41 @@ function wrap(text, width, middleWidth = width) {
   text.style.removeProperty('font-size');
 }
 
+// A short counter row can fit on a phone if its labels scale up as the
+// diagram scales down. Keep scrolling for larger diagrams and longer edits.
+function fitRow(svg, scene) {
+  if (scene.subgraphs?.length !== 1 || scene.nodes.length > 3 ||
+      scene.edges.some(({ points }) => points.length !== 2 || points[0].y !== points[1].y) ||
+      svg.querySelector('text[data-edge-source], polygon, circle, line')) return;
+  const heading = svg.querySelector('[data-subgraph-id] text');
+  const group = scene.subgraphs[0];
+  if (scene.nodes.some(node => node.x < group.x || node.x + node.width > group.x + group.width ||
+      node.y < group.y || node.y + node.height > group.y + group.height)) return;
+  const headingSize = parseFloat(getComputedStyle(heading).fontSize);
+  let max = Math.min(26, headingSize * (group.width - 32) / heading.getComputedTextLength());
+  for (const cell of svg.querySelectorAll('[data-node-id]')) {
+    const shape = cell.querySelector('[data-node-shape]');
+    const text = cell.querySelector('text');
+    if (text.children.length > 1) return;
+    const box = shape.getBBox();
+    const width = text.getComputedTextLength();
+    const size = parseFloat(getComputedStyle(text).fontSize);
+    max = Math.min(max, box.height * 0.55, size * (box.width - 12) / width);
+  }
+  if (!Number.isFinite(max) || max < 14) return;
+  // Reserve space above the baseline for the larger group heading.
+  heading.setAttribute('y', group.y + 32);
+  // Aim for 14 screen pixels, allowing 11 before the row must scroll.
+  svg.style.minWidth = `${scene.width * 11 / max}px`;
+  svg.dataset.rowSize = max;
+}
+
+export function sizeRowLabels(svg) {
+  if (!svg?.dataset.rowSize) return;
+  const size = Math.min(Number(svg.dataset.rowSize), Math.max(14, 14 * svg.viewBox.baseVal.width / svg.clientWidth));
+  for (const text of svg.querySelectorAll('text')) text.style.fontSize = `${size}px`;
+}
+
 export function present(svg, scene, animated) {
   const labels = [];
   let top = 0;
@@ -92,6 +127,7 @@ export function present(svg, scene, animated) {
   svg.removeAttribute('height');
   svg.style.minWidth = `${scene.width * (animated ? 0.85 : 0.93)}px`;
   svg.style.maxWidth = `${scene.width * 1.45}px`;
+  if (grouped && !animated) fitRow(svg, scene);
   if (loop) return 'This guide wraps labels and draws the return arrow above the steps for clarity.';
   return animated ? '' : 'This guide fits labels to the steps for readability.';
 }

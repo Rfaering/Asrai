@@ -15,13 +15,15 @@ The browser keeps a separate draft for each example, including invalid source. *
 
 ## Flowchart guides
 
-Open **Guides** or append `#guides` to the homepage URL. The four shareable links are `#guides/decisions`, `#guides/animation`, `#guides/grouping` and `#guides/styling`. Decisions has five examples, Animation has two, and Grouping and Styling each have three. Guides require JavaScript.
+Open **Guides** or append `#guides` to the homepage URL. The four shareable links are `#guides/decisions`, `#guides/animation`, `#guides/grouping` and `#guides/styling`. Decisions and Grouping each have five examples, Animation has two and Styling has three. Guides require JavaScript.
 
 Edit a source block to update its diagram. For example, change “Add frosting and candles” to “Add strawberries” at the end of Decisions. Remove the closing parenthesis to see a diagnostic, then restore it. **Reset** affects only that step. **Copy** copies the current draft or selects it for manual copying when clipboard access fails. Navigating among guides and the homepage retains drafts in memory until reload.
 
 In **Draw an optional route**, change `-.->` to `-->` and back. Remove the final `>` to leave a dotted line (`-.-`). In **Emphasize the main route**, change `==>` to `===`. The line stays thick. In both examples, compare the section after the fork with the thin, solid arrow to **Let it cool**. Remove `bake[Back to the oven]` on line 2 to clear that preview and show a diagnostic. Restore the destination and press **Reset** to bring back the arrowhead.
 
-[Guide content](site/guides.mjs) supplies the stories, examples, exercises and playback windows. The guide uses the same pinned browser engine as the homepage, calling `render` for static drafts and `renderFrame` for animation. The [presentation code](site/guide-diagram.mjs) fits static labels, enlarges horizontal decision diamonds and gives top-row return arrows space above the diagram. These guide adjustments use the returned SVG and scene. They leave the source and engine unchanged. Wider diagrams scroll horizontally.
+In **Grouping**, follow one order through the café counter. In **Record the order**, change `[(Order book)]` to `[Order book]` to compare a cylinder with a box. In **Hand over the receipt**, rename “Printed receipt” to “Gift receipt”. The arrow from Pay still meets the left edge of the document. Remove the closing parenthesis from the cylinder or the final brace from the document on line 3. Restore the missing character, then reset that example. The other draft stays intact.
+
+[Guide content](site/guides.mjs) supplies the stories, examples, exercises and playback windows. The guide uses the same pinned browser engine as the homepage, calling `render` for static drafts and `renderFrame` for animation. The [presentation code](site/guide-diagram.mjs) fits static labels, enlarges horizontal decision diamonds and gives top-row return arrows space above the diagram. Short rows in a single group can shrink to fit a phone while the labels grow within their shapes. Wider diagrams scroll horizontally. These guide adjustments use the returned SVG and scene. They leave the source and engine unchanged.
 
 Each parcel animation starts paused and runs for 5500 ms. Playing one pauses the other. Editing, navigating or hiding the tab also pauses playback. In **Complete the delivery**, try moving the second departure from 2700ms to 3500ms, then seek to 3200ms to see the longer wait.
 
@@ -69,7 +71,7 @@ The tests serve the production build at a repository-style path and compare the 
 
 Editor coverage includes the 1799/1800 ms boundary, marker clearance, error recovery, stale responses, independent drafts and inert markup. Captures include the edited label and completion, the timing boundary and the unknown-node diagnostic.
 
-The [guide checks](test/guides.test.mjs) visit all thirteen examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
+The [guide checks](test/guides.test.mjs) visit all fifteen examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
 
 Try [both route highlights](https://github.com/Rfaering/Asrai/issues/102) above. Replace `green` with `purple` to check the diagnostic at line 9, column 67 and the cleared preview. Restore `green`, then **Reset** to replay the original delivery without highlights. Browser tests also cover the [bent delivery](https://github.com/Rfaering/Asrai/issues/98) and [Depot fading to idle](https://github.com/Rfaering/Asrai/issues/100).
 

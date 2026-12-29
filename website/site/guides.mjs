@@ -100,7 +100,7 @@ export const guides = [
     name: 'Grouping',
     summary: 'Put related steps together and nest smaller groups inside them.',
     title: 'How does a café order reach you?',
-    intro: 'Group the work at the counter, pass the order to the kitchen and show who handles each part of the order.',
+    intro: 'Follow an order from the counter to the kitchen. See what the cashier keeps, what the customer takes away and which stations prepare the order.',
     steps: [
       {
         title: 'Put the counter steps together',
@@ -112,8 +112,26 @@ export const guides = [
   end`,
       },
       {
+        title: 'Record the order',
+        explanation: 'The cashier writes down the order before you pay. Inside `Counter`, the cylinder `[(Order book)]` shows where the café keeps that record.',
+        exercise: 'Change `[(Order book)]` to `[Order book]`. Compare the two boxes, then press Reset to bring back the curved lid and base.',
+        source: `flowchart LR
+  subgraph front [Counter]
+    order[(Order book)] --> pay[Pay]
+  end`,
+      },
+      {
+        title: 'Hand over the receipt',
+        explanation: 'What does the cashier give you after you pay? Follow the arrow from the Pay box to the receipt. The wavy edge comes from `shape: doc`.',
+        exercise: 'Change “Printed receipt” to “Gift receipt”. Look for the new label on the same sheet of paper inside Counter.',
+        source: `flowchart LR
+  subgraph front [Counter]
+    order[Order] --> pay[Pay] --> slip@{ shape: doc, label: "Printed receipt" }
+  end`,
+      },
+      {
         title: 'Pass the order to the kitchen',
-        explanation: 'Add a second group. After both groups close, write `pay --> cook` to join two steps across the boundary.',
+        explanation: 'Go back to the two steps in the first diagram and add a Kitchen group. After both groups close, write `pay --> cook` to join two steps across the boundary.',
         exercise: 'Find the one arrow that crosses from the counter to the kitchen. What has to happen before cooking starts? Rename “Pay” to “Pay at counter”.',
         source: `flowchart LR
   subgraph front [Counter]
