@@ -131,7 +131,11 @@ function attach(point, neighbor, node) {
     return;
   }
   let reach = half;
-  if (node.shape === 'hexagon' && !vertical) {
+  if (node.shape === 'diamond') {
+    // Reach falls linearly from the facing vertex to zero at either side vertex.
+    const across = vertical ? node.width / 2 : node.height / 2;
+    reach *= 1 - Math.abs(offset) / across;
+  } else if (node.shape === 'hexagon' && !vertical) {
     // Interpolate along the slope. Vertical lanes hit the flat span, since
     // even the outermost loop is inset by at least width / 6 (16 units).
     reach -= hexagonInset * Math.abs(offset) / (node.height / 2);

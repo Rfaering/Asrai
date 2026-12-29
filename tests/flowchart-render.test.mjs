@@ -198,14 +198,44 @@ test('preparation has a flat span for its label and points toward a four-sided d
   assert.ok(font >= 12 && 'Preheat oven'.length * font < right - left);
 });
 
-test('parallel links and loops meet the drawn hexagon segments in every direction', async () => {
-  function onOutline(vertices, { x, y }) {
-    return vertices.some(([ax, ay], index) => {
-      const [bx, by] = vertices.at(index - 1);
-      const length = Math.hypot(ax - bx, ay - by);
-      return Math.abs(Math.hypot(x - ax, y - ay) + Math.hypot(x - bx, y - by) - length) < 1e-8;
-    });
+function onOutline(vertices, { x, y }) {
+  return vertices.some(([ax, ay], index) => {
+    const [bx, by] = vertices.at(index - 1);
+    const length = Math.hypot(ax - bx, ay - by);
+    return Math.abs(Math.hypot(x - ax, y - ay) + Math.hypot(x - bx, y - by) - length) < 1e-8;
+  });
+}
+
+test('parallel arrows extend to both left slopes of a decision without moving their lanes', async () => {
+  const source = 'flowchart LR\nA --> B{OK?}\nA --> B';
+  const { scene, svg } = await run('render', source);
+  const { scene: control } = await run('layout', source.replace('{OK?}', ''));
+  const [diamond] = polygons(svg);
+  for (const [index, { points }] of scene.edges.entries()) {
+    const [start, end] = control.edges[index].points;
+    assert.deepEqual(points, [start, { x: end.x + 12, y: end.y }]);
+    assert.ok(onOutline(diamond, points[1]));
+    assert.ok(svg.includes(`d="M${start.x} ${start.y} L${points[1].x} ${end.y}"`));
   }
+  assert.notEqual(scene.edges[0].points[1].y, scene.edges[1].points[1].y);
+});
+
+test('opposing links and nested loops meet the diamond slopes in oversized cells', async () => {
+  for (const direction of ['LR', 'RL', 'TB', 'BT']) {
+    const source = `flowchart ${direction}\nA{Ready} --> B{Done}\nB --> A\nA --> A\nA --> A\nC((Larger cell))`;
+    const { scene, svg } = await run('render', source);
+    const [a, b] = polygons(svg);
+    const [out, back, inner, outer] = scene.edges;
+    assert.notDeepEqual(out.points, back.points.toReversed());
+    assert.notDeepEqual(inner.points[0], outer.points[0]);
+    for (const { source, target, points } of scene.edges) {
+      assert.ok(onOutline(source === 'A' ? a : b, points[0]));
+      assert.ok(onOutline(target === 'A' ? a : b, points.at(-1)));
+    }
+  }
+});
+
+test('parallel links and loops meet the drawn hexagon segments in every direction', async () => {
   for (const direction of ['LR', 'RL', 'TB', 'BT']) {
     const source = `flowchart ${direction}\nA{{A}} --> B{{Preheat oven}}\nA --- B\nA --> A\nA --> A`;
     const { scene, svg } = await run('render', source);
