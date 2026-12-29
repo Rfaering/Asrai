@@ -18,9 +18,9 @@ export const guides = [
   {
     slug: 'decisions',
     name: 'Decisions',
-    summary: 'Draw both answers to a question and loop back for another check.',
+    summary: 'Draw two answers, compare routes and loop back for another check.',
     title: 'Is the birthday cake ready?',
-    intro: 'Use the toothpick test to draw two possible outcomes, then show what happens when the cake needs another five minutes.',
+    intro: 'Use the toothpick test to decide whether to bake the cake longer. Try two ways to draw the trip back to the oven, then add a second check.',
     steps: [
       {
         title: 'Draw both answers',
@@ -28,6 +28,22 @@ export const guides = [
         exercise: 'The toothpick comes out clean. Follow “No” to the next step. Change “Let it cool” to “Take it out”.',
         source: `flowchart LR
   wet{Wet batter?} -->|Yes| bake[Bake longer]
+  wet -->|No| cool[Let it cool]`,
+      },
+      {
+        title: 'Draw an optional route',
+        explanation: 'A few crumbs cling to the toothpick. You might bake the cake a little longer. Here the dotted arrow `-.->` replaces `-->|Yes|` to show that choice.',
+        exercise: 'Change `-.->` to `-->` and back. Then remove just the `>` to leave a dotted line (`-.-`). The “No” arrow stays solid.',
+        source: `flowchart LR
+  wet{Bake longer?} -.-> bake[Back to the oven]
+  wet -->|No| cool[Let it cool]`,
+      },
+      {
+        title: 'Emphasize the main route',
+        explanation: 'This time the toothpick is covered in wet batter. Use `==>` to make the trip back to the oven stand out.',
+        exercise: 'Change `==>` to `===`. The arrowhead disappears. Compare the thick line to the thin “No” arrow.',
+        source: `flowchart LR
+  wet{Wet batter?} ==> bake[Back to the oven]
   wet -->|No| cool[Let it cool]`,
       },
       {
