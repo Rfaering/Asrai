@@ -31,7 +31,7 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
     b => b.capabilities[0].queueAfter = 'missing',
     b => b.capabilities[0].queueAfter = 'FC052',
     b => b.capabilities.find(c => c.id === 'FC052').queueAfter = 'FC045',
-    b => b.capabilities.find(c => c.id === 'FC052').specification = 'specified',
+    b => b.capabilities.find(c => c.id === 'FC053').specification = 'specified',
   ];
   for (const change of changes) {
     const backlog = structuredClone(original);
@@ -45,11 +45,11 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
   assert.ok(validateBacklog(original, fixtures, [...accepted, 'FC045'], frames).includes('FC045 accepted before its dependencies'));
   assert.ok(validateBacklog(original, fixtures, [...accepted, 'FC049', 'FC050'], frames).includes('FC050 invalid queue state'));
   const forged = structuredClone(original);
-  const placeholder = forged.capabilities.find(c => c.id === 'FC052');
+  const placeholder = forged.capabilities.find(c => c.id === 'FC053');
   placeholder.specification = 'specified';
   placeholder.acceptanceCriteria = ['generated:alpha-renaming'];
   assert.equal(generatedChecks(new Set([placeholder.id])).length, 0);
-  assert.ok(validateBacklog(forged, fixtures, accepted, frames).includes('FC052 unknown criterion generated:alpha-renaming'));
+  assert.ok(validateBacklog(forged, fixtures, accepted, frames).includes('FC053 unknown criterion generated:alpha-renaming'));
   const backlog={ capabilities:original.capabilities, accepted:new Set(testAccepted) };
   assert.equal(nextCapability(backlog).id, 'FC006');
   for (const [id, stage] of [['FC005','accepted'],['FC006','ready'],['FC007','blocked']]) {

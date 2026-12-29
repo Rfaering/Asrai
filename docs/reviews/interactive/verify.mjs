@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { chromium } from '../../../reference/node_modules/playwright/index.mjs';
 import { json, root } from '../../../evaluation/lib/io.mjs';
 import { createEngine } from '../../../evaluation/engine.mjs';
+import { readCases } from '../../../evaluation/lib/contract.mjs';
 import { serve } from './serve.mjs';
 import { verifyFrames } from './verify-frames.mjs';
 import { verifyPlayback } from './verify-playback.mjs';
@@ -48,6 +49,19 @@ try {
   await mobile.goto('/#case=labels-shapes&phase=parse');
   await mobile.getByRole('cell', { name: 'Choose' }).waitFor();
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.locator('[data-case-id="nodes-services"]').click();
+  await page.getByRole('button', {name:'SVG', exact:true}).click();
+  await page.locator('#expected').getByText(/Showing the dark export/).waitFor();
+  const policy = await json('specs/policy.json');
+  const study = (await readCases(new Set(['FC052']),policy.seed)).find(f=>f.id==='nodes-services');
+  const checker = createEngine(root);
+  try {
+    const observed = await fetch(new URL('/api/run?case=nodes-services&operation=render',main.url)).then(r=>r.json());
+    const expected = await checker.runPhase(study,'render',policy);
+    const results = run => run.checks.map(({operation,outcome,failures})=>({operation,outcome,failures}));
+    assert.ok(observed.checks.every(c=>['pass','fail'].includes(c.outcome)));
+    assert.deepEqual(results(observed),results(expected));
+  } finally { await checker.close(); }
   await verifyPlayback(page, main.url);
   assert.deepEqual(errors, []);
   await page.close();
@@ -106,6 +120,9 @@ console.log(JSON.stringify(operation === 'render' ? { status: 'ok', scene, svg }
   const catalog = await fetch(new URL('/api/catalog', example.url)).then((response) => response.json());
   assert.ok(catalog.cases.some(({ id }) => id === 'generated-permutation-0'));
   assert.ok(!catalog.cases.some(({ id }) => id === 'candidate-only'));
+  assert.equal(catalog.cases.find(entry=>entry.id==='nodes-cafe').nodeStudy.scheme, 'light');
+  assert.equal(catalog.cases.find(entry=>entry.id==='nodes-long').nodeStudy.short,
+    catalog.cases.find(entry=>entry.id==='nodes-order').source);
   const live = await browser.newPage({ baseURL: example.url });
   await live.goto('/#case=xy-week&phase=parse');
   await live.getByRole('cell', {name:'Tue'}).waitFor();

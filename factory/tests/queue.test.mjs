@@ -74,9 +74,11 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
   const item = id => capabilities.find(c => c.id === id);
   const next = () => nextCapability(backlog)?.id;
   assert.ok(accepted.has('FC051') && accepted.has('FC039'));
-  assert.equal(next(), undefined);
+  accepted.delete('FC052');
+  assert.equal(next(), 'FC052');
   const snapshot = renderQueue(backlog, map);
-  assert.match(snapshot, /Needs specification \(2\)\n\n- \[FC052 #197\].*\n- \[FC053 #198\].*needs \[FC052 #197\]/);
+  assert.match(snapshot, /Ready in priority order \(1\)\n\n- \[FC052 #197\]/);
+  assert.match(snapshot, /Needs specification \(1\)\n\n- \[FC053 #198\].*needs \[FC052 #197\]/);
   assert.match(snapshot, /\[FC045 #134\].*needs \[FC053 #198\]/);
   assert.deepEqual(priorityOrder(capabilities).filter(c => c.queue === 'deferred').map(c => map.issues[c.id]),
     [138, 131, 133, 130, 136, 135, 132, 129, 137, 141]);
@@ -85,11 +87,13 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
   // Simulate separate specification approvals in reverse order. No product or fixture writes.
   const nodes = item('FC052'), connectors = item('FC053');
   assert.deepEqual([nodes.priority, connectors.priority, item('FC045').priority], [41, 42, 43]);
-  connectors.specification = nodes.specification = 'specified';
+  const checks = nodes.acceptanceCriteria;
+  nodes.acceptanceCriteria = [];
+  connectors.specification = 'specified';
   assert.equal(next(), undefined);
   connectors.acceptanceCriteria = ['turn:render'];
   assert.equal(next(), undefined);
-  nodes.acceptanceCriteria = ['spacing:render'];
+  nodes.acceptanceCriteria = checks;
   for (const id of ['FC052', 'FC053', 'FC045']) {
     assert.equal(next(), id);
     accepted.add(id);
@@ -102,6 +106,7 @@ test('accepting named edges cannot revive the superseded dash proposal', async (
   const backlog = await readBacklog();
   const map = await json('factory/github-issues.json');
   const dash = backlog.capabilities.find(c => c.id === 'FC050');
+  backlog.accepted.add('FC052');
   const ids = selectedIds(backlog, 'FC050');
   assert.ok(ids.has('FC049') && ids.has('FC016'));
   assert.ok(dash.acceptanceCriteria.includes('edge-motion-samples:renderFrame'));
