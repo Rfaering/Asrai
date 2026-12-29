@@ -28,6 +28,7 @@ const frontmatterKeys = [
   new Set(['primaryColor', 'primaryBorderColor', 'primaryTextColor', 'lineColor']),
 ];
 const quotedColor = /^(["'])(#[0-9a-fA-F]{6})\1$/;
+const nodeFillPrefix = /^style[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+fill:/;
 
 export function reject(line, column, message, code = 'ASRAI_SYNTAX') {
   return {
@@ -259,12 +260,13 @@ function parseStatement(statement, line, column) {
   return { endpoints, edges };
 }
 
-export function parseFlowchartDocument(source) {
+export function parseFlowchartDocument(source, { allowNodeFill = true } = {}) {
   const lines = source.split(/\r?\n/);
   const frontmatter = parseFrontmatter(lines);
   if (frontmatter.diagnostics) return frontmatter;
   const { firstGraphLine, palette } = frontmatter;
   let direction;
+  let nodeFill;
   const nodes = new Map();
   const edges = [];
   const subgraphs = new Map();
@@ -290,6 +292,21 @@ export function parseFlowchartDocument(source) {
       continue;
     }
     if (!statement) continue;
+
+    const style = nodeFillPrefix.exec(statement);
+    if (style) {
+      const [prefix, id] = style;
+      const color = statement.slice(prefix.length);
+      if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+        return reject(lineNumber, column + prefix.length, 'Expected a six-digit hex fill.');
+      }
+      if (!allowNodeFill || firstGraphLine || nodeFill) {
+        return reject(lineNumber, column, 'Only one node fill on a static graph without frontmatter is supported.', 'ASRAI_UNSUPPORTED');
+      }
+      if (!nodes.has(id)) return reject(lineNumber, column, 'Expected a previously declared node for the fill.', 'ASRAI_UNSUPPORTED');
+      nodeFill = { id, color: color.toLowerCase() };
+      continue;
+    }
 
     if (/^subgraph(?:\s|$)/.test(statement)) {
       const declaration = /^subgraph\s+([A-Za-z_][A-Za-z0-9_]*)(.*)$/.exec(statement);
@@ -335,6 +352,8 @@ export function parseFlowchartDocument(source) {
   }
 
   if (stack.length) return reject(lines.length, lines.at(-1).length + 1, 'Expected end to close the subgraph.');
+  // Later explicit labels can replace the node object while retaining the same ID.
+  if (nodeFill) nodes.get(nodeFill.id).fill = nodeFill.color;
   for (const id of nodes.keys()) {
     const group = membership.get(id);
     if (group !== undefined) subgraphs.get(group).nodeIds.push(id);

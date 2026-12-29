@@ -74,7 +74,7 @@ function renderTimedCheck(id, centerX, centerY, { numerator, denominator }) {
   return `<path data-completion-node-id="${id}" d="${path}" fill="none" stroke="${completionColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-function renderNode({ id, label, shape }, box, palette, { state, previousState, progress } = {}) {
+function renderNode({ id, label, shape, fill }, box, palette, { state, previousState, progress } = {}) {
   const { x, y, width, height } = box;
   const centerX = x + width / 2;
   const centerY = y + height / 2;
@@ -84,7 +84,7 @@ function renderNode({ id, label, shape }, box, palette, { state, previousState, 
     primaryColor = interpolateColor(previousPaint.primaryColor, primaryColor, progress);
     primaryBorderColor = interpolateColor(previousPaint.primaryBorderColor, primaryBorderColor, progress);
   }
-  const presentation = `data-node-shape="true" fill="${primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
+  const presentation = `data-node-shape="true" fill="${fill ?? primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
   let outline;
   let checkY = y + height / 4;
   if (shape === 'circle') {

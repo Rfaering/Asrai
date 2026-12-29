@@ -57,7 +57,7 @@ export function parseAnimationDocument(source) {
 
   const graphLines = lines.slice(0, start);
   graphLines[first] = header[1] + header[2];
-  const parsed = parseFlowchartDocument(graphLines.join('\n'));
+  const parsed = parseFlowchartDocument(graphLines.join('\n'), { allowNodeFill: false });
   if (!parsed.model) return parsed;
 
   const nodeIds = new Set(parsed.model.nodes.map(({ id }) => id));
