@@ -20,7 +20,7 @@ test('the 26 increments select in order and have executable positive and negativ
   assert.deepEqual(work.filter(c => capabilityStage(c,accepted) === 'blocked').map(c=>c.id),
     ['FC034','FC035','FC047','FC050']);
   for (const [index,c] of work.entries()) {
-    assert.equal(nextCapability({capabilities:capabilities.filter(a=>a.priority<=50),accepted}).id,c.id);
+    assert.equal(nextCapability({capabilities:work,accepted}).id,c.id);
     assert.equal(links[c.id],114+index);
     const fixtures = cases.filter(f => f.checks.some(check => check.capability === c.id));
     const valid = fixtures.filter(f => f.graph);
@@ -38,6 +38,29 @@ test('the 26 increments select in order and have executable positive and negativ
     assert.ok(compareResponse({status:'ok',accepted:true,diagramType:'flowchart',diagnostics:[]},rejection).length);
     accepted.add(c.id);
   }
+});
+
+test('FC051 follows FC038 without disturbing the extension order', async () => {
+  const accepted = new Set(capabilities.filter(c => c.priority < 38).map(c => c.id));
+  assert.equal((await json('factory/github-issues.json')).issues.FC051, 184);
+  for (const id of ['FC038','FC051','FC039']) {
+    assert.equal(nextCapability({capabilities,accepted}).id, id);
+    accepted.add(id);
+  }
+});
+
+test('diamond offsets cannot be replaced with coincident centered edges', () => {
+  const { expected } = cases.find(f => f.id === 'diamond-parallel').checks.find(k => k.operation === 'layout');
+  const scene = { width:272, height:80, nodes:[
+    {id:'A', x:16, y:16, width:96, height:48}, {id:'B', x:160, y:16, width:96, height:48}],
+    edges:[34,46].map(y => ({source:'A',target:'B',points:[{x:112,y},{x:172,y}]})) };
+  assert.deepEqual(geometryFailures(scene, expected.model), []);
+  assert.deepEqual(layoutFlowFailures(scene, expected), []);
+  scene.edges[1].points[1].x = 160;
+  assert.match(geometryFailures(scene, expected.model).join(), /detached.*B/);
+  for (const edge of scene.edges) edge.points = [{x:112,y:40},{x:160,y:40}];
+  assert.deepEqual(geometryFailures(scene, expected.model), []);
+  assert.match(layoutFlowFailures(scene, expected).join(), /diamond ports/);
 });
 
 test('each FC014 rejection stays live until its own exact successor is evaluated',async () => {

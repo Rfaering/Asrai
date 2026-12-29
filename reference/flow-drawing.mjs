@@ -28,6 +28,12 @@ export function inspectFlowDrawing() {
       if (el.rx.baseVal.value === 0 && el.ry.baseVal.value === 0) return 'rect';
       if (w > h && close(el.rx.baseVal.value, h / 2) && close(el.ry.baseVal.value || el.rx.baseVal.value, h / 2)) return 'stadium';
     }
+    if (tag === 'polygon' && el.points.length === 4) {
+      const vertices = [[x+w/2,y], [x+w,y+h/2], [x+w/2,y+h], [x,y+h/2]];
+      const order = [...el.points].map(p => vertices.findIndex(([u,v]) => close(p.x,u) && close(p.y,v)));
+      if (!order.includes(-1) && new Set(order).size === 4 &&
+          order.every((n,i) => Math.abs(n - order[(i+1)%4]) !== 2)) return 'diamond';
+    }
     if (tag === 'polygon' && el.points.length === 6) {
       const points = [...el.points].map(p => [(p.x - x) / w, (p.y - y) / h]);
       const sides = points.every(([u,v], i) => {

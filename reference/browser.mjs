@@ -218,11 +218,32 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
         const rgba = colorContext.getImageData(0, 0, 1, 1).data;
         return rgba[3] > 0 ? rgba.join(',') : null;
       };
+      // Sample the union of the actual filled outlines in diagram coordinates.
+      // A cylinder's internal rim and the bars in a subroutine are not ports.
+      const outlines = new Map();
+      function checkAttachment(id, point) {
+        const parts = outlines.get(id);
+        if (!parts) return; // Subgraph endpoints have a separate frame check.
+        const inside = p => parts.some(({ el, inverse }) => el.isPointInFill(p.matrixTransform(inverse)));
+        const center = inside(point);
+        for (let i = 0; i < 16; i++) {
+          const angle = i * Math.PI / 8;
+          if (inside(new DOMPoint(point.x + Math.cos(angle), point.y + Math.sin(angle))) !== center) return;
+        }
+        failures.push('SVG edge endpoint detached from drawn outline: ' + id);
+      }
       const nodes=[...svgElement.querySelectorAll('g[data-node-id]')].map(group=>{
         const shape=group.querySelector('[data-node-shape]');
         if(!shape){failures.push('SVG node is missing its shape');return {id:group.getAttribute('data-node-id')};}
         const b=bounds(shape);
         if(!visible(shape))failures.push('SVG node is invisible');
+        const parts = shape.matches('g') ? [...shape.querySelectorAll('rect,circle,ellipse,polygon,path')] : [shape];
+        outlines.set(group.dataset.nodeId, parts.filter(el => {
+          const style = getComputedStyle(el);
+          return el instanceof SVGGeometryElement && visible(el) && !el.closest('defs,marker') &&
+            (painted(style.fill) && Number(style.fillOpacity) > 0 ||
+             painted(style.stroke) && Number(style.strokeOpacity) > 0 && parseFloat(style.strokeWidth) > 0);
+        }).map(el => ({ el, inverse: matrixFor(el).inverse() })));
         if (recordFrame) {
           const style = getComputedStyle(shape);
           const fill = Number(style.fillOpacity) > 0 ? visibleColor(style.fill) : null;
@@ -254,6 +275,8 @@ export async function inspectSvg(browser, svg, { recordPalette=false, recordFram
         const matrix=matrixFor(path),length=path.getTotalLength();
         const first=path.getPointAtLength(0),last=path.getPointAtLength(length);
         const start=first.matrixTransform(matrix),end=last.matrixTransform(matrix);
+        checkAttachment(path.dataset.edgeSource, start);
+        checkAttachment(path.dataset.edgeTarget, end);
         if(!visible(path)||getComputedStyle(path).stroke==='none'||Number.parseFloat(getComputedStyle(path).strokeWidth)<=0)failures.push('SVG edge is invisible');
         const marker=/^url\(#([A-Za-z_][\w.-]*)\)$/.exec(path.getAttribute('marker-end')??'');
         const markerElement=marker?svgElement.querySelector(`[id="${marker[1]}"]`):null;
