@@ -161,6 +161,9 @@ test('issue exports preserve criteria, dependencies, provenance and deferred sco
 test('issue drafts distinguish a specification, a queue hold and superseded evidence', async () => {
   const fixtures = await json('fixtures/flowchart/cases.json');
   const draft = id => capabilityIssue(caps.find(c => c.id === id), fixtures, issues).body;
+  assert.match(draft('FC055'), /specs\/quiet-focus\.md/);
+  assert.match(draft('FC055'), /focus-cafe:preview/);
+  assert.doesNotMatch(draft('FC055'), /Mermaid-compatible/);
   assert.match(draft('FC054'), /specs\/node-icons\.md/);
   assert.match(draft('FC054'), /icons-cafe:render/);
   assert.doesNotMatch(draft('FC054'), /Mermaid-compatible/);

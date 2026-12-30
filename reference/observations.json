@@ -7,7 +7,7 @@
   "platform": "win32",
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
-  "fixturesSha256": "5e4b3b57ede278e1bfda20f338201c951785191adf2d7774edac6bb70a7fe42a",
+  "fixturesSha256": "67cacecdc3c192cc932d8fd7da5e558c3f26c14d6615b2d75d680cc5bcd54161",
   "xyFixturesSha256": "2da7bbd630180fa2d6318d14f8162503767cc48b70f1683caffca4a40d2e885d",
   "adapterSha256": "d10f4e4e5011dc33f1a3bb76a431ed9eaab35574155f5cbb68037d8f0e6ff7f8",
   "cliSha256": "7efc7df4f298ea68624c7bbf2840502c64c67c578bc85bdcfb1180226db974ac",
@@ -2389,7 +2389,7 @@
           }
         ]
       },
-      "svgSha256": "ad35ed4fbad6f8a4191836ec9be5c0b7c4eaa8506236efbfb108fad96763e406",
+      "svgSha256": "78dd809a5ff0d192633ef227df2d811deb359bea710a6e23bce383976398ba60",
       "failures": []
     },
     {
@@ -2453,7 +2453,7 @@
           }
         ]
       },
-      "svgSha256": "a04baa2727683509c1818484dd5af51b264bd32fc7d11da520e3992130c6188b",
+      "svgSha256": "f0a6af502e62f36286ebd8f33075aefbcc1b9393f5aa21cac1228cec31e6e237",
       "failures": []
     },
     {
@@ -2698,7 +2698,7 @@
           }
         ]
       },
-      "svgSha256": "7de4403b69522a3ed3b92f6a2661a318e96fa3433550a5574a4ef5c6f61a8902",
+      "svgSha256": "041405fc8c97760884c6736c8636246c53c1dc5c286e8ed2ce8a33a8327e6532",
       "failures": []
     },
     {
@@ -2762,7 +2762,7 @@
           }
         ]
       },
-      "svgSha256": "ac39d1bdb3ab4a6b77b9dc2dcf5c8e8303158fd62a75de57fc098fb4b122ddb5",
+      "svgSha256": "31f2e28872e13eb15c1b33aa911c1362d9d5befe81a593ae66350063b7dd2890",
       "failures": []
     },
     {
@@ -9126,6 +9126,453 @@
     },
     {
       "id": "icons-shape",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "focus-cafe",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "app",
+            "label": "Mobile app",
+            "shape": "rect"
+          },
+          {
+            "id": "account",
+            "label": "Account",
+            "shape": "rect"
+          },
+          {
+            "id": "points",
+            "label": "Loyalty",
+            "shape": "rect"
+          },
+          {
+            "id": "rewards",
+            "label": "Rewards",
+            "shape": "rect"
+          },
+          {
+            "id": "coupon",
+            "label": "Voucher",
+            "shape": "rect"
+          },
+          {
+            "id": "desk",
+            "label": "Order desk",
+            "shape": "rect"
+          },
+          {
+            "id": "bar",
+            "label": "Barista",
+            "shape": "rect"
+          },
+          {
+            "id": "pack",
+            "label": "Pack order",
+            "shape": "rect"
+          },
+          {
+            "id": "pickup",
+            "label": "Pickup",
+            "shape": "rect"
+          },
+          {
+            "id": "kiosk",
+            "label": "Kiosk",
+            "shape": "rect"
+          },
+          {
+            "id": "food",
+            "label": "Kitchen",
+            "shape": "rect"
+          },
+          {
+            "id": "deliver",
+            "label": "Delivery",
+            "shape": "rect"
+          },
+          {
+            "id": "counter",
+            "label": "Counter",
+            "shape": "rect"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "shape": "rect"
+          },
+          {
+            "id": "receipt",
+            "label": "Receipt",
+            "shape": "rect"
+          },
+          {
+            "id": "email",
+            "label": "Email",
+            "shape": "rect"
+          },
+          {
+            "id": "inventory",
+            "label": "Inventory",
+            "shape": "rect"
+          },
+          {
+            "id": "restock",
+            "label": "Restock",
+            "shape": "rect"
+          },
+          {
+            "id": "supplier",
+            "label": "Supplier",
+            "shape": "rect"
+          },
+          {
+            "id": "shipment",
+            "label": "Shipment",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "app",
+            "target": "account",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "account",
+            "target": "points",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "points",
+            "target": "rewards",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "rewards",
+            "target": "coupon",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "app",
+            "target": "desk",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "desk",
+            "target": "bar",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "bar",
+            "target": "pack",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "pack",
+            "target": "pickup",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "kiosk",
+            "target": "desk",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "desk",
+            "target": "food",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "food",
+            "target": "pack",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "pack",
+            "target": "deliver",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "counter",
+            "target": "desk",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "desk",
+            "target": "payment",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "payment",
+            "target": "receipt",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "receipt",
+            "target": "email",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "desk",
+            "target": "inventory",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "inventory",
+            "target": "restock",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "restock",
+            "target": "supplier",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "supplier",
+            "target": "shipment",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 1057.921875 451",
+        "nodeCount": 20,
+        "edgeCount": 20
+      },
+      "svgSha256": "5df18e9c3d1771eea847fb1c3086438ac38fa3672c10c471c58867ccd8d7c17c",
+      "failures": []
+    },
+    {
+      "id": "focus-services",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "web",
+            "label": "Web app",
+            "shape": "rect"
+          },
+          {
+            "id": "cdn",
+            "label": "CDN",
+            "shape": "rect"
+          },
+          {
+            "id": "files",
+            "label": "Assets",
+            "shape": "rect"
+          },
+          {
+            "id": "bal",
+            "label": "Balancer",
+            "shape": "rect"
+          },
+          {
+            "id": "api",
+            "label": "API gateway",
+            "shape": "rect"
+          },
+          {
+            "id": "cache",
+            "label": "Cache",
+            "shape": "rect"
+          },
+          {
+            "id": "phone",
+            "label": "Mobile",
+            "shape": "rect"
+          },
+          {
+            "id": "auth",
+            "label": "Auth",
+            "shape": "rect"
+          },
+          {
+            "id": "db",
+            "label": "Database",
+            "shape": "rect"
+          },
+          {
+            "id": "backup",
+            "label": "Backup",
+            "shape": "rect"
+          },
+          {
+            "id": "partner",
+            "label": "Partners",
+            "shape": "rect"
+          },
+          {
+            "id": "users",
+            "label": "Accounts",
+            "shape": "rect"
+          },
+          {
+            "id": "queue",
+            "label": "Queue",
+            "shape": "rect"
+          },
+          {
+            "id": "jobs",
+            "label": "Worker",
+            "shape": "rect"
+          },
+          {
+            "id": "events",
+            "label": "Analytics",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "web",
+            "target": "cdn",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "cdn",
+            "target": "files",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "web",
+            "target": "bal",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "bal",
+            "target": "api",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "api",
+            "target": "cache",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "phone",
+            "target": "bal",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "phone",
+            "target": "auth",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "auth",
+            "target": "api",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "api",
+            "target": "db",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "db",
+            "target": "backup",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "partner",
+            "target": "auth",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "auth",
+            "target": "users",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "api",
+            "target": "queue",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "queue",
+            "target": "jobs",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "queue",
+            "target": "events",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "jobs",
+            "target": "db",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "files",
+            "target": "cache",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 1191.7421875 325.5",
+        "nodeCount": 15,
+        "edgeCount": 17
+      },
+      "svgSha256": "9ba9490a848a39ffc6fd3359be180d11a38290bede4eef13e2e301343ab13015",
+      "failures": []
+    },
+    {
+      "id": "focus-authored",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "focus-repeat",
       "accepted": false,
       "failures": []
     },

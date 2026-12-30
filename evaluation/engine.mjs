@@ -1,3 +1,4 @@
+import { runPreview } from './lib/preview.mjs';
 import { iconSpacingFailures } from './lib/icons.mjs';
 import { layoutFlowFailures, drawingFlowFailures, dashFailures, nodeSpacingFailures } from './lib/flow.mjs';
 import { routeFailures, drawnRouteFailures } from './lib/routes.mjs';
@@ -257,6 +258,16 @@ export function createEngine(candidate) {
 
   async function runPhase(fixture, operation, policy) {
     if (!productOperations.has(operation)) throw new Error(`Unknown product operation: ${operation}`);
+    if (operation === 'preview') {
+      return runPreview(fixture, {
+        request: async (phase, extra) => (await exchange({ source: fixture.source, operation: phase, ...extra }, policy)).actual,
+        inspect: async (actual, model) => [
+          ...geometryFailures(actual.scene, model),
+          ...svgFailures(actual, model, await inspect(actual.svg, { inspectFlow: true })),
+        ],
+        browser: () => browser,
+      });
+    }
     const {nodeStudy, routes} = fixture;
     const request = async (source = fixture.source, scheme = nodeStudy?.scheme, phase = operation) => {
       const start = performance.now();

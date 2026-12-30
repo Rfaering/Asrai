@@ -6,6 +6,8 @@ Run evaluation and screenshot capture from a trusted contract checkout. That che
 
 The CLI and explorer call the same evaluation engine. It executes the adapter in bounded, fresh processes, compares responses with authored and seeded expectations, and uses the pinned browser to inspect SVG. The CLI selects a capability and its dependencies plus accepted regressions. The explorer can inspect any specified case, a phase at a time.
 
+For [FC055](../specs/quiet-focus.md), the pinned browser sends raw events through the [viewer replay boundary](decisions/0004-viewer-input.md). Each history starts at rest. The preview phase compares the static model and scene, checks inert XML, resolves tip paint and exercises pointer, keyboard, Escape, transfer and both motion preferences. The explorer displays one checked sample per case. Review its paired static image as well. A replay failure cannot earn a pass from the static render.
+
 | Checks | Rule |
 | --- | --- |
 | Validation and Model | Match acceptance or rejection, structured diagnostics, and canonical graph semantics or ordered XY pairs |

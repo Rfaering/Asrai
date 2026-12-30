@@ -86,6 +86,10 @@ function showExpectations(selected) {
   if (!selected) return;
   const results = verdicts.get(selected.id)?.[operation] ?? [];
   const checks = checksFor(selected.checks, operation);
+  if (operation === 'preview' && checks.length) {
+    const { target, sample, scheme } = checks[0].expected;
+    panel.append(element('p', `Showing ${sample} on ${target} in the ${scheme} viewer. Checks both pointer and keyboard, rapid changes, Escape, restoration and reduced motion.`));
+  }
   if (selected.nodeStudy && operation === 'render') {
     const view = selected.nodeStudy.scheme ?? 'standalone';
     panel.append(element('p', `Showing the ${view} export. All three palettes are checked at 100% and 75%.`));
@@ -499,11 +503,12 @@ function showSelection(updateUrl = false) {
   const selected = cases.find((entry) => entry.id === selectedId);
   displayed = selected;
   const isFrame = selected?.timestampMs !== undefined;
+  const hasPreview = selected?.checks.some(check => check.operation === 'preview');
   if (isFrame) operation = 'renderFrame';
-  else if (operation === 'renderFrame') operation = 'validate';
+  else if (operation === 'renderFrame' || (operation === 'preview' && !hasPreview)) operation = 'validate';
   byId('source').textContent = selected ? selected.source || '(empty source)' : '';
   for (const button of phases) {
-    button.hidden = (button.dataset.operation === 'renderFrame') !== isFrame;
+    button.hidden = button.dataset.operation === 'preview' ? !hasPreview : (button.dataset.operation === 'renderFrame') !== isFrame;
     button.setAttribute('aria-pressed', String(button.dataset.operation === operation));
     if (!selected?.endMs) showVerdict(button, selected, button.dataset.operation);
   }

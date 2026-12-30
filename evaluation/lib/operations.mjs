@@ -3,6 +3,7 @@ const checkOperations = new Map([
   ['parse', 'parse'],
   ['layout', 'layout'],
   ['render', 'render'],
+  ['preview', 'preview'],
   ['security', 'render'],
   ['determinism', 'render'],
   ['benchmark', 'render'],
