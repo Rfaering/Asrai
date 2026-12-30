@@ -242,8 +242,9 @@ export function renderFlowchart(model, scene, overrides, { nodeStates, movement,
     ...edges,
     ...nodes,
     movement?.marker && renderBall(scene.edges[movement.edgeIndex], movement.marker, accent),
-    ...pulses.map(({ source, target, x, y, fill }) =>
-      `<circle data-edge-source="${source}" data-edge-target="${target}" cx="${x}" cy="${y}" r="4" fill="${fill}"/>`),
-    '</svg>',
+    // Removing the circles must leave the exact quiet drawing, including whitespace.
+    pulses.map(({ source, target, x, y, fill }) =>
+      `<circle data-edge-source="${source}" data-edge-target="${target}" cx="${x}" cy="${y}" r="4" fill="${fill}"/>`
+    ).join('') + '</svg>',
   ].filter(Boolean).join('\n');
 }

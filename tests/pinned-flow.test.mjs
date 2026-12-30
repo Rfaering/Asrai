@@ -37,6 +37,7 @@ test('one pin overrides both kinds of preview, transfers and clears without fall
 test('pulses reach both ports, hold with quiet paint, then restart together', async () => {
   const start = await replay([pin]);
   const end = await replay([pin], 1600);
+  const quiet = await replay([focus], 0, { operation: 'preview' });
   for (const [view, port] of [[start, 0], [end, -1]]) {
     const expected = view.scene.edges.filter(edge => edge.source === 'middle' || edge.target === 'middle')
       .map(({ source, target, points }) => {
@@ -44,9 +45,8 @@ test('pulses reach both ports, hold with quiet paint, then restart together', as
         const color = target === 'middle' ? '#7ed9ff' : '#ffb576';
         return `<circle data-edge-source="${source}" data-edge-target="${target}" cx="${x}" cy="${y}" r="4" fill="${color}"/>`;
       });
-    assert.ok(view.svg.endsWith([...expected, '</svg>'].join('\n')));
+    assert.equal(view.svg, quiet.svg.replace('</svg>', expected.join('') + '</svg>'));
   }
-  const quiet = await replay([focus], 0, { operation: 'preview' });
   for (const time of [1601, 1800, 1999]) assert.deepEqual(await replay([pin], time), quiet);
   assert.deepEqual(await replay([pin], 2000), start);
   assert.deepEqual(await replay([pin], 2350), await replay([pin], 350));
