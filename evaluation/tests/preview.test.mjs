@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readCases, readBacklog } from '../lib/contract.mjs';
+import { traceAnswer } from '../lib/trace.mjs';
 import { runPreview } from '../lib/preview.mjs';
 import { plannedEvidence } from '../../factory/explorer-evidence.mjs';
 
@@ -58,5 +59,49 @@ test('FC055 uses the full accepted sources, first-hop answer keys and paired exp
     assert.deepEqual(key.outgoing, model.edges.filter(e => e.source === key.target).map(e => e.target));
     assert.ok(model.nodes.some(n => n.id === key.transfer && n.id !== key.target));
     assert.deepEqual(rows.filter(r => r.caseId === id && r.rendered).map(r => r.phase), ['render','preview']);
+  }
+});
+
+test('FC057 uses the two original graphs and checks independent directed walks for every anchor', async () => {
+  const { accepted } = await readBacklog();
+  const cases = await readCases(new Set([...accepted, 'FC057']), 1729);
+  const rows = await plannedEvidence('FC057', accepted);
+  assert.equal(rows.length, 9);
+  for (const suffix of ['cafe', 'services', 'cycle']) {
+    const fixture = cases.find(f => f.id === 'trace-' + suffix);
+    const { model } = fixture.checks.find(c => c.operation === 'render').expected;
+    const key = fixture.checks.find(c => c.operation === 'preview').expected;
+    assert.deepEqual(rows.filter(r => r.caseId === fixture.id && r.rendered).map(r => r.phase), ['render','preview']);
+    if (suffix !== 'cycle') assert.equal(fixture.source, cases.find(f => f.id === 'pin-' + suffix).source);
+    // Check authored node sets by transitive closure, and the edge index rule
+    // by recording every original arrow encountered in each directed walk.
+    for (const [anchor, sets] of Object.entries(key.anchors)) {
+      const both = new Set();
+      for (const direction of ['upstream', 'downstream']) {
+        const [from, to] = direction === 'upstream' ? ['target','source'] : ['source','target'];
+        const reached = new Set([anchor]), edges = new Set();
+        for (const id of reached) {
+          model.edges.forEach((edge, index) => {
+            if (edge[from] !== id) return;
+            reached.add(edge[to]);
+            edges.add(index);
+            both.add(index);
+          });
+        }
+        reached.delete(anchor);
+        assert.deepEqual(sets[direction], model.nodes.map(n => n.id).filter(id => reached.has(id)));
+        assert.deepEqual(traceAnswer(model, anchor, direction, sets).trace.edges, [...edges].sort((a,b) => a-b));
+      }
+      const result = traceAnswer(model, anchor, 'both', sets);
+      assert.deepEqual(result.trace.edges, [...both].sort((a,b) => a-b));
+      if (anchor === 'desk') {
+        assert.deepEqual([sets.upstream.length, sets.downstream.length, result.trace.nodes.length], [3,12,15]);
+        assert.equal(result.trace.nodes.includes('account'), false);
+      }
+      if (anchor === 'a') {
+        assert.deepEqual(result.trace.nodes, ['s','b','t']);
+        assert.deepEqual(result.roles, ['in','out','in','out','out',null]);
+      }
+    }
   }
 });

@@ -1727,6 +1727,37 @@
       "specification": "specified"
     },
     {
+      "id": "FC057",
+      "priority": 47,
+      "milestone": "flowchart-viewer-v1",
+      "description": "Trace upstream, downstream or both from one pinned node",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/trace.md",
+        "fixtures": [
+          "trace-cafe",
+          "trace-services",
+          "trace-cycle"
+        ]
+      },
+      "dependencies": [
+        "FC056"
+      ],
+      "acceptanceCriteria": [
+        "trace-cafe:render",
+        "trace-cafe:preview",
+        "trace-services:render",
+        "trace-services:preview",
+        "trace-cycle:validate",
+        "trace-cycle:parse",
+        "trace-cycle:layout",
+        "trace-cycle:render",
+        "trace-cycle:determinism",
+        "trace-cycle:preview"
+      ],
+      "specification": "specified"
+    },
+    {
       "id": "XY001",
       "priority": 100,
       "milestone": "xy-bar-v1",

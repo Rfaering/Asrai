@@ -10,6 +10,8 @@ For [FC055](../specs/quiet-focus.md), the pinned browser sends raw events throug
 
 For [FC056](../specs/pinned-flow.md), the same Preview phase sends click, touch and Enter histories to `previewPin`. Compare the quiet samples in `focus-cafe` and `focus-services` with the corresponding `pin-` cases at 800 ms. Chromium measures the static paths by length, independently of the product. The evaluator checks the pulse circles and compares the remaining XML with the quiet one-hop drawing. The separate viewer binding still needs real input, clock and disposal tests in the implementation PR.
 
+For [FC057](../specs/trace.md), compare the same diagrams in Focus and Trace. The Preview phase uses `previewTrace` with scripted view changes and the raw activation events in the [protocol](../specs/protocol.md#trace-sample). Check the ordered response, matching paths, colors, pulse positions and return to Focus. In `trace-cycle` the shortcut stays dim while both repeated arrows remain visible. Inspect the mounted controls separately in the implementation PR.
+
 | Checks | Rule |
 | --- | --- |
 | Validation and Model | Match acceptance or rejection, structured diagnostics, and canonical graph semantics or ordered XY pairs |

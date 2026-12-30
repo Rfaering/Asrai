@@ -1,5 +1,6 @@
 import { isDeepStrictEqual as equal } from 'node:util';
 import { exercisePin } from './pin.mjs';
+import { exerciseTrace } from './trace.mjs';
 import { comparePreview } from './preview-paint.mjs';
 
 class Mismatch extends Error {}
@@ -49,8 +50,8 @@ export async function exercisePreview({ browser, model, rest, expected, request,
       const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
       requireMatch(reduced === reducedMotion, 'motion setting differs');
       const read = async (events, elapsedMs) => {
-        const operation = sample === 'pin' ? 'previewPin' : 'preview';
-        const time = sample === 'pin' ? { elapsedMs: elapsedMs ?? 0 } : {};
+        const operation = sample === 'trace' ? 'previewTrace' : sample === 'pin' ? 'previewPin' : 'preview';
+        const time = operation === 'preview' ? {} : { elapsedMs: elapsedMs ?? 0 };
         const actual = await request(operation, { events, reducedMotion: reduced, colorScheme: scheme, ...time });
         requireMatch(actual?.status === 'ok', operation + ' returned ' + actual?.status);
         requireMatch(equal(actual.targets, ids), 'keyboard targets differ from source order');
@@ -60,6 +61,12 @@ export async function exercisePreview({ browser, model, rest, expected, request,
       };
       const initial = await read([]);
       requireMatch(initial.svg === rest.svg, 'preview changed initial appearance');
+      if (sample === 'trace') {
+        requireMatch(initial.trace === null, 'unexpected trace at rest');
+        const result = await exerciseTrace({ page, read, inspect, rest, expected, model, reduced, requireMatch });
+        if (!reduced) example = result;
+        continue;
+      }
       await page.mouse.move(1, 1);
       const reset = () => page.evaluate(install, { scene: rest.scene, targets: initial.targets, labels });
       const points = await reset();
