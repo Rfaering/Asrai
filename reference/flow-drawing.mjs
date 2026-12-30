@@ -108,10 +108,33 @@ export function inspectFlowDrawing({study, routes}) {
 
   // Measure the exported artwork at its own size and again as a smaller embed.
   // Read client pixels so a transform cannot disguise a shrunken label.
+  function iconMetrics(group, shape, label) {
+    // The decoration is separate from the outline used for attachment tests.
+    const [outline, tile, text] = group.children;
+    if (outline !== shape || text !== label || !tile.matches('g[role="presentation"]') ||
+        tile.children.length !== 2 || !translatedOnly(tile)) return null;
+    const [background, glyph] = tile.children;
+    if (!background.matches('rect') || !glyph.matches('path') ||
+        !painted(background,'fill') || !painted(glyph,'stroke') ||
+        [tile, background, glyph].some(e => e.hasAttribute('aria-label') ||
+          e.hasAttribute('aria-labelledby') || e.hasAttribute('data-node-shape') ||
+          e.getAttributeNames().some(a => a.startsWith('marker-'))) ||
+        [background,glyph].some(e => e.children.length || e.hasAttribute('transform'))) return null;
+    const bg = getComputedStyle(background), ink = getComputedStyle(glyph);
+    const box = background.getBBox();
+    if (box.x || box.y || box.width !== 34 || box.height !== 34 ||
+        background.rx.baseVal.value !== 9 || (background.hasAttribute('ry') && background.ry.baseVal.value !== 9) ||
+        bg.stroke !== 'none' || ink.fill !== 'none' || ink.strokeWidth !== '2px' ||
+        ink.strokeDasharray !== 'none' || ink.strokeLinecap !== 'round' || ink.strokeLinejoin !== 'round' ||
+        ['markerStart','markerMid','markerEnd'].some(k => ink[k] !== 'none')) return null;
+    return { path: glyph.getAttribute('d'), tile:bg.fill, ink:ink.stroke };
+  }
+
   function measure(group, el, labels) {
     const [label] = labels;
+    const decorated = study.icons && group.children.length === 3;
     if (labels.length !== 1 || label.children.length || label.closest('defs,marker') ||
-        group.children.length !== 2 || !translatedOnly(label) || !translatedOnly(el) ||
+        group.children.length !== (decorated ? 3 : 2) || !translatedOnly(label) || !translatedOnly(el) ||
         !(el.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING)) return null;
     const css = getComputedStyle(label);
     if (css.stroke !== 'none') return null;
@@ -125,6 +148,7 @@ export function inspectFlowDrawing({study, routes}) {
       }),
       samples: [],
     };
+    if (decorated) result.icon = iconMetrics(group,el,label);
     const inverse = parts[0].getScreenCTM().inverse();
     const ink = label.getBoundingClientRect();
     // Probe the sloping decision boundary and the cylinder body, clear of its lid.
@@ -135,7 +159,10 @@ export function inspectFlowDrawing({study, routes}) {
     for (const scale of [1, .75]) {
       svg.style.transform = 'scale(' + scale + ')';
       const box = el.getBoundingClientRect(), text = label.getBoundingClientRect();
+      const tile = decorated && group.children[1].firstElementChild?.getBoundingClientRect();
       result.samples.push({ scale, height: text.height, width: text.width,
+        ...(tile && { inset:tile.left-box.left, gap:text.left-tile.right,
+          center:(tile.top+tile.bottom-box.top-box.bottom)/2 }),
         left: text.left-box.left, right: box.right-text.right,
         top: text.top-box.top, bottom: box.bottom-text.bottom });
     }
@@ -248,7 +275,9 @@ export function inspectFlowDrawing({study, routes}) {
   return { nodes, edges, extra: extras.length,
     ...(routes && {labels:all(svg,'text').map(labelBox)}),
     ...(study && { canvas: getComputedStyle(background).fill,
-      standalone: !svg.hasAttribute('transform') && svg.width.baseVal.value === canvas.width &&
+      standalone: (!study.icons || (!svg.matches('[aria-label],[aria-labelledby]') &&
+        !svg.querySelector('[aria-label],[aria-labelledby],desc') &&
+        svg.querySelectorAll('title').length === 1)) && !svg.hasAttribute('transform') && svg.width.baseVal.value === canvas.width &&
         svg.height.baseVal.value === canvas.height && svg.width.baseVal.unitType === SVGLength.SVG_LENGTHTYPE_NUMBER &&
         svg.height.baseVal.unitType === SVGLength.SVG_LENGTHTYPE_NUMBER &&
         svg.getAttribute('role') === 'img' && !!svg.querySelector(':scope > title')?.textContent.trim() }),

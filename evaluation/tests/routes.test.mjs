@@ -13,7 +13,8 @@ test('FC053 reuses the full automatic inputs and keeps accepted motion in review
   assert.deepEqual(cap.dependencies,['FC051','FC052']);
   const ids = selectedIds(backlog,cap.id);
   const all = await readCases(ids,1729);
-  const cases = all.filter(f=>f.routes);
+  const cases = all.filter(f=>f.checks.some(c=>c.capability === cap.id));
+  assert.ok(cases.every(f=>f.routes));
   assert.deepEqual(cases.map(f=>f.id),cap.referenceBehaviour.fixtures);
   for (const f of cases) {
     assert.deepEqual(f.checks.map(c=>c.operation),['validate','parse','layout','render','determinism']);

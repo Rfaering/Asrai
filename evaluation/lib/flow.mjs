@@ -1,3 +1,4 @@
+import { iconFailures } from './icons.mjs';
 import { isDeepStrictEqual as equal } from 'node:util';
 import { paletteFailures } from './palette.mjs';
 import { geometryFailures } from './geometry.mjs';
@@ -79,7 +80,11 @@ export function drawingFlowFailures(model, drawing, dash, study) {
         actual.weights.some(weight => weight !== (node.bold ? '700' : study?.scheme ? '600' : '400'))) {
       failures.push('node outline or text differs: ' + node.id);
     }
-    if (study) failures.push(...labelFailures(node,actual?.metrics,paint));
+    if (study) {
+      const expectedPaint = node.fill ? {...paint, fill:node.fill} : paint;
+      failures.push(...labelFailures(node,actual?.metrics,expectedPaint));
+      if (study.icons && actual?.metrics) failures.push(...iconFailures(node,actual.metrics,study.scheme));
+    }
     failures.push(...paletteFailures({fill: node.fill ?? paint?.fill ?? '#eff6ff', stroke:paint?.stroke ?? '#31577d'},
       {fill:[actual?.fill],stroke:[actual?.stroke]}));
   }
@@ -123,7 +128,7 @@ function labelFailures(node, metrics, paint) {
   if (font !== 16 || samples.length !== 2 || samples.some(s =>
       !(s.height >= 14*s.scale && s.width > 0 &&
         Math.min(s.left,s.right) >= 16*s.scale && Math.min(s.top,s.bottom) >= 12*s.scale &&
-        Math.abs(s.left-s.right) <= 4*s.scale && Math.abs(s.top-s.bottom) <= 6*s.scale))) {
+        Math.abs(s.left-s.right-(node.icon ? 44*s.scale : 0)) <= 4*s.scale && Math.abs(s.top-s.bottom) <= 6*s.scale))) {
     failures.push('type, padding or centering: ' + node.id);
   }
   return failures;
