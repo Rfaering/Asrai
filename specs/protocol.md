@@ -20,6 +20,16 @@ Use a light or dark render context, a Boolean motion preference and a chronologi
 
 Return `status: "ok"`, the unchanged render `scene`, an inert snapshot string `svg` and `targets`, an array of node IDs in first mention order. Identical active views across input methods and motion preferences must give identical results. Keep this operation separate from static rendering and time sampling.
 
+## Pinned viewer sample
+
+[FC056](pinned-flow.md) proposes `previewPin` on the same adapter. This separate operation lets a quiet-only engine report `unimplemented` before it receives unfamiliar events. Use the same response and ordered input as `preview`, including existing hover, focus and Escape events. The additional events are `click`, `tap` and `enter` with a node ID, and `canvas` without one. One physical activation contributes one such event. In the explorer this remains the Preview phase.
+
+```json
+{"protocolVersion":1,"operation":"previewPin","source":"flowchart LR\nbar[Barista] --> food[Kitchen]","colorScheme":"light","reducedMotion":false,"events":[{"type":"focus","id":"bar"},{"type":"enter","id":"bar"}],"elapsedMs":800}
+```
+
+The orange pulse is halfway along the connector. `elapsedMs` is a nonnegative integer in milliseconds since the current pin began. Hover and focus do not reset it. Ignore it with no pin or reduced motion. Each request starts from rest and contains the full valid event sequence. Keep source time and viewer time separate. No animation document or new model field is involved.
+
 ## Static diagrams
 
 The [first XY bar series](xy-bar.md) uses these same operations with an ordered bar model and a tick-based scene. Its SVG profile and diagnostics are specified there. The examples below describe flowcharts.

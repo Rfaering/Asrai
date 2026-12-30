@@ -74,6 +74,12 @@ try {
     const livePreview = await fetch(new URL('/api/run?case=focus-cafe&operation=preview',main.url)).then(r=>r.json());
     assert.ok(livePreview.checks.length && livePreview.checks.every(c=>['pass','fail'].includes(c.outcome)));
     assert.deepEqual(results(livePreview), results(await checker.runPhase(focus,'preview',policy)));
+    const pin = (await readCases(new Set(['FC056']),policy.seed)).find(f=>f.id==='pin-cafe');
+    await page.locator('[data-case-id="pin-cafe"]').click();
+    await page.locator('#expected').getByText(/Showing desk pinned at 800 ms/).waitFor();
+    const pinned = await fetch(new URL('/api/run?case=pin-cafe&operation=preview',main.url)).then(r=>r.json());
+    assert.ok(pinned.checks.length && pinned.checks.every(c=>['pass','fail'].includes(c.outcome)));
+    assert.deepEqual(results(pinned), results(await checker.runPhase(pin,'preview',policy)));
     await page.locator('[data-case-id="nodes-services"]').click();
     assert.ok(await preview.isHidden());
     assert.match(page.url(), /phase=validate$/);

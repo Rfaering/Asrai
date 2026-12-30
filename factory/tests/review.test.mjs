@@ -163,6 +163,9 @@ test('issue drafts distinguish a specification, a queue hold and superseded evid
   const draft = id => capabilityIssue(caps.find(c => c.id === id), fixtures, issues).body;
   assert.match(draft('FC055'), /specs\/quiet-focus\.md/);
   assert.match(draft('FC055'), /focus-cafe:preview/);
+  assert.match(draft('FC056'), /specs\/pinned-flow\.md/);
+  assert.match(draft('FC056'), /pin-services:preview/);
+  assert.doesNotMatch(draft('FC056'), /Mermaid-compatible/);
   assert.doesNotMatch(draft('FC055'), /Mermaid-compatible/);
   assert.match(draft('FC054'), /specs\/node-icons\.md/);
   assert.match(draft('FC054'), /icons-cafe:render/);

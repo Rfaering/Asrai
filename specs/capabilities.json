@@ -1703,6 +1703,30 @@
       "specification": "specified"
     },
     {
+      "id": "FC056",
+      "priority": 46,
+      "milestone": "flowchart-viewer-v1",
+      "description": "Pin a node to pulse along its incoming and outgoing connectors",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/pinned-flow.md",
+        "fixtures": [
+          "pin-cafe",
+          "pin-services"
+        ]
+      },
+      "dependencies": [
+        "FC055"
+      ],
+      "acceptanceCriteria": [
+        "pin-cafe:render",
+        "pin-cafe:preview",
+        "pin-services:render",
+        "pin-services:preview"
+      ],
+      "specification": "specified"
+    },
+    {
       "id": "XY001",
       "priority": 100,
       "milestone": "xy-bar-v1",

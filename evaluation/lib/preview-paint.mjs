@@ -1,6 +1,6 @@
 // Runs in the trusted browser on already inspected, inert XML. Compare the whole
 // drawing after allowing only the prescribed paint changes and local tip copies.
-export function comparePreview({ rest, svg, scheme, target, incoming, outgoing }) {
+export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, progress }) {
   const parse = text => new DOMParser().parseFromString(text, 'image/svg+xml');
   const expected = parse(rest);
   const observed = parse(svg);
@@ -18,6 +18,36 @@ export function comparePreview({ rest, svg, scheme, target, incoming, outgoing }
     else if (incoming.includes(id)) emphasize(outline, input, 2.5);
     else if (outgoing.includes(id)) emphasize(outline, output, 2.5);
     else group.setAttribute('opacity', '0.35');
+  }
+
+  // Measure the sealed control's actual curves, independent of candidate sampling.
+  // Remove only verified pulse circles before comparing all remaining XML.
+  if (progress !== undefined) {
+    const dots = [...observed.querySelectorAll('circle[data-edge-source]')];
+    for (const path of expected.querySelectorAll('path[data-edge-source]')) {
+      const from = path.getAttribute('data-edge-source');
+      const to = path.getAttribute('data-edge-target');
+      if (from !== target && to !== target) continue;
+      const dot = dots.shift();
+      if (!dot || dot.parentElement !== observed.documentElement || dot.hasChildNodes() ||
+          dot.namespaceURI !== observed.documentElement.namespaceURI || dot.attributes.length !== 6 ||
+          dot.getAttribute('data-edge-source') !== from || dot.getAttribute('data-edge-target') !== to ||
+          dot.getAttribute('fill') !== (to === target ? input : output) || dot.getAttribute('r') !== '4') {
+        return 'missing or incorrect directional pulse';
+      }
+      const point = path.getPointAtLength(progress * path.getTotalLength());
+      for (const axis of ['x', 'y']) {
+        const value = dot.getAttribute('c' + axis);
+        if (!/^-?\d+(?:\.\d+)?$/.test(value) || Math.abs(Number(value) - point[axis]) > 0.25) {
+          return 'pulse missed the connector at this time';
+        }
+      }
+      if (dot !== observed.documentElement.children[observed.documentElement.children.length - dots.length - 1]) {
+        return 'pulse must paint above the drawing';
+      }
+      dot.remove();
+    }
+    if (dots.length) return 'extra pulse';
   }
 
   const ids = [...observed.querySelectorAll('[id]')].map(el => el.id);
