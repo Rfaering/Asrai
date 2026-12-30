@@ -1,9 +1,12 @@
 import { cylinderRims } from './cylinder.mjs';
 import { documentWave } from './document.mjs';
 import { hexagonInset } from './hexagon.mjs';
+import { iconPaths, iconSpace, tileSize } from './icons.mjs';
 import { nodeFontSize } from './node-size.mjs';
 
 const defaultPalette = {
+  iconTile: '#dcf1e6',
+  iconInk: '#185340',
   canvas: '#ffffff',
   text: '#172b44',
   primaryColor: '#eff6ff',
@@ -11,6 +14,8 @@ const defaultPalette = {
   lineColor: '#475569',
 };
 const lightPalette = {
+  iconTile: defaultPalette.iconTile,
+  iconInk: defaultPalette.iconInk,
   canvas: '#f4f6ed',
   text: '#17271f',
   primaryColor: '#ffffff',
@@ -18,6 +23,8 @@ const lightPalette = {
   lineColor: '#798d82',
 };
 const darkPalette = {
+  iconTile: '#2a4b42',
+  iconInk: '#d6f9e4',
   canvas: '#10201c',
   text: '#f2f7ef',
   primaryColor: '#20352e',
@@ -74,7 +81,13 @@ function renderTimedCheck(id, centerX, centerY, { numerator, denominator }) {
   return `<path data-completion-node-id="${id}" d="${path}" fill="none" stroke="${completionColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-function renderNode({ id, label, shape, fill }, box, palette, { state, previousState, progress } = {}) {
+function renderIcon(name, x, centerY, { iconTile, iconInk }) {
+  const tile = `<rect x="0" y="0" width="${tileSize}" height="${tileSize}" rx="9" fill="${iconTile}" stroke="none"/>`;
+  const symbol = `<path d="${iconPaths[name]}" fill="none" stroke="${iconInk}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<g role="presentation" transform="translate(${x + 12} ${centerY - tileSize / 2})">${tile}${symbol}</g>`;
+}
+
+function renderNode({ id, label, shape, fill, icon }, box, palette, { state, previousState, progress } = {}) {
   const { x, y, width, height } = box;
   const centerX = x + width / 2;
   const centerY = y + height / 2;
@@ -120,8 +133,10 @@ function renderNode({ id, label, shape, fill }, box, palette, { state, previousS
   const fontSize = shape === 'rounded' ? labelSize(label, width - 16, 14) : nodeFontSize;
   const weight = palette.softSteps ? ' font-weight="600"' : '';
   const textColor = palette.primaryTextColor ? ` fill="${palette.primaryTextColor}"` : '';
+  const decoration = icon ? renderIcon(icon, x, centerY, palette) : '';
+  const labelX = icon ? centerX + iconSpace / 2 : centerX;
   const text = label
-    ? renderLabel(label, `x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${weight}${textColor}`)
+    ? renderLabel(label, `x="${labelX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}"${weight}${textColor}`)
     : '';
   let completion = '';
   if (state === 'complete') {
@@ -129,7 +144,7 @@ function renderNode({ id, label, shape, fill }, box, palette, { state, previousS
       ? renderTimedCheck(id, centerX, checkY - 1.5, progress)
       : renderLabel('✓', `data-completion-node-id="${id}" x="${centerX}" y="${checkY}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="${completionColor}"`);
   }
-  return `<g data-node-id="${id}">${outline}${text}${completion}</g>`;
+  return `<g data-node-id="${id}">${outline}${decoration}${text}${completion}</g>`;
 }
 
 function renderEdgeLabel(label, endpoints, points, canvasWidth) {

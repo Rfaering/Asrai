@@ -1,3 +1,5 @@
+import { iconPaths } from './icons.mjs';
+
 const header = /^(?:flowchart|graph)[ \t]+(TB|TD|BT|LR|RL)$/;
 const nodeIdentifier = /^[A-Za-z_][A-Za-z0-9_]*/;
 const nodeShapes = {
@@ -29,6 +31,8 @@ const frontmatterKeys = [
 ];
 const quotedColor = /^(["'])(#[0-9a-fA-F]{6})\1$/;
 const nodeFillPrefix = /^style[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]+fill:/;
+// Leave bare icon, icon[Mix] and icon --> B to the ordinary node parser.
+const iconPrefix = /^icon[ \t]+([A-Za-z_][A-Za-z0-9_]*)(?:[ \t]+|$)/d;
 
 export function reject(line, column, message, code = 'ASRAI_SYNTAX') {
   return {
@@ -260,13 +264,14 @@ function parseStatement(statement, line, column) {
   return { endpoints, edges };
 }
 
-export function parseFlowchartDocument(source, { allowNodeFill = true } = {}) {
+export function parseFlowchartDocument(source, { allowNodeDecorations = true } = {}) {
   const lines = source.split(/\r?\n/);
   const frontmatter = parseFrontmatter(lines);
   if (frontmatter.diagnostics) return frontmatter;
   const { firstGraphLine, palette } = frontmatter;
   let direction;
   let nodeFill;
+  const icons = new Map();
   const nodes = new Map();
   const edges = [];
   const subgraphs = new Map();
@@ -300,11 +305,29 @@ export function parseFlowchartDocument(source, { allowNodeFill = true } = {}) {
       if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
         return reject(lineNumber, column + prefix.length, 'Expected a six-digit hex fill.');
       }
-      if (!allowNodeFill || firstGraphLine || nodeFill) {
+      if (!allowNodeDecorations || firstGraphLine || nodeFill) {
         return reject(lineNumber, column, 'Only one node fill on a static graph without frontmatter is supported.', 'ASRAI_UNSUPPORTED');
       }
       if (!nodes.has(id)) return reject(lineNumber, column, 'Expected a previously declared node for the fill.', 'ASRAI_UNSUPPORTED');
       nodeFill = { id, color: color.toLowerCase() };
+      continue;
+    }
+
+    const icon = iconPrefix.exec(statement);
+    if (icon) {
+      const [prefix, id] = icon;
+      const name = statement.slice(prefix.length);
+      const targetColumn = column + icon.indices[1][0];
+      const nameColumn = column + prefix.length;
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+        return reject(lineNumber, nameColumn, 'Expected one built-in icon name.');
+      }
+      if (!allowNodeDecorations) return reject(lineNumber, column, 'Icons require a static graph.', 'ASRAI_UNSUPPORTED');
+      if (!nodes.has(id)) return reject(lineNumber, targetColumn, `Unknown icon target ${id}.`, 'ASRAI_UNSUPPORTED');
+      if (nodes.get(id).shape !== 'rect') return reject(lineNumber, targetColumn, 'Icons require a rectangular step.', 'ASRAI_UNSUPPORTED');
+      if (icons.has(id)) return reject(lineNumber, targetColumn, `Node ${id} already has an icon.`, 'ASRAI_UNSUPPORTED');
+      if (!Object.hasOwn(iconPaths, name)) return reject(lineNumber, nameColumn, `Unknown icon ${name}.`, 'ASRAI_UNSUPPORTED');
+      icons.set(id, name);
       continue;
     }
 
@@ -346,6 +369,9 @@ export function parseFlowchartDocument(source, { allowNodeFill = true } = {}) {
         if (previous === undefined || isAncestor(previous, group)) membership.set(node.id, group);
         else if (!isAncestor(group, previous)) return reject(lineNumber, column, 'A node cannot belong to unrelated subgraphs.', 'ASRAI_UNSUPPORTED');
       }
+      if (node.shape !== 'rect' && icons.has(node.id)) {
+        return reject(lineNumber, column, 'A step with an icon must stay rectangular.', 'ASRAI_UNSUPPORTED');
+      }
       if (labeled || !nodes.has(node.id)) nodes.set(node.id, node);
     }
     for (const edge of result.edges) edges.push(edge);
@@ -354,6 +380,7 @@ export function parseFlowchartDocument(source, { allowNodeFill = true } = {}) {
   if (stack.length) return reject(lines.length, lines.at(-1).length + 1, 'Expected end to close the subgraph.');
   // Later explicit labels can replace the node object while retaining the same ID.
   if (nodeFill) nodes.get(nodeFill.id).fill = nodeFill.color;
+  for (const [id, name] of icons) nodes.get(id).icon = name;
   for (const id of nodes.keys()) {
     const group = membership.get(id);
     if (group !== undefined) subgraphs.get(group).nodeIds.push(id);
