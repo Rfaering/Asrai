@@ -147,7 +147,12 @@ export function nodeSpacingFailures(scene, model, short) {
       if (gap < 20) failures.push('node separation: ' + a.id + ' and ' + b.id);
     }
   }
+  // A reciprocal pair has one horizontal gap. The first arrow establishes
+  // its left-to-right order, and the return arrow uses that same gap.
+  const forward = new Set();
   for (const {source,target} of model.edges) {
+    if (forward.has(JSON.stringify([target,source]))) continue;
+    forward.add(JSON.stringify([source,target]));
     const a=boxes.get(source), b=boxes.get(target);
     if (b.x < a.x+a.width+20) failures.push('left-to-right spacing: ' + source + ' to ' + target);
   }

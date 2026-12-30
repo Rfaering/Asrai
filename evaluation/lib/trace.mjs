@@ -63,26 +63,27 @@ export async function exerciseTrace({ page, read, inspect, rest, expected, model
   view('upstream');
   await check('upstream', target, 'upstream');
   view('downstream');
-  await check('downstream', target, 'downstream', 1200);
+  const downstream = await check('downstream', target, 'downstream', 1200);
   await check('hold', target, 'downstream', 1800);
   view('focus');
   requireMatch(equal(focus, await check('back to Focus', target)), 'Focus changed after Trace');
   view('both');
+  view('downstream');
   events.push({ type: 'escape' });
   await check('Escape');
   activate(target, 'focus');
   await check('quiet focus in Trace', target, null, elapsedMs, true);
   activate(target, 'enter');
-  requireMatch(equal(example, await check('keyboard pin', target, 'both')), 'keyboard trace differs');
+  requireMatch(equal(downstream, await check('keyboard pin', target, 'downstream', 1200)), 'keyboard trace differs');
   for (const id of Object.keys(anchors)) {
     if (id === target) continue;
     activate(id, 'tap');
-    await check('transfer to ' + id, id, 'both');
+    await check('transfer to ' + id, id, 'downstream');
     view('upstream');
     await check('upstream of ' + id, id, 'upstream');
-    view('downstream');
-    await check('downstream of ' + id, id, 'downstream');
     view('both');
+    await check('both directions at ' + id, id, 'both');
+    view('downstream');
   }
   events.push({ type: 'canvas' });
   await check('canvas');

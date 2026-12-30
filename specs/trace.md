@@ -43,7 +43,9 @@ s --> t
 i[Idle]
 ```
 
-Pin Check. Upstream contains Start and Retry. Downstream contains Retry and Done. Both contains three other nodes. Keep both directions of the cycle and both copies of Retry → Done. Start → Done bypasses Check and stays dim even in Both. The five highlighted arrows have zero-based indices 0 through 4.
+Check → Retry sets the left-to-right order for this reciprocal pair, with the same minimum gap of 20 drawing units. Retry → Check points back across that gap. Keep both paths attached to their own source and target.
+
+Pin Check. In Focus, Retry has a blue outline because it feeds Check. In Both its outline turns orange because it also receives an arrow from Check. Upstream contains Start and Retry. Downstream contains Retry and Done. Both contains three other nodes. Keep both directions of the cycle and both copies of Retry → Done. Start → Done bypasses Check and stays dim even in Both. The five highlighted arrows have zero-based indices 0 through 4.
 
 Transfer to Start. Upstream is empty. Downstream includes Check, Retry and Done with all six arrows. Done gives the reverse result. Idle is isolated in every direction. These examples need no authored edge names. [#138](https://github.com/Rfaering/Asrai/issues/138) stays deferred. Choosing an endpoint or comparing individual paths belongs to [#203](https://github.com/Rfaering/Asrai/issues/203).
 
@@ -63,7 +65,7 @@ Use the full [web services example](pinned-flow.md#try-a-longer-route) with its 
 
 The [fixtures](../fixtures/flowchart/cases.json) supply ordered node answers for eight anchors. The evaluator derives which arrows participate from these sets and the sealed graph. A separate test checks those answers by walking the graph. The pinned Mermaid 11.17.2 reference checks the static inputs only. Trace is an Asrai interaction.
 
-Compare SVG and Preview in `trace-cafe`, `trace-services` and `trace-cycle`. The explorer displays Both at 800 ms. The [exercise](../evaluation/lib/trace.mjs) replays view changes, pin transfer, clearing and quiet recovery under both motion preferences. Reject the wrong direction, a forgotten pin, a repeated node, a missing arrow, an extra shortcut, changed geometry, a displaced pulse, motion during quiet preview or a changed export. A cycle that fails to terminate is subject to the same process limits as every other request.
+Compare SVG and Preview in `trace-cafe`, `trace-services` and `trace-cycle`. The explorer displays Both at 800 ms. The [exercise](../evaluation/lib/trace.mjs) replays view changes, pin transfer, clearing and quiet recovery under both motion preferences. After Escape, pin again with Enter and transfer by tap. Downstream must survive both actions. Reject the wrong direction, a forgotten pin, a repeated node, a missing arrow, an extra shortcut, changed geometry, a displaced pulse, motion during quiet preview or a changed export. A cycle that fails to terminate is subject to the same process limits as every other request.
 
 Replay checks results for supplied events. In the implementation PR also test the mounted controls with real pointer, touch, Tab, Enter and Escape, accessible direction and count, focus retention, a controlled clock, live reduced motion and disposal. Compare target positions before, during and after tracing. Report render cost, selection latency, frame cost and runtime bytes under stated conditions. These measurements are advisory.
 

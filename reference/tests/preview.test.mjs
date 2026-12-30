@@ -139,9 +139,9 @@ test('Trace compares selection, directed coverage and paint independently of the
   const answers = [
     [svg], [a], [a,null,60], [a,forward,60], [a,forward,60], [a,forward,50],
     [onlyA,trace('a','upstream')], [a,trace('a','downstream','b'),70],
-    [a,trace('a','downstream','b')], [a,null,60], [svg], [a], [a,forward,60],
-    [b,trace('b','both','a'),60], [b,trace('b','upstream','a'),60],
-    [onlyB,trace('b','downstream')], [svg], [svg],
+    [a,trace('a','downstream','b')], [a,null,60], [svg], [a], [a,trace('a','downstream','b'),70],
+    [onlyB,trace('b','downstream')], [b,trace('b','upstream','a'),60],
+    [b,trace('b','both','a'),60], [svg], [svg],
   ];
   const run = async mutate => {
     const count = [0,0];
@@ -151,6 +151,7 @@ test('Trace compares selection, directed coverage and paint independently of the
       const [paint, state = null, x] = answers[i];
       if (i === 3) assert.deepEqual(events.at(-1), {type:'view',direction:'both'});
       if (i === 9) assert.deepEqual(events.at(-1), {type:'view',direction:'focus'});
+      if (i === 12 || i === 13) assert.equal(events.findLast(e => e.type === 'view').direction, 'downstream');
       if (i === 13) assert.deepEqual(events.at(-1), {type:'tap',id:'b'});
       const dot = '<circle data-edge-source="a" data-edge-target="b" cx="' + x +
         '" cy="15" r="4" fill="' + (paint === b ? input : output) + '"/>';
@@ -171,6 +172,8 @@ test('Trace compares selection, directed coverage and paint independently of the
   await assert.rejects(run((r,i) => { if (i === 6) r.svg = a; }), /upstream:/);
   await assert.rejects(run((r,i) => { if (i === 7) r.svg = r.svg.replace('cx="70"', 'cx="50"'); }), /pulse missed/);
   await assert.rejects(run((r,i) => { if (i === 9) r.svg = svg; }), /back to Focus/);
+  await assert.rejects(run((r,i) => { if (i === 12) r.trace.direction = 'both'; }), /keyboard pin/);
+  await assert.rejects(run((r,i) => { if (i === 13) r.trace.direction = 'both'; }), /transfer to b/);
   await assert.rejects(run((r,i,reduced,dot) => {
     if (reduced && i === 3) r.svg = a.replace('</svg>', dot + '</svg>');
   }), /both:/);
