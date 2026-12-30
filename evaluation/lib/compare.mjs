@@ -69,6 +69,9 @@ export function compareResponse(actual, check) {
     if (actual.accepted === false && (!Array.isArray(actual.diagnostics) || !actual.diagnostics.length || actual.diagnostics.some(d => typeof d?.code !== 'string' || !d.code || d.severity !== 'error' || !Number.isInteger(d.line) || d.line < 1 || !Number.isInteger(d.column) || d.column < 1 || typeof d.message !== 'string' || !d.message))) failures.push('invalid structured diagnostic');
     if (check.expected.diagnosticCode && actual.diagnostics?.[0]?.code !== check.expected.diagnosticCode) failures.push('diagnostic code differs');
     if (check.expected.diagnosticLine && actual.diagnostics?.[0]?.line !== check.expected.diagnosticLine) failures.push('diagnostic line differs');
+    if (check.expected.diagnosticToken && !actual.diagnostics?.[0]?.message?.includes?.(check.expected.diagnosticToken)) {
+      failures.push('diagnostic should identify ' + check.expected.diagnosticToken);
+    }
     if (check.expected.diagnosticColumn && actual.diagnostics?.[0]?.column !== check.expected.diagnosticColumn) failures.push('diagnostic column differs');
     return failures;
   }

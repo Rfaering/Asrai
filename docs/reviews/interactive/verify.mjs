@@ -61,6 +61,10 @@ try {
     const results = run => run.checks.map(({operation,outcome,failures})=>({operation,outcome,failures}));
     assert.ok(observed.checks.every(c=>['pass','fail'].includes(c.outcome)));
     assert.deepEqual(results(observed),results(expected));
+    const icons = (await readCases(new Set(['FC054']),policy.seed)).find(f=>f.id==='icons-off');
+    const off = await fetch(new URL('/api/run?case=icons-off&operation=render',main.url)).then(r=>r.json());
+    assert.ok(off.checks.length && off.checks.every(c=>c.outcome==='pass'));
+    assert.deepEqual(results(off),results(await checker.runPhase(icons,'render',policy)));
     const routes = (await readCases(new Set(['FC053']),policy.seed)).find(f=>f.id==='routes-cafe');
     for (const phase of ['layout','render']) {
       const live = await fetch(new URL('/api/run?case=routes-cafe&operation='+phase,main.url)).then(r=>r.json());

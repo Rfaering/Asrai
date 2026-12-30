@@ -40,7 +40,9 @@ export function capabilityIssue(capability, fixtures, links={}, accepted=new Set
     ?'Explain the proposed contract and its scope, show versioned reference observations and executable examples, and describe remaining unknowns.'
     :'- Explain the technical changes and affected interfaces with a worked source and result.\n- List the related tests and embed screenshots from the live Asrai test explorer showing matching expectations.\n- Summarize independent review and trusted checks. Use `Closes #N` and include the capability acceptance entry in this feature PR.';
   const xy=capability.id.startsWith('XY');
-  const purpose=deferred?'This issue reserves a place for a separate specification.':xy?'One independently reviewable XY bar chart increment.':frames.length?'This is one independently reviewable Asrai animation increment.':'This is one bounded increment toward independently parsing, laying out and rendering Mermaid-compatible flowcharts. It does not authorize broader Mermaid support.';
+  const purpose=capability.id === 'FC054'
+    ? 'Optional icons extend Asrai syntax. The reference rejects the icon declarations.'
+    : deferred?'This issue reserves a place for a separate specification.':xy?'One independently reviewable XY bar chart increment.':frames.length?'This is one independently reviewable Asrai animation increment.':'This is one bounded increment toward independently parsing, laying out and rendering Mermaid-compatible flowcharts. It does not authorize broader Mermaid support.';
   const scope=scopeFor(capability);
   const reference=frames.length || deferred ? capability.referenceBehaviour.version:`Mermaid ${capability.referenceBehaviour.version}`;
   const criteria=capability.acceptanceCriteria.length?capability.acceptanceCriteria:frames.map(({id})=>`${id}:renderFrame`);

@@ -7,7 +7,7 @@
   "platform": "win32",
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
-  "fixturesSha256": "bf685411125f07e8cfa9f7d5ec421eba5fa2a36531cb8a1677a5a843b313365f",
+  "fixturesSha256": "5e4b3b57ede278e1bfda20f338201c951785191adf2d7774edac6bb70a7fe42a",
   "xyFixturesSha256": "2da7bbd630180fa2d6318d14f8162503767cc48b70f1683caffca4a40d2e885d",
   "adapterSha256": "d10f4e4e5011dc33f1a3bb76a431ed9eaab35574155f5cbb68037d8f0e6ff7f8",
   "cliSha256": "7efc7df4f298ea68624c7bbf2840502c64c67c578bc85bdcfb1180226db974ac",
@@ -2389,7 +2389,7 @@
           }
         ]
       },
-      "svgSha256": "484276826899e0d0a5a03aa1a0562e9e01f98536cf0617e6387dc9b7d053f49f",
+      "svgSha256": "ad35ed4fbad6f8a4191836ec9be5c0b7c4eaa8506236efbfb108fad96763e406",
       "failures": []
     },
     {
@@ -2453,7 +2453,7 @@
           }
         ]
       },
-      "svgSha256": "a0aace49e3b4f333b42b83ab569ace124f09b890b7984a186474578ebbd9905b",
+      "svgSha256": "a04baa2727683509c1818484dd5af51b264bd32fc7d11da520e3992130c6188b",
       "failures": []
     },
     {
@@ -2698,7 +2698,7 @@
           }
         ]
       },
-      "svgSha256": "5c306dddaa2895e8617552b64bc1dd4d11531968f713325e219517c77d5d21da",
+      "svgSha256": "7de4403b69522a3ed3b92f6a2661a318e96fa3433550a5574a4ef5c6f61a8902",
       "failures": []
     },
     {
@@ -2762,7 +2762,7 @@
           }
         ]
       },
-      "svgSha256": "1ae71c935e3dafd861355cfff8476b291e77f35f12d69b61d90b64080db726d0",
+      "svgSha256": "ac39d1bdb3ab4a6b77b9dc2dcf5c8e8303158fd62a75de57fc098fb4b122ddb5",
       "failures": []
     },
     {
@@ -8985,6 +8985,148 @@
         ]
       },
       "svgSha256": "1bcf144b82d06f760b2fbca8aa1b2633163e9500ce8b6f1274495b7d5fc24f09",
+      "failures": []
+    },
+    {
+      "id": "icons-cafe",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-services",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-repeat",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-off",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "icon",
+            "label": "Mix",
+            "shape": "rect"
+          },
+          {
+            "id": "b",
+            "label": "Mix",
+            "shape": "rect"
+          },
+          {
+            "id": "c",
+            "label": "Café Østerbro — Vérification des commandes à emporter",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "icon",
+            "target": "b",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "b",
+            "target": "c",
+            "label": "",
+            "directed": true
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 517.40625 98.19999694824219",
+        "nodeCount": 3,
+        "edgeCount": 2,
+        "links": [
+          {
+            "id": "L_icon_b_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_b_c_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Mix",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 58.967844009399414,
+            "y": 57.09375
+          },
+          {
+            "text": "Mix",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 194.83336639404297,
+            "y": 57.09375
+          },
+          {
+            "text": "Café Østerbro — Vérification des commandes à emporter",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 402.56866455078125,
+            "y": 57.093746185302734
+          }
+        ]
+      },
+      "svgSha256": "f098f251b19be6aeecc3a61c6c07cb1be60f5b6614a3e6eade54a0ef859cec4d",
+      "failures": []
+    },
+    {
+      "id": "icons-fill",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-unknown",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-missing",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-duplicate",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-url",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-markup",
+      "accepted": false,
+      "failures": []
+    },
+    {
+      "id": "icons-shape",
+      "accepted": false,
       "failures": []
     },
     {

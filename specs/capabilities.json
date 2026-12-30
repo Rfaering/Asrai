@@ -1612,6 +1612,67 @@
       "specification": "specified"
     },
     {
+      "id": "FC054",
+      "priority": 44,
+      "milestone": "flowchart-visual-v1",
+      "description": "Give ordinary steps optional built-in icons",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/node-icons.md",
+        "fixtures": [
+          "icons-cafe",
+          "icons-services",
+          "icons-repeat",
+          "icons-off",
+          "icons-fill",
+          "icons-unknown",
+          "icons-missing",
+          "icons-duplicate",
+          "icons-url",
+          "icons-markup",
+          "icons-shape"
+        ]
+      },
+      "dependencies": [
+        "FC053",
+        "FC045"
+      ],
+      "acceptanceCriteria": [
+        "icons-cafe:validate",
+        "icons-cafe:parse",
+        "icons-cafe:layout",
+        "icons-cafe:render",
+        "icons-cafe:determinism",
+        "icons-services:validate",
+        "icons-services:parse",
+        "icons-services:layout",
+        "icons-services:render",
+        "icons-services:determinism",
+        "icons-repeat:validate",
+        "icons-repeat:parse",
+        "icons-repeat:layout",
+        "icons-repeat:render",
+        "icons-repeat:determinism",
+        "icons-off:validate",
+        "icons-off:parse",
+        "icons-off:layout",
+        "icons-off:render",
+        "icons-off:determinism",
+        "icons-fill:validate",
+        "icons-fill:parse",
+        "icons-fill:layout",
+        "icons-fill:render",
+        "icons-fill:determinism",
+        "icons-unknown:validate",
+        "icons-missing:validate",
+        "icons-duplicate:validate",
+        "icons-url:validate",
+        "icons-markup:validate",
+        "icons-shape:validate"
+      ],
+      "specification": "specified"
+    },
+    {
       "id": "XY001",
       "priority": 100,
       "milestone": "xy-bar-v1",

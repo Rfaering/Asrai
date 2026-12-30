@@ -1,3 +1,4 @@
+import { iconSpacingFailures } from './lib/icons.mjs';
 import { layoutFlowFailures, drawingFlowFailures, dashFailures, nodeSpacingFailures } from './lib/flow.mjs';
 import { routeFailures, drawnRouteFailures } from './lib/routes.mjs';
 import { performance } from 'node:perf_hooks';
@@ -212,6 +213,17 @@ export function createEngine(candidate) {
     if (layout.status !== 'ok' || !isDeepStrictEqual(actual.scene,layout.scene)) {
       failures.push('render differs from layout');
     }
+    if (nodeStudy.icons && nodeStudy.icons.plain !== fixture.source) {
+      const plain = (await request(nodeStudy.icons.plain)).actual;
+      const control = {...model,nodes:model.nodes.map(({icon,...node})=>node)};
+      if (plain.status !== 'ok' || typeof plain.svg !== 'string' || geometryFailures(plain.scene,control).length) {
+        failures.push('invalid icon-free export');
+      } else {
+        const view = await inspect(plain.svg,{inspectFlow:true,nodeStudy,routes:fixture.routes});
+        failures.push(...svgFailures(plain,control,view), ...drawingFlowFailures(control,view.flow,undefined,nodeStudy));
+        if (view.title !== drawing.title) failures.push('icon changed accessible title');
+      }
+    }
     if (nodeStudy.plain) {
       const plain = (await request(nodeStudy.plain)).actual;
       if (plain.status !== 'ok' || typeof plain.svg !== 'string' ||
@@ -301,12 +313,13 @@ export function createEngine(candidate) {
             row.failures.push(...layoutFlowFailures(actual.scene, check.expected, controlScene, routes));
             if (routes) row.failures.push(...routeFailures(actual.scene,check.expected.model,routes));
             if (nodeStudy && operation === 'layout') {
-              const { short, plain } = nodeStudy;
-              const control = short || plain ? (await request(short ?? plain)).actual : null;
+              const { short, plain, icons } = nodeStudy;
+              const control = short || plain || icons ? (await request(short ?? plain ?? icons.plain)).actual : null;
               if (control && (control.status !== 'ok' || geometryFailures(control.scene, check.expected.model).length)) {
                 row.failures.push('invalid control layout');
               } else {
                 row.failures.push(...nodeSpacingFailures(actual.scene, check.expected.model, short && control.scene));
+                if (icons) row.failures.push(...iconSpacingFailures(actual.scene,check.expected.model,control.scene,icons.widths));
                 if (plain && !isDeepStrictEqual(actual.scene,control.scene)) row.failures.push('author colors changed layout');
               }
             }

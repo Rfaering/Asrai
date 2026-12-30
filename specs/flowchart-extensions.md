@@ -35,10 +35,11 @@ The [owner's examples](https://github.com/Rfaering/Asrai/issues/195) start with 
 | 41 | [FC052 · Nodes](https://github.com/Rfaering/Asrai/issues/197) | In both automatic layouts, can a longer Order desk label fit without clipping, overlap or loss of the decision outline? Preserve FC010 and FC051. |
 | 42 | [FC053 · Connectors](https://github.com/Rfaering/Asrai/issues/198) | After FC052, does Kiosk → Order desk → Kitchen stay straight while the path from Mobile app turns smoothly? Check both ends against the outline as in FC051. |
 | 43 | [FC045 · One fill](https://github.com/Rfaering/Asrai/issues/134) | After FC053, compare Barista with Kitchen. Does changing one fill preserve the other nodes, labels and routes? |
+| 44 | [FC054 · Optional icons](https://github.com/Rfaering/Asrai/issues/199) | Can a reader distinguish Barista from Kitchen with [small tinted icons](node-icons.md) and still follow both paths with the icons removed? |
 
-FC051 and FC052 are accepted. Merging the connector specification makes FC053 eligible for implementation. Only acceptance of FC053 releases FC045. Its existing fill checks can still run separately against FC015.
+FC051, FC052, FC053 and FC045 are accepted. Merging the icon specification makes FC054 eligible for implementation. It depends on both connector routing and the single fill.
 
-The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. Icons, interaction and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
+The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. Interaction and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
 
 ## Stroke and direction
 
