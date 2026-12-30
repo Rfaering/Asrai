@@ -29,6 +29,10 @@ export async function execute(request) {
       const movement = sampleMovement(parsed.movements, scene, timestampMs);
       return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette, { nodeStates, movement }) };
     }
+    if (operation === 'preview') {
+      const { replayPreview } = await import('./preview.mjs');
+      return replayPreview(request);
+    }
     if (operation === 'layout' || operation === 'render') {
       if (typeof source !== 'string') {
         const name = operation === 'layout' ? 'Layout' : 'Render';
