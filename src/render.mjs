@@ -87,7 +87,7 @@ function renderIcon(name, x, centerY, { iconTile, iconInk }) {
   return `<g role="presentation" transform="translate(${x + 12} ${centerY - tileSize / 2})">${tile}${symbol}</g>`;
 }
 
-function renderNode({ id, label, shape, fill, icon }, box, palette, { state, previousState, progress } = {}) {
+function renderNode({ id, label, shape, fill, icon }, box, palette, { state, previousState, progress } = {}, preview) {
   const { x, y, width, height } = box;
   const centerX = x + width / 2;
   const centerY = y + height / 2;
@@ -97,7 +97,7 @@ function renderNode({ id, label, shape, fill, icon }, box, palette, { state, pre
     primaryColor = interpolateColor(previousPaint.primaryColor, primaryColor, progress);
     primaryBorderColor = interpolateColor(previousPaint.primaryBorderColor, primaryBorderColor, progress);
   }
-  const presentation = `data-node-shape="true" fill="${fill ?? primaryColor}" stroke="${primaryBorderColor}" stroke-width="1.5"`;
+  const presentation = `data-node-shape="true" fill="${fill ?? primaryColor}" stroke="${preview?.color ?? primaryBorderColor}" stroke-width="${preview?.width ?? 1.5}"`;
   let outline;
   let checkY = y + height / 4;
   if (shape === 'circle') {
@@ -144,7 +144,8 @@ function renderNode({ id, label, shape, fill, icon }, box, palette, { state, pre
       ? renderTimedCheck(id, centerX, checkY - 1.5, progress)
       : renderLabel('✓', `data-completion-node-id="${id}" x="${centerX}" y="${checkY}" text-anchor="middle" dominant-baseline="central" font-size="12" fill="${completionColor}"`);
   }
-  return `<g data-node-id="${id}">${outline}${decoration}${text}${completion}</g>`;
+  const opacity = preview?.dim ? ' opacity="0.35"' : '';
+  return `<g data-node-id="${id}"${opacity}>${outline}${decoration}${text}${completion}</g>`;
 }
 
 function renderEdgeLabel(label, endpoints, points, canvasWidth) {
@@ -182,43 +183,50 @@ function renderMarker(id, tip, color, orient) {
   return `<marker id="${id}" viewBox="0 0 ${width} 8" markerWidth="${width}" markerHeight="8" markerUnits="userSpaceOnUse" refX="${refX}" refY="4" orient="${orient}">${shape}</marker>`;
 }
 
-function renderEdge({ source, target, points }, { label, directed, stroke, startTip, endTip }, canvasWidth, { lineColor, softSteps }, accent, markers) {
+function renderEdge({ source, target, points }, { label, directed, stroke, startTip, endTip }, canvasWidth, { lineColor, softSteps }, markers, { accent, preview }) {
   const endpoints = `data-edge-source="${source}" data-edge-target="${target}"`;
   const path = points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
-  const width = accent ? 2.5 : stroke === 'thick' ? 3.5 : 1.5;
+  const color = preview?.color ?? accent ?? lineColor;
+  const width = preview?.width ?? (accent ? 2.5 : stroke === 'thick' ? 3.5 : 1.5);
+  const opacity = preview?.dim ? ' opacity="0.35"' : '';
   const dash = stroke === 'dotted' ? ' stroke-dasharray="2 3"' : '';
   let marker = '';
   if (directed) {
     const tip = endTip ?? 'arrow';
     const both = startTip === 'arrow';
-    const id = `asrai-${accent ? 'highlight-' : ''}${both ? 'both-' : ''}${tip}`;
+    const prefix = preview?.role ? `asrai-${preview.role}-` : 'asrai-';
+    const id = `${prefix}${accent ? 'highlight-' : ''}${both ? 'both-' : ''}${tip}`;
     const orient = both ? 'auto-start-reverse' : 'auto';
-    if (!markers.has(id)) markers.set(id, renderMarker(id, tip, accent ?? lineColor, orient));
+    if (!markers.has(id)) markers.set(id, renderMarker(id, tip, color, orient));
     if (both) marker = ` marker-start="url(#${id})"`;
     else if (softSteps && tip === 'arrow') {
-      if (!markers.has('asrai-port')) markers.set('asrai-port', renderMarker('asrai-port', 'port', lineColor, 'auto-start-reverse'));
-      marker = ' marker-start="url(#asrai-port)"';
+      const port = `${prefix}port`;
+      if (!markers.has(port)) markers.set(port, renderMarker(port, 'port', color, 'auto-start-reverse'));
+      marker = ` marker-start="url(#${port})"`;
     }
     marker += ` marker-end="url(#${id})"`;
   }
   const text = label ? renderEdgeLabel(label, endpoints, points, canvasWidth) : '';
-  return `<path ${endpoints} d="${path}" fill="none" stroke="${accent ?? lineColor}" stroke-width="${width}" stroke-linejoin="round"${dash}${marker}/>${text}`;
+  return `<path ${endpoints} d="${path}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round"${dash}${marker}${opacity}/>${text}`;
 }
 
 function renderBall({ source, target }, { x, y, radius }, fill = '#1d4ed8') {
   return `<circle data-animation-marker="true" data-edge-source="${source}" data-edge-target="${target}" cx="${x}" cy="${y}" r="${radius}" fill="${fill}"/>`;
 }
 
-export function renderFlowchart(model, scene, overrides, { nodeStates, movement, colorScheme } = {}) {
+export function renderFlowchart(model, scene, overrides, { nodeStates, movement, colorScheme, preview } = {}) {
   const { width, height } = scene;
   const base = colorScheme === 'light' ? lightPalette : colorScheme === 'dark' ? darkPalette : defaultPalette;
   const palette = { ...base, ...overrides, softSteps: base !== defaultPalette };
   const accent = accentColors[movement?.accent];
   // Layout preserves model order for node boxes and edge paths, including parallel edges.
   const markers = new Map();
-  const edges = scene.edges.map((edge, index) =>
-    renderEdge(edge, model.edges[index], width, palette, index === movement?.edgeIndex ? accent : undefined, markers));
-  const nodes = model.nodes.map((node, index) => renderNode(node, scene.nodes[index], palette, nodeStates?.get(node.id)));
+  const edges = scene.edges.map((edge, index) => renderEdge(edge, model.edges[index], width, palette, markers, {
+    accent: index === movement?.edgeIndex ? accent : undefined,
+    preview: preview?.edges[index],
+  }));
+  const nodes = model.nodes.map((node, index) =>
+    renderNode(node, scene.nodes[index], palette, nodeStates?.get(node.id), preview?.nodes.get(node.id)));
   const subgraphs = (model.subgraphs ?? []).map(({ id, label }, index) => {
     const { x, y, width, height } = scene.subgraphs[index];
     const text = renderLabel(label, `x="${x + 16}" y="${y + 22}" font-size="${labelSize(label, width - 32, 14)}"`);
