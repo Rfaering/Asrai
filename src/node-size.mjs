@@ -1,4 +1,5 @@
 import { hexagonInset } from './hexagon.mjs';
+import { iconSpace } from './icons.mjs';
 
 export const nodeFontSize = 16;
 
@@ -18,7 +19,7 @@ function labelWidth(label) {
   return width;
 }
 
-export function nodeBox({ id, label, shape }) {
+export function nodeBox({ id, label, shape, icon }) {
   // Explicit rounded nodes have fixed ports in the handoff contract. Their
   // static geometry must agree with frames even without an animation request.
   if (shape === 'rounded') return { id, width: 96, height: 48 };
@@ -36,5 +37,5 @@ export function nodeBox({ id, label, shape }) {
     const inset = shape === 'subroutine' ? 8 : hexagonInset;
     return { id, width: Math.max(width, [...label].length * nodeFontSize + 16 + 2 * inset), height: 62 };
   }
-  return { id, width, height: 62 };
+  return { id, width: icon ? width + iconSpace : width, height: 62 };
 }
