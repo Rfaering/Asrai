@@ -40,7 +40,9 @@ export function capabilityIssue(capability, fixtures, links={}, accepted=new Set
     ?'Explain the proposed contract and its scope, show versioned reference observations and executable examples, and describe remaining unknowns.'
     :'- Explain the technical changes and affected interfaces with a worked source and result.\n- List the related tests and embed screenshots from the live Asrai test explorer showing matching expectations.\n- Summarize independent review and trusted checks. Use `Closes #N` and include the capability acceptance entry in this feature PR.';
   const xy=capability.id.startsWith('XY');
-  const purpose=capability.id === 'FC055'
+  const purpose=capability.id === 'FC056'
+    ? 'Select a node in the optional viewer. Only incident arrows carry pulses. Mermaid observations cover the static source alone.'
+    : capability.id === 'FC055'
     ? 'Preview immediate connections in the optional viewer. Mermaid observations cover only the source. Keep static SVG inert.'
     : capability.id === 'FC054'
     ? 'Optional icons extend Asrai syntax. The reference rejects the icon declarations.'

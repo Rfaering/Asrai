@@ -87,8 +87,11 @@ function showExpectations(selected) {
   const results = verdicts.get(selected.id)?.[operation] ?? [];
   const checks = checksFor(selected.checks, operation);
   if (operation === 'preview' && checks.length) {
-    const { target, sample, scheme } = checks[0].expected;
-    panel.append(element('p', `Showing ${sample} on ${target} in the ${scheme} viewer. Checks both pointer and keyboard, rapid changes, Escape, restoration and reduced motion.`));
+    const { target, sample, scheme, elapsedMs } = checks[0].expected;
+    const note = sample === 'pin'
+      ? `Showing ${target} pinned at ${elapsedMs} ms in the ${scheme} viewer. Checks direction, timing, click, tap, Enter, transfer, clearing and reduced motion.`
+      : `Showing ${sample} on ${target} in the ${scheme} viewer. Checks both pointer and keyboard, rapid changes, Escape, restoration and reduced motion.`;
+    panel.append(element('p', note));
   }
   if (selected.nodeStudy && operation === 'render') {
     const view = selected.nodeStudy.scheme ?? 'standalone';

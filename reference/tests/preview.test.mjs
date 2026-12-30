@@ -54,6 +54,56 @@ test('browser replays hover, Tab, Escape, transfer and blur in both motion setti
   await assert.rejects(run((r,i,reduced) => { if (reduced && i===1) r.svg = svg; }), /hover: stale/);
 });
 
+test('pinned pulses follow a curved arrow, transfer, clear and respect reduced motion', async t => {
+  const browser = await createBrowser();
+  t.after(() => browser.close());
+  // An authored quadratic bends above the chord. Reflect its symmetry at half length.
+  const curve = text => text.replace('M40 15 L80 15', 'M40 15 Q60 1 80 15');
+  const page = await browser.page();
+  const dot = (x, y, color = output) => '<circle data-edge-source="a" data-edge-target="b" cx="' +
+    x + '" cy="' + y + '" fill="' + color + '" r="4"/>';
+  const overlay = (text, pulse) => text.replace('</svg>', pulse + '</svg>');
+  const mid = dot(60, 8);
+  const verify = drawing => page.evaluate(comparePreview, { rest: curve(svg), svg: drawing, ...expected, progress: 0.5 });
+  assert.equal(await verify(overlay(curve(a), mid)), null);
+  for (const wrong of [dot(60, 15), dot(60, 8, input), mid + mid, '', dot('NaN', 8),
+    mid.replace('r="4"', 'r="4" opacity="0"'), mid.replace('source="a"', 'source="b"')]) {
+    assert.ok(await verify(overlay(curve(a), wrong)));
+  }
+  await page.close();
+
+  // Independent straight-line answers for the complete sequence in each mode.
+  const views = [svg, ...Array(11).fill(a), b, b, svg, a, svg,
+      a, a, a, b, svg, svg, // quiet Tab, Enter, Tab, transfer, toggle, Escape
+      a, b, svg, a];        // touch, transfer, toggle, quiet hover
+  const run = async mutate => {
+    const count = [0, 0];
+    const request = async (operation, {events, elapsedMs, reducedMotion}) => {
+      assert.equal(operation, 'previewPin');
+      const index = count[Number(reducedMotion)]++;
+      const view = views[index];
+      const ms = elapsedMs % 2000;
+      const activated = ['click','enter','tap'].includes(events.at(-1)?.type);
+      const moving = !reducedMotion && view !== svg && ms <= 1600 && (ms !== 0 || activated);
+      const result = {status:'ok', scene, targets:['a','b'],
+        svg: moving ? overlay(view, dot(40 + ms / 40, 15, view === a ? output : input)) : view};
+      mutate?.(result, events, elapsedMs, reducedMotion);
+      return result;
+    };
+    const sample = await exercisePreview({browser, model, expected:{...expected, sample:'pin',elapsedMs:800},
+      rest:{scene,svg}, request, inspect:async () => []});
+    assert.equal(sample.svg, overlay(a, dot(60, 15)));
+    assert.deepEqual(count, [views.length, views.length]);
+  };
+  await run();
+  await assert.rejects(run((r,e,ms) => { if (ms === 400) r.svg = overlay(a,dot(70,15)); }), /pulse missed/);
+  await assert.rejects(run((r,e,ms) => { if (ms === 600) r.svg = b; }), /ignore hover/);
+  await assert.rejects(run((r,e) => { if (e.at(-1)?.type === 'canvas') r.svg = a; }), /canvas: pin did not clear/);
+  await assert.rejects(run((r,e,ms,reduced) => {
+    if (reduced && ms === 800) r.svg = overlay(a,dot(60,15));
+  }), /preview changed/);
+});
+
 test('one-hop paint rejects extra neighbors, wrong tips, changed routes, fill or playback', async t => {
   const browser = await createBrowser();
   t.after(() => browser.close());

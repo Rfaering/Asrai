@@ -28,6 +28,21 @@ test('preview reports an unimplemented static prerequisite before comparing draw
   await check(async () => { throw new Error('transport failed'); }, 'unavailable', 'transport failed');
 });
 
+test('FC056 pairs both full FC055 examples with one measured pin sample', async () => {
+  const { accepted } = await readBacklog();
+  const cases = await readCases(new Set([...accepted, 'FC056']), 1729);
+  const rows = await plannedEvidence('FC056', accepted);
+  assert.equal(rows.length, 4);
+  for (const suffix of ['cafe', 'services']) {
+    const pin = cases.find(f => f.id === 'pin-' + suffix);
+    const focus = cases.find(f => f.id === 'focus-' + suffix);
+    assert.equal(pin.source, focus.source);
+    assert.deepEqual(pin.checks[0].expected, focus.checks[0].expected);
+    assert.deepEqual(pin.checks[1].expected, {...focus.checks[1].expected, sample:'pin', elapsedMs:800});
+    assert.deepEqual(rows.filter(r => r.caseId === pin.id && r.rendered).map(r => r.phase), ['render','preview']);
+  }
+});
+
 test('FC055 uses the full accepted sources, first-hop answer keys and paired explorer evidence', async () => {
   const { accepted } = await readBacklog();
   const cases = await readCases(new Set([...accepted, 'FC055']), 1729);

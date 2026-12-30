@@ -1,4 +1,5 @@
 import { isDeepStrictEqual as equal } from 'node:util';
+import { exercisePin } from './pin.mjs';
 import { comparePreview } from './preview-paint.mjs';
 
 class Mismatch extends Error {}
@@ -47,9 +48,11 @@ export async function exercisePreview({ browser, model, rest, expected, request,
       await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference', colorScheme: scheme });
       const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
       requireMatch(reduced === reducedMotion, 'motion setting differs');
-      const read = async events => {
-        const actual = await request('preview', { events, reducedMotion: reduced, colorScheme: scheme });
-        requireMatch(actual?.status === 'ok', 'preview returned ' + actual?.status);
+      const read = async (events, elapsedMs) => {
+        const operation = sample === 'pin' ? 'previewPin' : 'preview';
+        const time = sample === 'pin' ? { elapsedMs: elapsedMs ?? 0 } : {};
+        const actual = await request(operation, { events, reducedMotion: reduced, colorScheme: scheme, ...time });
+        requireMatch(actual?.status === 'ok', operation + ' returned ' + actual?.status);
         requireMatch(equal(actual.targets, ids), 'keyboard targets differ from source order');
         requireMatch(equal(actual.scene, rest.scene), 'preview changed scene');
         requireMatch(typeof actual.svg === 'string', 'no preview SVG');
@@ -58,13 +61,20 @@ export async function exercisePreview({ browser, model, rest, expected, request,
       const initial = await read([]);
       requireMatch(initial.svg === rest.svg, 'preview changed initial appearance');
       await page.mouse.move(1, 1);
-      const points = await page.evaluate(install, { scene: rest.scene, targets: initial.targets, labels });
+      const reset = () => page.evaluate(install, { scene: rest.scene, targets: initial.targets, labels });
+      const points = await reset();
       const show = svg => page.evaluate(async text => {
         const image = document.querySelector('img');
         image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
         await image.decode();
       }, svg);
       await show(initial.svg);
+      if (sample === 'pin') {
+        const result = await exercisePin({ page, points, read, inspect, rest, expected, model,
+          reduced, requireMatch, reset });
+        if (!reduced) example = result;
+        continue;
+      }
       async function check(step, last, active) {
         const events = await page.evaluate(() => window.events);
         requireMatch(equal(events.at(-1), last), step + ': input missed intended target');
