@@ -214,7 +214,7 @@ function renderBall({ source, target }, { x, y, radius }, fill = '#1d4ed8') {
   return `<circle data-animation-marker="true" data-edge-source="${source}" data-edge-target="${target}" cx="${x}" cy="${y}" r="${radius}" fill="${fill}"/>`;
 }
 
-export function renderFlowchart(model, scene, overrides, { nodeStates, movement, colorScheme, preview } = {}) {
+export function renderFlowchart(model, scene, overrides, { nodeStates, movement, colorScheme, preview, pulses = [] } = {}) {
   const { width, height } = scene;
   const base = colorScheme === 'light' ? lightPalette : colorScheme === 'dark' ? darkPalette : defaultPalette;
   const palette = { ...base, ...overrides, softSteps: base !== defaultPalette };
@@ -242,6 +242,9 @@ export function renderFlowchart(model, scene, overrides, { nodeStates, movement,
     ...edges,
     ...nodes,
     movement?.marker && renderBall(scene.edges[movement.edgeIndex], movement.marker, accent),
-    '</svg>',
+    // Removing the circles must leave the exact quiet drawing, including whitespace.
+    pulses.map(({ source, target, x, y, fill }) =>
+      `<circle data-edge-source="${source}" data-edge-target="${target}" cx="${x}" cy="${y}" r="4" fill="${fill}"/>`
+    ).join('') + '</svg>',
   ].filter(Boolean).join('\n');
 }
