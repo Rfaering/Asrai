@@ -32,6 +32,16 @@ export async function readCases(ids, seed) {
       }
     }
   }
+  // A browser exercise starts from the same sealed graph and static checks.
+  for (const fixture of cases) {
+    const preview = fixture.checks.find(c=>c.operation === 'preview')?.expected;
+    if (!preview) continue;
+    const base = cases.find(f=>f.id === preview.control);
+    if (!base?.graph || fixture.source !== base.source) throw new Error('Invalid preview control: ' + fixture.id);
+    fixture.nodeStudy = {...base.nodeStudy,scheme:preview.scheme};
+    fixture.routes = base.routes;
+    fixture.checks.find(c=>c.operation === 'render').expected = {model:base.graph,inspectFlow:true};
+  }
   return [...cases.filter(({ id }) => !replaced.has(id)), ...generatedChecks(ids, seed)];
 }
 

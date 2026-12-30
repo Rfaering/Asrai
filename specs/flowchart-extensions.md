@@ -37,9 +37,9 @@ The [owner's examples](https://github.com/Rfaering/Asrai/issues/195) start with 
 | 43 | [FC045 · One fill](https://github.com/Rfaering/Asrai/issues/134) | After FC053, compare Barista with Kitchen. Does changing one fill preserve the other nodes, labels and routes? |
 | 44 | [FC054 · Optional icons](https://github.com/Rfaering/Asrai/issues/199) | Can a reader distinguish Barista from Kitchen with [small tinted icons](node-icons.md) and still follow both paths with the icons removed? |
 
-FC051, FC052, FC053 and FC045 are accepted. Merging the icon specification makes FC054 eligible for implementation. It depends on both connector routing and the single fill.
+FC051, FC052, FC053, FC045 and FC054 are accepted. The first Explore proposal is [FC055 · Hover and keyboard focus](quiet-focus.md) at priority 45, [#200](https://github.com/Rfaering/Asrai/issues/200). It depends on FC054. Merging its specification would make it eligible for implementation.
 
-The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. Interaction and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
+The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. Pinning, tracing, folding and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
 
 ## Stroke and direction
 

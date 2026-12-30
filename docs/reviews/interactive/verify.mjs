@@ -65,6 +65,18 @@ try {
     const off = await fetch(new URL('/api/run?case=icons-off&operation=render',main.url)).then(r=>r.json());
     assert.ok(off.checks.length && off.checks.every(c=>c.outcome==='pass'));
     assert.deepEqual(results(off),results(await checker.runPhase(icons,'render',policy)));
+    const focus = (await readCases(new Set(['FC055']),policy.seed)).find(f=>f.id==='focus-cafe');
+    const preview = page.locator('[data-operation="preview"]');
+    assert.ok(await preview.isHidden());
+    await page.locator('[data-case-id="focus-cafe"]').click();
+    await preview.click();
+    await page.locator('#expected').getByText(/Showing hover on desk/).waitFor();
+    const livePreview = await fetch(new URL('/api/run?case=focus-cafe&operation=preview',main.url)).then(r=>r.json());
+    assert.ok(livePreview.checks.length && livePreview.checks.every(c=>['pass','fail'].includes(c.outcome)));
+    assert.deepEqual(results(livePreview), results(await checker.runPhase(focus,'preview',policy)));
+    await page.locator('[data-case-id="nodes-services"]').click();
+    assert.ok(await preview.isHidden());
+    assert.match(page.url(), /phase=validate$/);
     const routes = (await readCases(new Set(['FC053']),policy.seed)).find(f=>f.id==='routes-cafe');
     for (const phase of ['layout','render']) {
       const live = await fetch(new URL('/api/run?case=routes-cafe&operation='+phase,main.url)).then(r=>r.json());

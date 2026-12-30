@@ -4437,5 +4437,41 @@
     "checks": [
       {"capability":"FC054","operation":"validate","expected":{"accepted":false,"diagnosticCode":"ASRAI_UNSUPPORTED","diagnosticLine":3,"diagnosticColumn":6}}
     ]
+  },
+  {
+    "id": "focus-cafe",
+    "source": "flowchart LR\n  app[Mobile app] --> account[Account] --> points[Loyalty] --> rewards[Rewards] --> coupon[Voucher]\n  app --> desk[Order desk] --> bar[Barista] --> pack[Pack order] --> pickup[Pickup]\n  kiosk[Kiosk] --> desk --> food[Kitchen] --> pack --> deliver[Delivery]\n  counter[Counter] --> desk --> payment[Payment] --> receipt[Receipt] --> email[Email]\n  desk --> inventory[Inventory] --> restock[Restock] --> supplier[Supplier] --> shipment[Shipment]",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC055","operation":"render","expected":{}},
+      {"capability":"FC055","operation":"preview","expected":{"control":"routes-cafe","scheme":"light","target":"desk","incoming":["app","kiosk","counter"],"outgoing":["bar","food","payment","inventory"],"transfer":"pack","sample":"hover"}}
+    ]
+  },
+  {
+    "id": "focus-services",
+    "source": "flowchart LR\n  web[Web app] --> cdn[CDN] --> files[Assets]\n  web --> bal[Balancer] --> api[API gateway] --> cache[Cache]\n  phone[Mobile] --> bal\n  phone --> auth[Auth] --> api --> db[Database] --> backup[Backup]\n  partner[Partners] --> auth --> users[Accounts]\n  api --> queue[Queue] --> jobs[Worker]\n  queue --> events[Analytics]\n  jobs --> db\n  files --> cache",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC055","operation":"render","expected":{}},
+      {"capability":"FC055","operation":"preview","expected":{"control":"routes-services","scheme":"dark","target":"api","incoming":["bal","auth"],"outgoing":["cache","db","queue"],"transfer":"db","sample":"keyboard"}}
+    ]
+  },
+  {
+    "id": "focus-authored",
+    "source": "flowchart LR\nbar[Barista] --> food[Kitchen]\nstyle bar fill:#758785\nicon bar coffee\nicon food chef",
+    "oracle": {"accepted":false},
+    "checks": [
+      {"capability":"FC055","operation":"render","expected":{}},
+      {"capability":"FC055","operation":"preview","expected":{"control":"icons-fill","scheme":"light","target":"bar","incoming":[],"outgoing":["food"],"transfer":"food","sample":"keyboard"}}
+    ]
+  },
+  {
+    "id": "focus-repeat",
+    "source": "flowchart LR\nicon[Mix] --> b[Mix] --> c[\"Café Østerbro — Vérification des commandes à emporter\"]\nicon b chef\nicon c coffee",
+    "oracle": {"accepted":false},
+    "checks": [
+      {"capability":"FC055","operation":"render","expected":{}},
+      {"capability":"FC055","operation":"preview","expected":{"control":"icons-repeat","scheme":"dark","target":"b","incoming":["icon"],"outgoing":["c"],"transfer":"icon","sample":"hover"}}
+    ]
   }
 ]

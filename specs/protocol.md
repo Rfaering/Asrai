@@ -8,6 +8,20 @@ The candidate is a Node ESM entry point, default `src/adapter.mjs`. It reads one
 
 `operation` is `validate`, `parse`, `layout` or `render`. A capability that has yet to be implemented can return `{ "status": "unimplemented", "code": "ASRAI_NOT_IMPLEMENTED" }`. This response fails any selected expectation.
 
+## Optional viewer preview
+
+[FC055](quiet-focus.md) proposes a separate v1 operation for replaying a bounded browser input history on one source. This example focuses the first node.
+
+```json
+{"protocolVersion":1,"operation":"preview","source":"flowchart LR\nbar[Barista] --> food[Kitchen]\nstyle bar fill:#758785\nicon bar coffee\nicon food chef","colorScheme":"light","reducedMotion":false,"events":[{"type":"focus","id":"bar"}]}
+```
+
+Use a light or dark render context, a Boolean motion preference and a chronological list of events. Each entry has a `type` of `pointerenter`, `pointerleave`, `focus` or `blur` and an existing node `id`, or just `{"type":"escape"}`. Replay from rest on every request. An empty list gives the initial view. Only valid event streams on the specified examples are in scope.
+
+Return `status: "ok"`, the unchanged render `scene`, an inert snapshot string `svg` and `targets`, an array of node IDs in first mention order. Identical active views across input methods and motion preferences must give identical results. Keep this operation separate from static rendering and time sampling.
+
+## Static diagrams
+
 The [first XY bar series](xy-bar.md) uses these same operations with an ordered bar model and a tick-based scene. Its SVG profile and diagnostics are specified there. The examples below describe flowcharts.
 
 For [FC052 static exports](node-legibility.md#render-contexts), the optional v1 `render` request field `colorScheme` selects `"light"` or `"dark"` paint on unchanged source. For example, `{"protocolVersion":1,"operation":"render","colorScheme":"dark","source":"flowchart LR\nA[Order desk] --> B[Kitchen]"}`. Omitting the field retains the standalone palette. No field is added to the model, layout request or response. See [accepted IDs](accepted.json) for implementation status.

@@ -1673,6 +1673,36 @@
       "specification": "specified"
     },
     {
+      "id": "FC055",
+      "priority": 45,
+      "milestone": "flowchart-viewer-v1",
+      "description": "Preview immediate connections on hover or keyboard focus",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/quiet-focus.md",
+        "fixtures": [
+          "focus-cafe",
+          "focus-services",
+          "focus-authored",
+          "focus-repeat"
+        ]
+      },
+      "dependencies": [
+        "FC054"
+      ],
+      "acceptanceCriteria": [
+        "focus-cafe:render",
+        "focus-cafe:preview",
+        "focus-services:render",
+        "focus-services:preview",
+        "focus-authored:render",
+        "focus-authored:preview",
+        "focus-repeat:render",
+        "focus-repeat:preview"
+      ],
+      "specification": "specified"
+    },
+    {
       "id": "XY001",
       "priority": 100,
       "milestone": "xy-bar-v1",

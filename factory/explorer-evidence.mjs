@@ -9,7 +9,7 @@ export async function plannedEvidence(capability, accepted) {
   for (const { id, checks } of await readCases(ids, (await json('specs/policy.json')).seed)) {
     for (const { operation, capability: owner, expected } of checks) {
       if (owner === capability) rows.push({ caseId: id, operation, capability,
-        rendered: operation === 'render' && !!expected.model });
+        rendered: operation === 'preview' || (operation === 'render' && !!expected.model) });
     }
   }
   for (const fixture of await readFrameCases()) {

@@ -150,7 +150,8 @@ const server = createServer(async (request, response) => {
         const result = await runFrame(fixture, time === null ? selected.timestampMs : Number(time), policy, digest);
         return send(response, 200, run ? result : { results: { renderFrame: result.checks } });
       }
-      if (url.pathname === '/api/run' && !productOperations.has(operation)) {
+      if (url.pathname === '/api/run' && (!productOperations.has(operation) ||
+          (operation === 'preview' && !selected.checks.some(c => c.operation === 'preview')))) {
         return send(response, 400, { error: 'Unknown product operation.' });
       }
       if (url.pathname === '/api/run') return send(response, 200, await engine.runPhase(selected, operation, policy));
