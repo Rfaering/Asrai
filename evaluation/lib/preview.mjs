@@ -153,6 +153,7 @@ export async function runPreview(fixture, { request, inspect, browser }) {
       render: await request('render', { colorScheme: study.expected.scheme }),
     });
     const before = await readStatic();
+    requireMatch(!Object.values(before).some(result => result?.status === 'unimplemented'), 'unimplemented');
     requireMatch(before.parse?.status === 'ok' && equal(before.parse.model, model), 'source graph differs');
     const rest = before.render;
     requireMatch(rest?.status === 'ok' && typeof rest.svg === 'string' &&
