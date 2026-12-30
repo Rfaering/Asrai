@@ -264,6 +264,11 @@ function parseStatement(statement, line, column) {
   return { endpoints, edges };
 }
 
+function checkIconTarget({ id, shape, label }, line, column) {
+  if (shape !== 'rect') return reject(line, column, 'Icons require a rectangular step.', 'ASRAI_UNSUPPORTED');
+  if (!label) return reject(line, column, `Step ${id} needs a nonblank label to show an icon.`, 'ASRAI_UNSUPPORTED');
+}
+
 export function parseFlowchartDocument(source, { allowNodeDecorations = true } = {}) {
   const lines = source.split(/\r?\n/);
   const frontmatter = parseFrontmatter(lines);
@@ -324,7 +329,8 @@ export function parseFlowchartDocument(source, { allowNodeDecorations = true } =
       }
       if (!allowNodeDecorations) return reject(lineNumber, column, 'Icons require a static graph.', 'ASRAI_UNSUPPORTED');
       if (!nodes.has(id)) return reject(lineNumber, targetColumn, `Unknown icon target ${id}.`, 'ASRAI_UNSUPPORTED');
-      if (nodes.get(id).shape !== 'rect') return reject(lineNumber, targetColumn, 'Icons require a rectangular step.', 'ASRAI_UNSUPPORTED');
+      const error = checkIconTarget(nodes.get(id), lineNumber, targetColumn);
+      if (error) return error;
       if (icons.has(id)) return reject(lineNumber, targetColumn, `Node ${id} already has an icon.`, 'ASRAI_UNSUPPORTED');
       if (!Object.hasOwn(iconPaths, name)) return reject(lineNumber, nameColumn, `Unknown icon ${name}.`, 'ASRAI_UNSUPPORTED');
       icons.set(id, name);
@@ -369,8 +375,9 @@ export function parseFlowchartDocument(source, { allowNodeDecorations = true } =
         if (previous === undefined || isAncestor(previous, group)) membership.set(node.id, group);
         else if (!isAncestor(group, previous)) return reject(lineNumber, column, 'A node cannot belong to unrelated subgraphs.', 'ASRAI_UNSUPPORTED');
       }
-      if (node.shape !== 'rect' && icons.has(node.id)) {
-        return reject(lineNumber, column, 'A step with an icon must stay rectangular.', 'ASRAI_UNSUPPORTED');
+      if (labeled && icons.has(node.id)) {
+        const error = checkIconTarget(node, lineNumber, column);
+        if (error) return error;
       }
       if (labeled || !nodes.has(node.id)) nodes.set(node.id, node);
     }

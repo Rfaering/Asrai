@@ -66,6 +66,28 @@ test('unrecognized names and injected payloads fail at the name in the original 
   }
 });
 
+test('a tile cannot replace a blank label, before or after relabeling', async () => {
+  for (const [source, line, column] of [
+    ['flowchart LR\nA[ ]\nicon A coffee', 3, 6],
+    ['flowchart LR\nA\nicon A coffee\nA["   "]', 4, 1],
+  ]) {
+    const result = await run('validate', source);
+    assert.equal(result.accepted, false);
+    const [error] = result.diagnostics;
+    assert.equal(error.code, 'ASRAI_UNSUPPORTED');
+    assert.equal(error.line, line);
+    assert.equal(error.column, column);
+    assert.match(error.message, /nonblank label/);
+    for (const operation of ['parse', 'layout', 'render']) assert.deepEqual(await run(operation, source), result);
+  }
+  const plain = 'flowchart LR\nA[ ] --> B["   "]';
+  assert.deepEqual((await run('parse', plain)).model.nodes, [
+    { id: 'A', label: '', shape: 'rect' },
+    { id: 'B', label: '', shape: 'rect' },
+  ]);
+  assert.doesNotMatch((await run('render', plain)).svg, /<text|role="presentation"/);
+});
+
 test('one icon per existing rectangular step, only on static diagrams', async () => {
   for (const body of [
     'icon A chef; A',
