@@ -1,29 +1,33 @@
 import { parseFlowchartDocument } from './flowchart.mjs';
 import { layoutFlowchart } from './layout.mjs';
 import { renderFlowchart } from './render.mjs';
+import { indexConnections } from './trace.mjs';
 
 const colors = {
   light: { focus: '#215f47', incoming: '#126183', outgoing: '#9b420c' },
   dark: { focus: '#d9fd79', incoming: '#7ed9ff', outgoing: '#ffb576' },
 };
 
-function paintConnections(model, id, palette) {
+function paintConnections(model, { incoming, outgoing, result }, palette) {
   const dim = { dim: true };
-  const incoming = { color: palette.incoming, width: 2.5, role: 'incoming' };
-  const outgoing = { color: palette.outgoing, width: 2.5, role: 'outgoing' };
+  const input = { color: palette.incoming, width: 2.5, role: 'incoming' };
+  const output = { color: palette.outgoing, width: 2.5, role: 'outgoing' };
   const nodes = new Map(model.nodes.map(node => [node.id, dim]));
-  const edges = model.edges.map(({ source, target }) => {
-    if (target === id) {
-      nodes.set(source, incoming);
-      return incoming;
+  const edges = model.edges.map(({ source, target }, index) => {
+    const enters = incoming?.edges.has(index);
+    const leaves = outgoing?.edges.has(index);
+    if (!enters && !leaves) return dim;
+    if (result.direction === 'focus') {
+      // In Focus the last incident edge sets a reciprocal neighbor's outline.
+      if (enters) nodes.set(source, input);
+      else nodes.set(target, output);
     }
-    if (source === id) {
-      nodes.set(target, outgoing);
-      return outgoing;
-    }
-    return dim;
+    return enters && (!leaves || target === result.anchor) ? input : output;
   });
-  nodes.set(id, { color: palette.focus, width: 4 });
+  if (result.direction !== 'focus') {
+    for (const id of result.nodes) nodes.set(id, outgoing?.nodes.has(id) ? output : input);
+  }
+  nodes.set(result.anchor, { color: palette.focus, width: 4 });
   return { nodes, edges };
 }
 
@@ -47,7 +51,7 @@ function nextOwner(owner, { type, id }) {
 }
 
 // Measure the same segments renderEdge draws, including the diagonal chords
-// around each corner. Only measure incident routes, once per selection.
+// around each corner. Only measure highlighted routes, once per selection.
 function measure({ source, target, points }, fill) {
   let length = 0;
   const distances = [0];
@@ -72,7 +76,10 @@ export function createPreview(source, colorScheme) {
   const { model, palette } = parsed;
   const scene = layoutFlowchart(model);
   const ids = new Set(model.nodes.map(node => node.id));
+  const connections = indexConnections(model);
   let owner = null;
+  let direction = 'focus';
+  let selection = null;
   let preview;
   let routes = [];
   function pulses(elapsedMs) {
@@ -83,16 +90,26 @@ export function createPreview(source, colorScheme) {
     scene,
     nodes: model.nodes,
     pulses,
+    get direction() { return direction; },
+    get selection() { return selection; },
     get pinned() {
       return owner?.type === 'pin' ? owner.id : null;
     },
     apply(event) {
-      if (event.type !== 'escape' && event.type !== 'canvas' && !ids.has(event.id)) throw new TypeError('Unknown preview node');
-      const previous = owner;
-      owner = nextOwner(owner, event);
-      if (owner === previous) return false;
-      if (owner?.id === previous?.id && owner?.type !== 'pin') return false;
-      preview = owner && paintConnections(model, owner.id, colors[colorScheme]);
+      if (event.type === 'view') {
+        if (!['focus', 'upstream', 'downstream', 'both'].includes(event.direction)) throw new TypeError('Unknown view');
+        if (event.direction === direction) return false;
+        direction = event.direction;
+      } else {
+        if (event.type !== 'escape' && event.type !== 'canvas' && !ids.has(event.id)) throw new TypeError('Unknown preview node');
+        const previous = owner;
+        owner = nextOwner(owner, event);
+        if (owner === previous) return false;
+        if (owner?.id === previous?.id && owner?.type !== 'pin') return false;
+      }
+      const active = owner && connections(owner.id, owner.type === 'pin' ? direction : 'focus');
+      selection = owner?.type === 'pin' ? active.result : null;
+      preview = active && paintConnections(model, active, colors[colorScheme]);
       routes = [];
       if (owner?.type === 'pin') {
         preview.edges.forEach(({ color }, index) => {
@@ -111,14 +128,18 @@ export function createPreview(source, colorScheme) {
 
 export function replayPreview({ operation, source, colorScheme, reducedMotion, events, elapsedMs }) {
   if (typeof reducedMotion !== 'boolean' || !Array.isArray(events)) throw new TypeError('Invalid preview request');
-  const pin = operation === 'previewPin';
+  const trace = operation === 'previewTrace';
+  const pin = operation === 'previewPin' || trace;
   if (pin && (!Number.isSafeInteger(elapsedMs) || elapsedMs < 0)) throw new TypeError('Invalid pin time');
   const preview = createPreview(source, colorScheme);
   if (!preview.scene) return preview;
   for (const event of events) {
+    if (!trace && event.type === 'view') throw new TypeError('Unknown preview event');
     if (!pin && ['click', 'tap', 'enter', 'canvas'].includes(event.type)) throw new TypeError('Unknown preview event');
     preview.apply(event);
   }
   const svg = preview.svg(pin && !reducedMotion ? elapsedMs : undefined);
-  return { status: 'ok', scene: preview.scene, svg, targets: preview.nodes.map(node => node.id) };
+  const response = { status: 'ok', scene: preview.scene, svg, targets: preview.nodes.map(node => node.id) };
+  if (trace) response.trace = preview.direction === 'focus' ? null : preview.selection;
+  return response;
 }

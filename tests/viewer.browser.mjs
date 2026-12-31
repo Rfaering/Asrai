@@ -97,9 +97,8 @@ test('real pointer and keyboard input share stable named targets until detach', 
   }));
 });
 
-test('click, tap and Enter each pin once and cancel earlier frames', async t => {
-  const page = await viewerPage(t, { hasTouch: true, reducedMotion: 'no-preference' });
-  const view = await page.evaluateHandle(async () => {
+async function timedViewer(page, source) {
+  const view = await page.evaluateHandle(async source => {
     const { mountViewer } = await import('/src/viewer.mjs');
     let time = 100, id = 0;
     const pending = new Map(), canceled = [];
@@ -113,10 +112,9 @@ test('click, tap and Enter each pin once and cancel earlier frames', async t => 
       pending.delete(handle);
     };
     const host = document.querySelector('main');
-    const source = 'graph LR; first --> middle --> last; second --> middle; first --> side';
     const { detach } = mountViewer(host, { source });
     const root = host.firstChild.shadowRoot;
-    const targets = [...root.querySelectorAll('button')];
+    const targets = [...root.querySelectorAll('[data-target-id]')];
     function advance(ms) {
       time += ms;
       const callbacks = [...pending.values()];
@@ -124,7 +122,32 @@ test('click, tap and Enter each pin once and cancel earlier frames', async t => 
       for (const callback of callbacks) callback(time);
     }
     return { root, targets, pending, canceled, advance, detach };
-  });
+  }, source);
+  async function check(pin, count, frames, progress) {
+    const actual = await view.evaluate(({ root, pending, canceled }, fraction) => {
+      // Simulate delivery of canceled callbacks after a transfer, clear or detach.
+      for (const stale of canceled.splice(0)) stale(performance.now() + 500);
+      const circles = [...root.querySelectorAll('svg > circle')];
+      const pins = [...root.querySelectorAll('[data-target-id][aria-pressed=true]')].map(button => button.dataset.targetId);
+      const paths = [...root.querySelectorAll('path[data-edge-source][stroke-width="2.5"]')];
+      const accurate = circles.every((circle, index) => {
+        const path = paths[index];
+        if (circle.dataset.edgeSource !== path.dataset.edgeSource || circle.dataset.edgeTarget !== path.dataset.edgeTarget) return false;
+        const point = path.getPointAtLength(path.getTotalLength() * fraction);
+        return Math.hypot(circle.cx.baseVal.value - point.x, circle.cy.baseVal.value - point.y) < 0.25;
+      });
+      return { pins, count: circles.length, frames: pending.size, accurate };
+    }, progress);
+    assert.deepEqual(actual, { pins: pin ? [pin] : [], count, frames, accurate: true });
+  }
+  const advance = ms => view.evaluate(({ advance }, delta) => advance(delta), ms);
+  return { view, advance, check };
+}
+
+test('click, tap and Enter each pin once and cancel earlier frames', async t => {
+  const page = await viewerPage(t, { hasTouch: true, reducedMotion: 'no-preference' });
+  const source = 'graph LR; first --> middle --> last; second --> middle; first --> side';
+  const { view, advance, check } = await timedViewer(page, source);
   // Drive native input at measured centers without depending on animation frames.
   const [first, middle, canvas] = await view.evaluate(({ root, targets }) => {
     const svg = root.querySelector('svg').getBoundingClientRect();
@@ -134,23 +157,6 @@ test('click, tap and Enter each pin once and cancel earlier frames', async t => 
     });
     return [...centers, [svg.x + 4, svg.y + 4]];
   });
-  async function check(pin, count, frames, progress) {
-    const actual = await view.evaluate(({ root, pending, canceled }, fraction) => {
-      // Simulate delivery of canceled callbacks after a transfer, clear or detach.
-      for (const stale of canceled.splice(0)) stale(performance.now() + 500);
-      const circles = [...root.querySelectorAll('svg > circle')];
-      const pins = [...root.querySelectorAll('[aria-pressed=true]')].map(button => button.dataset.targetId);
-      const errors = circles.map(circle => {
-        const { edgeSource, edgeTarget } = circle.dataset;
-        const path = root.querySelector(`path[data-edge-source="${edgeSource}"][data-edge-target="${edgeTarget}"]`);
-        const point = path.getPointAtLength(path.getTotalLength() * fraction);
-        return Math.hypot(circle.cx.baseVal.value - point.x, circle.cy.baseVal.value - point.y);
-      });
-      return { pins, count: circles.length, frames: pending.size, accurate: errors.every(e => e < 0.25) };
-    }, progress);
-    assert.deepEqual(actual, { pins: pin ? [pin] : [], count, frames, accurate: true });
-  }
-  const advance = ms => view.evaluate(({ advance }, delta) => advance(delta), ms);
   await page.mouse.click(...middle);
   await check('middle', 3, 1, 0);
   await advance(400);
@@ -184,4 +190,76 @@ test('click, tap and Enter each pin once and cancel earlier frames', async t => 
   await page.mouse.click(...first);
   await view.evaluate(({ detach }) => detach());
   await check('first', 2, 0, 0);
+});
+
+test('mounted Trace keeps the drawing, inputs and pin clock stable through view and motion changes', async t => {
+  const page = await viewerPage(t, { hasTouch: true, reducedMotion: 'no-preference' });
+  const source = 'graph LR; a[Open] --> b[Sort] --> c[Pack] --> d[Send]; i[Idle]';
+  const { view, advance, check } = await timedViewer(page, source);
+  const positions = () => view.evaluate(({ targets }) =>
+    targets.map(target => target.getBoundingClientRect().toJSON()));
+  const initial = await positions();
+  const status = () => page.getByRole('status').textContent();
+  const button = name => page.getByRole('button', { name, exact: true });
+  const center = async name => {
+    const box = await button(name).boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  const active = name => button(name).evaluate(button =>
+    button.matches(':focus-visible') && getComputedStyle(button).outlineStyle !== 'none');
+  const selected = name => button(name).getAttribute('aria-pressed');
+  assert.equal(await selected('Focus'), 'true');
+  assert.equal(await button('Both').count(), 0);
+  for (const name of ['Open', 'Sort', 'Pack', 'Send', 'Idle', 'Focus', 'Trace']) {
+    await page.keyboard.press('Tab');
+    assert.ok(await active(name));
+    if (name === 'Sort') await page.keyboard.press('Enter');
+  }
+  await advance(800);
+  await page.keyboard.press('Enter');
+  assert.ok(await active('Trace'));
+  assert.equal(await selected('Both'), 'true');
+  assert.equal(await status(), 'Both · Sort · 3 other nodes');
+  await check('b', 3, 1, 0.5);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  assert.ok(await active('Upstream'));
+  assert.equal(await status(), 'Upstream · Sort · 1 other node');
+  await check('b', 1, 1, 0.5);
+  await advance(1000);
+  await page.mouse.click(...await center('Downstream'));
+  assert.equal(await status(), 'Downstream · Sort · 2 other nodes');
+  await check('b', 0, 1);
+  await advance(600);
+  await check('b', 2, 1, 0.25);
+  assert.deepEqual(await positions(), initial);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(({ pending }) => !pending.size, view, { polling: 10 });
+  await check('b', 0, 0);
+  assert.equal(await selected('Downstream'), 'true');
+  assert.equal(await page.locator('path[data-edge-source][stroke-width="2.5"]').count(), 2);
+  await advance(400);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.waitForFunction(({ pending }) => pending.size, view, { polling: 10 });
+  await check('b', 2, 1, 0.5);
+  await page.touchscreen.tap(...await center('Idle'));
+  assert.equal(await status(), 'Downstream · Idle · 0 other nodes');
+  assert.equal(await selected('Idle'), 'true');
+  await check('i', 0, 0);
+  await page.keyboard.press('Escape');
+  assert.equal(await selected('Idle'), 'false');
+  assert.equal(await selected('Downstream'), 'true');
+  assert.deepEqual(await positions(), initial);
+  await page.touchscreen.tap(...await center('Open'));
+  await check('a', 3, 1, 0);
+  await page.mouse.click(...await center('Focus'));
+  assert.equal(await selected('Open'), 'true');
+  await check('a', 1, 1, 0);
+  assert.ok(await view.evaluate(({ root, detach, pending }) => {
+    const before = root.querySelector('svg');
+    detach();
+    root.querySelector('[data-view=trace]').click();
+    return !pending.size && root.querySelector('svg') === before;
+  }));
 });
