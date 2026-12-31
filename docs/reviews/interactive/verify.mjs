@@ -86,6 +86,12 @@ try {
     const traced = await fetch(new URL('/api/run?case=trace-cafe&operation=preview',main.url)).then(r=>r.json());
     assert.ok(traced.checks.length && traced.checks.every(c=>['pass','fail'].includes(c.outcome)));
     assert.deepEqual(results(traced), results(await checker.runPhase(trace,'preview',policy)));
+    const paths = (await readCases(new Set(['FC058']),policy.seed)).find(f=>f.id==='paths-cafe');
+    await page.locator('[data-case-id="paths-cafe"]').click();
+    await page.locator('#expected').getByText(/Checking paths from desk to pickup.*Expect all 2 paths/).waitFor();
+    const compared = await fetch(new URL('/api/run?case=paths-cafe&operation=preview',main.url)).then(r=>r.json());
+    assert.ok(compared.checks.length && compared.checks.every(c=>['pass','fail'].includes(c.outcome)));
+    assert.deepEqual(results(compared), results(await checker.runPhase(paths,'preview',policy)));
     await page.locator('[data-case-id="nodes-services"]').click();
     assert.ok(await preview.isHidden());
     assert.match(page.url(), /phase=validate$/);

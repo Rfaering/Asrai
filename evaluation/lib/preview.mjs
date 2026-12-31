@@ -1,5 +1,6 @@
 import { isDeepStrictEqual as equal } from 'node:util';
 import { exercisePin } from './pin.mjs';
+import { exercisePaths } from './paths.mjs';
 import { exerciseTrace } from './trace.mjs';
 import { comparePreview } from './preview-paint.mjs';
 
@@ -49,11 +50,12 @@ export async function exercisePreview({ browser, model, rest, expected, request,
       await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference', colorScheme: scheme });
       const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
       requireMatch(reduced === reducedMotion, 'motion setting differs');
-      const read = async (events, elapsedMs) => {
-        const operation = sample === 'trace' ? 'previewTrace' : sample === 'pin' ? 'previewPin' : 'preview';
+      const operation = sample === 'paths' ? 'previewPaths'
+        : sample === 'trace' ? 'previewTrace' : sample === 'pin' ? 'previewPin' : 'preview';
+      const read = async (events, elapsedMs, method = operation) => {
         const time = operation === 'preview' ? {} : { elapsedMs: elapsedMs ?? 0 };
-        const actual = await request(operation, { events, reducedMotion: reduced, colorScheme: scheme, ...time });
-        requireMatch(actual?.status === 'ok', operation + ' returned ' + actual?.status);
+        const actual = await request(method, { events, reducedMotion: reduced, colorScheme: scheme, ...time });
+        requireMatch(actual?.status === 'ok', method + ' returned ' + actual?.status);
         requireMatch(equal(actual.targets, ids), 'keyboard targets differ from source order');
         requireMatch(equal(actual.scene, rest.scene), 'preview changed scene');
         requireMatch(typeof actual.svg === 'string', 'no preview SVG');
@@ -61,6 +63,12 @@ export async function exercisePreview({ browser, model, rest, expected, request,
       };
       const initial = await read([]);
       requireMatch(initial.svg === rest.svg, 'preview changed initial appearance');
+      if (sample === 'paths') {
+        requireMatch(initial.paths === null && initial.trace === null, 'unexpected selection at rest');
+        const result = await exercisePaths({ page, read, inspect, rest, expected, model, reduced, requireMatch });
+        if (!reduced) example = result;
+        continue;
+      }
       if (sample === 'trace') {
         requireMatch(initial.trace === null, 'unexpected trace at rest');
         const result = await exerciseTrace({ page, read, inspect, rest, expected, model, reduced, requireMatch });

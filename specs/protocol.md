@@ -32,7 +32,7 @@ The orange pulse is halfway along the connector. `elapsedMs` is a nonnegative in
 
 ## Trace sample
 
-[FC057](trace.md) proposes `previewTrace` in the same Preview phase. Use the fields and full event history of `previewPin`. Begin in Focus. Add a view command with `type` set to `view` and `direction` set to `focus`, `upstream`, `downstream` or `both`. Entering Trace sends `both`. The command changes the view without changing the pin or its clock. Clearing a pin preserves the view.
+[FC057](trace.md) uses `previewTrace` in the same Preview phase. Use the fields and full event history of `previewPin`. Begin in Focus. Add a view command with `type` set to `view` and `direction` set to `focus`, `upstream`, `downstream` or `both`. Entering Trace sends `both`. The command changes the view without changing the pin or its clock. Clearing a pin preserves the view.
 
 ```json
 {"protocolVersion":1,"operation":"previewTrace","source":"flowchart LR\ns[Start] --> a[Check] --> b[Retry] --> a\nb --> t[Done]\nb --> t\ns --> t\ni[Idle]","colorScheme":"light","reducedMotion":false,"events":[{"type":"click","id":"a"},{"type":"view","direction":"both"}],"elapsedMs":800}
@@ -45,6 +45,24 @@ Return the same `status`, `scene`, `svg` and ordered `targets` as for a pin samp
 ```
 
 List unique other node IDs in model order and zero-based edge indices in model order. The count is the length of `nodes`. The two Retry → Done arrows occupy indices 3 and 4. The shortcut at index 5 stays dim. At 800 ms five pulses sit halfway along their respective paths, in that same order. Keep the lists with reduced motion and during the hold. A pinned isolated step has two empty lists. Switching to Focus restores the immediate pin sample. The existing `preview`, `previewPin` and static operations keep their contracts.
+
+## Path comparison sample
+
+[FC058](paths.md) proposes `previewPaths` in the same Preview phase. Use the fields and event history of `previewTrace`. Start in Focus. After pinning and switching to Trace, send `{"type":"paths"}` to choose an endpoint. Reuse pointer entry and leave, focus and blur for quiet previews. Click, tap or Enter on another node locks it. With a complete nonempty answer, send `{"type":"route","selected":2}` for the second path or use `null` for All.
+
+```json
+{"protocolVersion":1,"operation":"previewPaths","source":"flowchart LR\ns[Start] --> a[Check] --> b[Retry] --> a\nb --> t[Done]\nb --> t\ns --> t\ni[Idle]","colorScheme":"light","reducedMotion":false,"events":[{"type":"click","id":"a"},{"type":"view","direction":"both"},{"type":"paths"},{"type":"enter","id":"t"},{"type":"route","selected":2}],"elapsedMs":800}
+```
+
+Outside comparison return the Trace response plus `paths: null`. Inside it keep `status: "ok"`, the same scene and targets, the painted inert SVG and `trace: null`. The sample above has this value in `paths`.
+
+```json
+{"anchor":"a","endpoint":"t","locked":true,"routes":[[1,3],[1,4]],"selected":2}
+```
+
+Each route lists zero-based edge positions in **travel order**. The selected number is one-based. Route 2 paints only edges 1 and 4. All paints 1, 3 and 4. Both choices keep both routes in the answer. Count routes by list length and hops by each inner length. A quiet preview supplies the same lists with `locked: false` and `selected: null`. Before preview and after leaving, the waiting state has the anchor, `endpoint: null`, `locked: false`, `routes: []` and `selected: null`.
+
+With an endpoint, `routes: []` means no directed path and `routes: null` means more than 16. Both keep `selected: null`. Escape while choosing or locked restores the previous Trace response with the same pin and direction at the supplied time. Escape again or a canvas activation clears to rest. No new commands are sent to the older operations.
 
 ## Static diagrams
 

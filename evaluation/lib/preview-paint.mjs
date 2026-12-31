@@ -1,6 +1,6 @@
 // Runs in the trusted browser on already inspected, inert XML. Compare the whole
 // drawing after allowing only the prescribed paint changes and local tip copies.
-export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, progress, roles }) {
+export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, progress, roles, endpoint }) {
   const parse = text => new DOMParser().parseFromString(text, 'image/svg+xml');
   const expected = parse(rest);
   const observed = parse(svg);
@@ -14,7 +14,7 @@ export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, 
     const id = group.getAttribute('data-node-id');
     const outline = group.querySelector('[data-node-shape]');
     if (!outline) return 'missing node outline';
-    if (id === target) emphasize(outline, focus, 4);
+    if (id === target || id === endpoint) emphasize(outline, focus, 4);
     else if (incoming.includes(id)) emphasize(outline, input, 2.5);
     else if (outgoing.includes(id)) emphasize(outline, output, 2.5);
     else group.setAttribute('opacity', '0.35');

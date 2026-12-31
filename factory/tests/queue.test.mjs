@@ -74,6 +74,7 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
   const item = id => capabilities.find(c => c.id === id);
   const next = () => nextCapability(backlog)?.id;
   assert.ok(accepted.has('FC051') && accepted.has('FC039'));
+  accepted.delete('FC058');
   accepted.delete('FC057');
   accepted.delete('FC056');
   accepted.delete('FC055');
@@ -84,7 +85,7 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
   assert.equal(next(), 'FC052');
   const snapshot = renderQueue(backlog, map);
   assert.match(snapshot, /Ready in priority order \(1\)\n\n- \[FC052 #197\]/);
-  assert.match(snapshot, /Waiting on dependencies \(6\)\n\n- \[FC053 #198\].*needs \[FC052 #197\]/);
+  assert.match(snapshot, /Waiting on dependencies \(7\)\n\n- \[FC053 #198\].*needs \[FC052 #197\]/);
   assert.match(snapshot, /\[FC045 #134\].*needs \[FC053 #198\]/);
   assert.deepEqual(priorityOrder(capabilities).filter(c => c.queue === 'deferred').map(c => map.issues[c.id]),
     [138, 131, 133, 130, 136, 135, 132, 129, 137, 141]);
@@ -96,10 +97,12 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
   assert.deepEqual(item('FC056').dependencies, ['FC055']);
   assert.match(snapshot, /FC057 #202.*needs .*FC056 #201/);
   assert.deepEqual(item('FC057').dependencies, ['FC056']);
+  assert.match(snapshot, /FC058 #203.*needs .*FC057 #202/);
+  assert.deepEqual(item('FC058').dependencies, ['FC057']);
   // Each step needs its own checks before it can release downstream work.
   const nodes = item('FC052'), connectors = item('FC053');
-  assert.deepEqual([nodes.priority, connectors.priority, item('FC045').priority, item('FC054').priority, item('FC055').priority, item('FC056').priority, item('FC057').priority], [41, 42, 43, 44, 45, 46, 47]);
-  for (const id of ['FC052', 'FC053', 'FC045', 'FC054', 'FC055', 'FC056', 'FC057']) {
+  assert.deepEqual([nodes.priority, connectors.priority, item('FC045').priority, item('FC054').priority, item('FC055').priority, item('FC056').priority, item('FC057').priority, item('FC058').priority], [41, 42, 43, 44, 45, 46, 47, 48]);
+  for (const id of ['FC052', 'FC053', 'FC045', 'FC054', 'FC055', 'FC056', 'FC057', 'FC058']) {
     const checks = item(id).acceptanceCriteria;
     item(id).acceptanceCriteria = [];
     assert.equal(next(), undefined);
@@ -122,6 +125,7 @@ test('accepting named edges cannot revive the superseded dash proposal', async (
   backlog.accepted.add('FC055');
   backlog.accepted.add('FC056');
   backlog.accepted.add('FC057');
+  backlog.accepted.add('FC058');
   const ids = selectedIds(backlog, 'FC050');
   assert.ok(ids.has('FC049') && ids.has('FC016'));
   assert.ok(dash.acceptanceCriteria.includes('edge-motion-samples:renderFrame'));
