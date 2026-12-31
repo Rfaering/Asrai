@@ -4543,5 +4543,72 @@
         }
       }}
     ]
+  },
+  {
+    "id": "paths-cafe",
+    "source": "flowchart LR\n  app[Mobile app] --> account[Account] --> points[Loyalty] --> rewards[Rewards] --> coupon[Voucher]\n  app --> desk[Order desk] --> bar[Barista] --> pack[Pack order] --> pickup[Pickup]\n  kiosk[Kiosk] --> desk --> food[Kitchen] --> pack --> deliver[Delivery]\n  counter[Counter] --> desk --> payment[Payment] --> receipt[Receipt] --> email[Email]\n  desk --> inventory[Inventory] --> restock[Restock] --> supplier[Supplier] --> shipment[Shipment]",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC058","operation":"render","expected":{}},
+      {"capability":"FC058","operation":"preview","expected":{
+        "control":"routes-cafe","scheme":"light","sample":"paths","elapsedMs":800,
+        "queries": [
+          {"anchor":"desk","endpoint":"pickup","routes":[[5,6,7],[9,10,7]]},
+          {"anchor":"desk","endpoint":"pack","routes":[[5,6],[9,10]]}
+        ]
+      }}
+    ]
+  },
+  {
+    "id": "paths-services",
+    "source": "flowchart LR\n  web[Web app] --> cdn[CDN] --> files[Assets]\n  web --> bal[Balancer] --> api[API gateway] --> cache[Cache]\n  phone[Mobile] --> bal\n  phone --> auth[Auth] --> api --> db[Database] --> backup[Backup]\n  partner[Partners] --> auth --> users[Accounts]\n  api --> queue[Queue] --> jobs[Worker]\n  queue --> events[Analytics]\n  jobs --> db\n  files --> cache",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC058","operation":"render","expected":{}},
+      {"capability":"FC058","operation":"preview","expected":{
+        "control":"routes-services","scheme":"dark","sample":"paths","elapsedMs":800,
+        "queries": [
+          {"anchor":"phone","endpoint":"backup","routes":[[5,3,8,9],[6,7,8,9],[5,3,12,13,15,9],[6,7,12,13,15,9]]},
+          {"anchor":"web","endpoint":"users","routes":[]},
+          {"anchor":"web","endpoint":"backup","routes":[[2,3,8,9],[2,3,12,13,15,9]]}
+        ]
+      }}
+    ]
+  },
+  {
+    "id": "paths-cycle",
+    "source": "flowchart LR\ns[Start] --> a[Check] --> b[Retry] --> a\nb --> t[Done]\nb --> t\ns --> t\ni[Idle]",
+    "oracle": {"accepted":true},
+    "checks": [
+      {"capability":"FC058","operation":"render","expected":{}},
+      {"capability":"FC058","operation":"preview","expected":{
+        "control":"trace-cycle","scheme":"light","sample":"paths","elapsedMs":800,
+        "queries": [
+          {"anchor":"a","endpoint":"t","routes":[[1,3],[1,4]]},
+          {"anchor":"s","endpoint":"t","routes":[[5],[0,1,3],[0,1,4]]},
+          {"anchor":"a","endpoint":"s","routes":[]}
+        ]
+      }}
+    ]
+  },
+  {
+    "id": "paths-limit",
+    "source": "flowchart LR\na --> b --> c --> d --> e --> f\na --> b\nb --> c\nc --> d\nd --> e\ne --> f",
+    "oracle": {"accepted":true},
+    "graph": {"type":"flowchart","direction":"LR","nodes":[{"id":"a","label":"a","shape":"rect"},{"id":"b","label":"b","shape":"rect"},{"id":"c","label":"c","shape":"rect"},{"id":"d","label":"d","shape":"rect"},{"id":"e","label":"e","shape":"rect"},{"id":"f","label":"f","shape":"rect"}],"edges":[{"source":"a","target":"b","label":"","directed":true},{"source":"b","target":"c","label":"","directed":true},{"source":"c","target":"d","label":"","directed":true},{"source":"d","target":"e","label":"","directed":true},{"source":"e","target":"f","label":"","directed":true},{"source":"a","target":"b","label":"","directed":true},{"source":"b","target":"c","label":"","directed":true},{"source":"c","target":"d","label":"","directed":true},{"source":"d","target":"e","label":"","directed":true},{"source":"e","target":"f","label":"","directed":true}]},
+    "checks": [
+      {"capability":"FC058","operation":"validate","expected":{"accepted":true}},
+      {"capability":"FC058","operation":"parse","expected":{"ordered":true}},
+      {"capability":"FC058","operation":"layout","expected":{}},
+      {"capability":"FC058","operation":"render","expected":{}},
+      {"capability":"FC058","operation":"determinism","expected":{}},
+      {"capability":"FC058","operation":"preview","expected":{
+        "control":"paths-limit","scheme":"light","sample":"paths","elapsedMs":800,
+        "queries": [
+          {"anchor":"a","endpoint":"f","routes":null},
+          {"anchor":"a","endpoint":"e","routes":[[0,1,2,3],[0,1,2,8],[0,1,7,3],[0,1,7,8],[0,6,2,3],[0,6,2,8],[0,6,7,3],[0,6,7,8],[5,1,2,3],[5,1,2,8],[5,1,7,3],[5,1,7,8],[5,6,2,3],[5,6,2,8],[5,6,7,3],[5,6,7,8]]}
+        ]
+      }}
+    ]
   }
 ]

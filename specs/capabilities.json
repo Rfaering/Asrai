@@ -1758,6 +1758,40 @@
       "specification": "specified"
     },
     {
+      "id": "FC058",
+      "priority": 48,
+      "milestone": "flowchart-viewer-v1",
+      "description": "Compare directed paths from a pinned node to a chosen endpoint",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/paths.md",
+        "fixtures": [
+          "paths-cafe",
+          "paths-services",
+          "paths-cycle",
+          "paths-limit"
+        ]
+      },
+      "dependencies": [
+        "FC057"
+      ],
+      "acceptanceCriteria": [
+        "paths-cafe:render",
+        "paths-cafe:preview",
+        "paths-services:render",
+        "paths-services:preview",
+        "paths-cycle:render",
+        "paths-cycle:preview",
+        "paths-limit:validate",
+        "paths-limit:parse",
+        "paths-limit:layout",
+        "paths-limit:render",
+        "paths-limit:determinism",
+        "paths-limit:preview"
+      ],
+      "specification": "specified"
+    },
+    {
       "id": "XY001",
       "priority": 100,
       "milestone": "xy-bar-v1",

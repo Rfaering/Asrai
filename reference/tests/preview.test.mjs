@@ -178,3 +178,75 @@ test('Trace compares selection, directed coverage and paint independently of the
     if (reduced && i === 3) r.svg = a.replace('</svg>', dot + '</svg>');
   }), /both:/);
 });
+
+test('Compare paths checks endpoint state, the chosen parallel lane and Escape against the original Trace', async t => {
+  const browser = await createBrowser();
+  t.after(() => browser.close());
+  // Two arrows share endpoints. Only the y coordinate identifies the selected lane.
+  const ends = node('a', 0, focus, 4) + node('b', 80, focus, 4);
+  const dim = node('b', 80, 'black', 1).replace('<g ', '<g opacity="0.35" ');
+  const paths = (lanes, nodes) => {
+    const arrows = [10, 20].map((y, i) => {
+      const active = lanes?.includes(i);
+      return '<path data-edge-source="a" data-edge-target="b" d="M40 ' + y + ' L80 ' + y +
+        '" stroke="' + (active ? output : 'black') + '" stroke-width="' + (active ? 2.5 : 1) +
+        '" marker-end="url(#' + (active ? 'lit' : 'tip') + ')"' +
+        (lanes && !active ? ' opacity="0.35"' : '') + '/>';
+    });
+    return '<svg xmlns="http://www.w3.org/2000/svg"><defs>' + tip('black') +
+      tip(output).replace('id="tip"', 'id="lit"') + '</defs>' + arrows.join('') + nodes + '</svg>';
+  };
+  const rest = paths(null, node('a', 0, 'black', 1) + node('b', 80, 'black', 1));
+  const trace = { anchor:'a', direction:'both', nodes:['b'], edges:[0,1] };
+  const query = { anchor:'a', endpoint:'b', routes:[[0],[1]] };
+  const waiting = { anchor:'a', endpoint:null, routes:[], locked:false, selected:null };
+  const quiet = { ...query, locked:false, selected:null };
+  const all = { ...quiet, locked:true };
+  const first = { ...all, selected:1 }, second = { ...all, selected:2 };
+  const script = [
+    null, trace, trace, waiting, quiet, waiting, quiet, waiting, trace,
+    all, all, all, all, first, second, all, second, trace, all, null,
+  ];
+  const dot = (x,y) => '<circle data-edge-source="a" data-edge-target="b" cx="' + x +
+    '" cy="' + y + '" r="4" fill="' + output + '"/>';
+  const overlay = (s,dots) => s.replace('</svg>', dots + '</svg>');
+  const run = async mutate => {
+    const count = [0,0];
+    const request = async (operation, {events, reducedMotion}) => {
+      const i = count[Number(reducedMotion)]++;
+      assert.equal(operation, i === 1 ? 'previewTrace' : 'previewPaths');
+      if (i === 13 || i === 14) assert.deepEqual(events.at(-1), {type:'route', selected:i-12});
+      if (i === 17) assert.deepEqual(events.slice(-2), [{type:'route', selected:2}, {type:'escape'}]);
+      const state = script[i];
+      const result = {status:'ok', scene, targets:['a','b'], svg:rest, trace:null, paths:null};
+      if (state === trace) {
+        result.trace = structuredClone(trace);
+        result.svg = paths([0,1], node('a', 0, focus, 4) + node('b', 80, output, 2.5));
+        if (!reducedMotion) result.svg = overlay(result.svg, dot(60,10) + dot(60,20));
+        if (i === 1) delete result.paths;
+      } else if (state) {
+        result.paths = structuredClone(state);
+        const lanes = state === waiting ? [] : state.selected ? [state.selected-1] : [0,1];
+        result.svg = paths(lanes, state === waiting ? node('a', 0, focus, 4) + dim : ends);
+        if (!reducedMotion && state.locked && i !== 12) {
+          // Only the two individual comparison samples use 1200 ms.
+          const x = i === 11 ? 50 : (i === 13 || i === 14) ? 70 : 60;
+          result.svg = overlay(result.svg, lanes.map(l => dot(x, l ? 20 : 10)).join(''));
+        }
+      }
+      mutate?.(result, i, reducedMotion);
+      return result;
+    };
+    await exercisePreview({browser, model:{...model,edges:[...model.edges,...model.edges]},
+      expected:{sample:'paths', scheme:'light', queries:[query], elapsedMs:800},
+      rest:{scene,svg:rest}, request, inspect:async () => []});
+    assert.deepEqual(count, [script.length,script.length]);
+  };
+  await run();
+  await assert.rejects(run((r,i) => { if (i === 4) r.svg = overlay(r.svg,dot(60,10)); }), /hover:/);
+  await assert.rejects(run((r,i) => { if (i === 9) r.paths.routes.pop(); }), /lock: wrong/);
+  await assert.rejects(run((r,i) => { if (i === 11) r.paths.endpoint = 'a'; }), /locked during preview/);
+  await assert.rejects(run((r,i) => { if (i === 14) r.svg = r.svg.replace('cy="20"', 'cy="10"'); }), /pulse missed/);
+  await assert.rejects(run((r,i,reduced) => { if (reduced && i === 13) r.svg = paths([1], ends); }), /route 1:/);
+  await assert.rejects(run((r,i) => { if (i === 17) { r.trace = null; r.paths = all; } }), /Escape did not restore/);
+});

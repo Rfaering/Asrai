@@ -87,8 +87,13 @@ function showExpectations(selected) {
   const results = verdicts.get(selected.id)?.[operation] ?? [];
   const checks = checksFor(selected.checks, operation);
   if (operation === 'preview' && checks.length) {
-    const { target, sample, scheme, elapsedMs } = checks[0].expected;
-    const note = sample === 'trace'
+    const { target, sample, scheme, elapsedMs, queries } = checks[0].expected;
+    const pair = queries?.[0];
+    const note = sample === 'paths'
+      ? `Checking paths from ${pair.anchor} to ${pair.endpoint} at ${elapsedMs} ms in the ${scheme} viewer. ` +
+        (pair.routes === null ? 'Expect more than 16 paths and no partial result.'
+          : `Expect all ${pair.routes.length} paths. Compare individual choices and Escape.`)
+      : sample === 'trace'
       ? `Showing both directions from ${target} at ${elapsedMs} ms in the ${scheme} viewer. Checks upstream, downstream, their union and the return to Focus.`
       : sample === 'pin'
       ? `Showing ${target} pinned at ${elapsedMs} ms in the ${scheme} viewer. Checks direction, timing, click, tap, Enter, transfer, clearing and reduced motion.`

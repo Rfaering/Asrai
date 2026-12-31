@@ -12,6 +12,8 @@ For [FC056](../specs/pinned-flow.md), the same Preview phase sends click, touch 
 
 For [FC057](../specs/trace.md), compare the same diagrams in Focus and Trace. The Preview phase uses `previewTrace` with scripted view changes and the raw activation events in the [protocol](../specs/protocol.md#trace-sample). Check the ordered response, matching paths, colors, pulse positions and return to Focus. In `trace-cycle` the shortcut stays dim while both repeated arrows remain visible. Inspect the mounted controls separately in the implementation PR.
 
+For [FC058](../specs/paths.md), Preview compares `previewPaths` with the original Trace before and after choosing an endpoint. Authored edge sequences decide which paths belong. The [fixture test](../evaluation/tests/paths.test.mjs) independently enumerates the small graphs, including 16 and 32 paths. Compare the two lanes in `paths-cycle`, the shared tail in `paths-cafe` and the unlit arrows in `paths-limit`. A successful static render cannot pass the endpoint exercise. Live controls and status announcements still need mounted tests.
+
 | Checks | Rule |
 | --- | --- |
 | Validation and Model | Match acceptance or rejection, structured diagnostics, and canonical graph semantics or ordered XY pairs |
