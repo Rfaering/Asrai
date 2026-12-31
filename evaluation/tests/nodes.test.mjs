@@ -40,3 +40,18 @@ test('the longer label grows its box and leaves a real gap to the next node', ()
   assert.match(nodeSpacingFailures(scene(480,19),model,short).join(),/separation/);
   assert.match(nodeSpacingFailures(scene(480,-610),model,short).join(),/left-to-right/);
 });
+
+test('a reciprocal pair keeps the first arrow’s ordering and minimum gap', () => {
+  const model = {
+    nodes: [{id:'a',shape:'rect'}, {id:'b',shape:'rect'}],
+    edges: [{source:'a',target:'b'}, {source:'b',target:'a'}],
+  };
+  const scene = (x, y = 0) => ({nodes:[
+    {id:'a',x:0,y:0,width:96,height:62}, {id:'b',x,y,width:96,height:62},
+  ]});
+  assert.deepEqual(nodeSpacingFailures(scene(116),model), []);
+  assert.match(nodeSpacingFailures(scene(115,100),model).join(), /left-to-right/);
+  assert.match(nodeSpacingFailures(scene(-116),model).join(), /left-to-right/);
+  model.edges.reverse();
+  assert.deepEqual(nodeSpacingFailures(scene(-116),model), []);
+});

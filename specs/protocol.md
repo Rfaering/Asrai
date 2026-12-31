@@ -22,13 +22,29 @@ Return `status: "ok"`, the unchanged render `scene`, an inert snapshot string `s
 
 ## Pinned viewer sample
 
-[FC056](pinned-flow.md) proposes `previewPin` on the same adapter. This separate operation lets a quiet-only engine report `unimplemented` before it receives unfamiliar events. Use the same response and ordered input as `preview`, including existing hover, focus and Escape events. The additional events are `click`, `tap` and `enter` with a node ID, and `canvas` without one. One physical activation contributes one such event. In the explorer this remains the Preview phase.
+[FC056](pinned-flow.md) uses `previewPin` on the same adapter. This separate operation lets a quiet-only engine report `unimplemented` before it receives unfamiliar events. Use the same response and ordered input as `preview`, including existing hover, focus and Escape events. The additional events are `click`, `tap` and `enter` with a node ID, and `canvas` without one. One physical activation contributes one such event. In the explorer this remains the Preview phase.
 
 ```json
 {"protocolVersion":1,"operation":"previewPin","source":"flowchart LR\nbar[Barista] --> food[Kitchen]","colorScheme":"light","reducedMotion":false,"events":[{"type":"focus","id":"bar"},{"type":"enter","id":"bar"}],"elapsedMs":800}
 ```
 
 The orange pulse is halfway along the connector. `elapsedMs` is a nonnegative integer in milliseconds since the current pin began. Hover and focus do not reset it. Ignore it with no pin or reduced motion. Each request starts from rest and contains the full valid event sequence. Keep source time and viewer time separate. No animation document or new model field is involved.
+
+## Trace sample
+
+[FC057](trace.md) proposes `previewTrace` in the same Preview phase. Use the fields and full event history of `previewPin`. Begin in Focus. Add a view command with `type` set to `view` and `direction` set to `focus`, `upstream`, `downstream` or `both`. Entering Trace sends `both`. The command changes the view without changing the pin or its clock. Clearing a pin preserves the view.
+
+```json
+{"protocolVersion":1,"operation":"previewTrace","source":"flowchart LR\ns[Start] --> a[Check] --> b[Retry] --> a\nb --> t[Done]\nb --> t\ns --> t\ni[Idle]","colorScheme":"light","reducedMotion":false,"events":[{"type":"click","id":"a"},{"type":"view","direction":"both"}],"elapsedMs":800}
+```
+
+Return the same `status`, `scene`, `svg` and ordered `targets` as for a pin sample, with the drawing painted for the current view. Include one additional field, `trace`. Its value is `null` in Focus or without a pin. Otherwise its value for the example is
+
+```json
+{"anchor":"a","direction":"both","nodes":["s","b","t"],"edges":[0,1,2,3,4]}
+```
+
+List unique other node IDs in model order and zero-based edge indices in model order. The count is the length of `nodes`. The two Retry → Done arrows occupy indices 3 and 4. The shortcut at index 5 stays dim. At 800 ms five pulses sit halfway along their respective paths, in that same order. Keep the lists with reduced motion and during the hold. A pinned isolated step has two empty lists. Switching to Focus restores the immediate pin sample. The existing `preview`, `previewPin` and static operations keep their contracts.
 
 ## Static diagrams
 

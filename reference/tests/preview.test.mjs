@@ -122,3 +122,59 @@ test('one-hop paint rejects extra neighbors, wrong tips, changed routes, fill or
     correct.replace('<path data-', '<path stroke-dashoffset="2" data-'),
   ]) assert.ok(await verify(wrong));
 });
+
+test('Trace compares selection, directed coverage and paint independently of the product', async t => {
+  const browser = await createBrowser();
+  t.after(() => browser.close());
+  const vacant = (selected, other) => sample('black', 1, selected, other)
+    .replace('<path data-', '<path opacity="0.35" data-');
+  const dim = id => node(id, id === 'a' ? 0 : 80, 'black', 1).replace('<g ', '<g opacity="0.35" ');
+  const onlyA = vacant(node('a', 0, focus, 4), dim('b'));
+  const onlyB = vacant(dim('a'), node('b', 80, focus, 4));
+  const trace = (anchor, direction, neighbor) => ({
+    anchor, direction, nodes: neighbor ? [neighbor] : [], edges: neighbor ? [0] : [],
+  });
+  const forward = trace('a','both','b');
+  // Scripted answers for a single arrow. Empty directions still show the anchor.
+  const answers = [
+    [svg], [a], [a,null,60], [a,forward,60], [a,forward,60], [a,forward,50],
+    [onlyA,trace('a','upstream')], [a,trace('a','downstream','b'),70],
+    [a,trace('a','downstream','b')], [a,null,60], [svg], [a], [a,trace('a','downstream','b'),70],
+    [onlyB,trace('b','downstream')], [b,trace('b','upstream','a'),60],
+    [b,trace('b','both','a'),60], [svg], [svg],
+  ];
+  const run = async mutate => {
+    const count = [0,0];
+    const request = async (operation, {events, reducedMotion}) => {
+      assert.equal(operation, 'previewTrace');
+      const i = count[Number(reducedMotion)]++;
+      const [paint, state = null, x] = answers[i];
+      if (i === 3) assert.deepEqual(events.at(-1), {type:'view',direction:'both'});
+      if (i === 9) assert.deepEqual(events.at(-1), {type:'view',direction:'focus'});
+      if (i === 12 || i === 13) assert.equal(events.findLast(e => e.type === 'view').direction, 'downstream');
+      if (i === 13) assert.deepEqual(events.at(-1), {type:'tap',id:'b'});
+      const dot = '<circle data-edge-source="a" data-edge-target="b" cx="' + x +
+        '" cy="15" r="4" fill="' + (paint === b ? input : output) + '"/>';
+      const result = {status:'ok', scene, targets:['a','b'], trace:structuredClone(state),
+        svg: x && !reducedMotion ? paint.replace('</svg>', dot + '</svg>') : paint};
+      mutate?.(result, i, reducedMotion, dot);
+      return result;
+    };
+    const anchors = {a:{upstream:[],downstream:['b']}, b:{upstream:['a'],downstream:[]}};
+    await exercisePreview({browser, model, expected:{...expected, sample:'trace', elapsedMs:800, anchors},
+      rest:{scene,svg}, request, inspect:async () => []});
+    assert.deepEqual(count, [answers.length,answers.length]);
+  };
+  await run();
+  await assert.rejects(run((r,i) => { if (i === 3) r.trace.nodes.push('b'); }), /wrong trace/);
+  await assert.rejects(run((r,i) => { if (i === 3) r.trace.edges = []; }), /wrong trace/);
+  await assert.rejects(run((r,i) => { if (i === 5) r.trace.anchor = 'b'; }), /wrong trace/);
+  await assert.rejects(run((r,i) => { if (i === 6) r.svg = a; }), /upstream:/);
+  await assert.rejects(run((r,i) => { if (i === 7) r.svg = r.svg.replace('cx="70"', 'cx="50"'); }), /pulse missed/);
+  await assert.rejects(run((r,i) => { if (i === 9) r.svg = svg; }), /back to Focus/);
+  await assert.rejects(run((r,i) => { if (i === 12) r.trace.direction = 'both'; }), /keyboard pin/);
+  await assert.rejects(run((r,i) => { if (i === 13) r.trace.direction = 'both'; }), /transfer to b/);
+  await assert.rejects(run((r,i,reduced,dot) => {
+    if (reduced && i === 3) r.svg = a.replace('</svg>', dot + '</svg>');
+  }), /both:/);
+});

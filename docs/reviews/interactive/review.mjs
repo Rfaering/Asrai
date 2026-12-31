@@ -88,7 +88,9 @@ function showExpectations(selected) {
   const checks = checksFor(selected.checks, operation);
   if (operation === 'preview' && checks.length) {
     const { target, sample, scheme, elapsedMs } = checks[0].expected;
-    const note = sample === 'pin'
+    const note = sample === 'trace'
+      ? `Showing both directions from ${target} at ${elapsedMs} ms in the ${scheme} viewer. Checks upstream, downstream, their union and the return to Focus.`
+      : sample === 'pin'
       ? `Showing ${target} pinned at ${elapsedMs} ms in the ${scheme} viewer. Checks direction, timing, click, tap, Enter, transfer, clearing and reduced motion.`
       : `Showing ${sample} on ${target} in the ${scheme} viewer. Checks both pointer and keyboard, rapid changes, Escape, restoration and reduced motion.`;
     panel.append(element('p', note));

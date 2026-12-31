@@ -1,6 +1,6 @@
 // Runs in the trusted browser on already inspected, inert XML. Compare the whole
 // drawing after allowing only the prescribed paint changes and local tip copies.
-export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, progress }) {
+export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, progress, roles }) {
   const parse = text => new DOMParser().parseFromString(text, 'image/svg+xml');
   const expected = parse(rest);
   const observed = parse(svg);
@@ -20,19 +20,28 @@ export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, 
     else group.setAttribute('opacity', '0.35');
   }
 
+  const baseline = expected.querySelectorAll('path[data-edge-source]');
+  if (roles && roles.length !== baseline.length) return 'trace edge count differs';
+  function edgeColor(path, index) {
+    if (roles) return roles[index] === 'in' ? input : roles[index] === 'out' ? output : null;
+    return path.getAttribute('data-edge-target') === target ? input
+      : path.getAttribute('data-edge-source') === target ? output : null;
+  }
+
   // Measure the sealed control's actual curves, independent of candidate sampling.
   // Remove only verified pulse circles before comparing all remaining XML.
   if (progress !== undefined) {
     const dots = [...observed.querySelectorAll('circle[data-edge-source]')];
-    for (const path of expected.querySelectorAll('path[data-edge-source]')) {
+    for (const [index, path] of baseline.entries()) {
       const from = path.getAttribute('data-edge-source');
       const to = path.getAttribute('data-edge-target');
-      if (from !== target && to !== target) continue;
+      const color = edgeColor(path, index);
+      if (!color) continue;
       const dot = dots.shift();
       if (!dot || dot.parentElement !== observed.documentElement || dot.hasChildNodes() ||
           dot.namespaceURI !== observed.documentElement.namespaceURI || dot.attributes.length !== 6 ||
           dot.getAttribute('data-edge-source') !== from || dot.getAttribute('data-edge-target') !== to ||
-          dot.getAttribute('fill') !== (to === target ? input : output) || dot.getAttribute('r') !== '4') {
+          dot.getAttribute('fill') !== color || dot.getAttribute('r') !== '4') {
         return 'missing or incorrect directional pulse';
       }
       const point = path.getPointAtLength(progress * path.getTotalLength());
@@ -56,11 +65,9 @@ export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, 
   if (!defs || observed.querySelectorAll('defs').length !== 1 ||
       [...defs.children].some(el => el.localName !== 'marker')) return 'unexpected marker definitions';
   const paths = observed.querySelectorAll('path[data-edge-source]');
-  const baseline = expected.querySelectorAll('path[data-edge-source]');
   if (paths.length !== baseline.length) return 'preview changed edge count';
   for (const [index, path] of baseline.entries()) {
-    const color = path.getAttribute('data-edge-target') === target ? input
-      : path.getAttribute('data-edge-source') === target ? output : null;
+    const color = edgeColor(path, index);
     if (color) emphasize(path, color, 2.5);
     else path.setAttribute('opacity', '0.35');
     for (const key of ['marker-start', 'marker-end']) {
@@ -78,5 +85,5 @@ export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, 
   }
   defs.replaceChildren();
   expected.querySelector('defs').replaceChildren();
-  return expected.isEqualNode(observed) ? null : 'preview changed more than one-hop paint or missed emphasis';
+  return expected.isEqualNode(observed) ? null : 'preview changed the drawing or missed emphasis';
 }

@@ -37,9 +37,9 @@ The [owner's examples](https://github.com/Rfaering/Asrai/issues/195) start with 
 | 43 | [FC045 · One fill](https://github.com/Rfaering/Asrai/issues/134) | After FC053, compare Barista with Kitchen. Does changing one fill preserve the other nodes, labels and routes? |
 | 44 | [FC054 · Optional icons](https://github.com/Rfaering/Asrai/issues/199) | Can a reader distinguish Barista from Kitchen with [small tinted icons](node-icons.md) and still follow both paths with the icons removed? |
 
-FC051, FC052, FC053, FC045, FC054 and [FC055 · Hover and keyboard focus](quiet-focus.md) are accepted. The next Explore proposal is [FC056 · Pin a node](pinned-flow.md) at priority 46, [#201](https://github.com/Rfaering/Asrai/issues/201). It requires FC055. Merging this specification would make it eligible for implementation.
+FC051, FC052, FC053, FC045, FC054, [FC055 · Hover and keyboard focus](quiet-focus.md) and [FC056 · Pin a node](pinned-flow.md) are accepted. The next Explore proposal is [FC057 · Trace from a pinned node](trace.md) at priority 47, [#202](https://github.com/Rfaering/Asrai/issues/202). It requires FC056. Merging this specification would make it eligible for implementation.
 
-The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. Tracing, folding and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
+The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. Endpoint selection, folding and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
 
 ## Stroke and direction
 
