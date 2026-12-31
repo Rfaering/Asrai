@@ -1,5 +1,96 @@
 import { createPreview } from './preview.mjs';
 
+function addControls(root, preview, colorScheme, apply, options) {
+  const document = root.ownerDocument;
+  const style = document.createElement('style');
+  style.textContent = `
+    .controls {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: 12px 16px;
+      background: light-dark(#f4f6ed, #10201c);
+      color: light-dark(#17271f, #f2f7ef);
+      font: 14px/1.5 system-ui, sans-serif;
+      border-top: 1px solid light-dark(#c2cfc5, #40594e);
+    }
+    .choices { display: flex; flex-wrap: wrap; gap: 12px; }
+    .choices [role=group] {
+      display: flex;
+      padding: 3px;
+      border-radius: 10px;
+      background: light-dark(#e2eae0, #20352e);
+    }
+    .choices button {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      font-weight: 600;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+    }
+    .choices button:hover { text-decoration: underline; }
+    .choices button[aria-pressed=true] {
+      background: light-dark(#215f47, #d9fd79);
+      color: light-dark(white, #10201c);
+    }
+    .choices button:focus-visible { outline: 2px solid light-dark(#126183, #7ed9ff); outline-offset: 2px; }
+    [role=status] { margin-top: 8px; overflow-wrap: anywhere; }
+  `;
+  const panel = document.createElement('div');
+  panel.className = 'controls';
+  panel.style.colorScheme = colorScheme;
+  panel.style.width = `${Math.max(520, preview.scene.width)}px`;
+  const choices = document.createElement('div');
+  choices.className = 'choices';
+  const status = document.createElement('div');
+  status.setAttribute('role', 'status');
+  panel.append(choices, status);
+  root.append(style, panel);
+
+  const buttons = new Map();
+  function group(label, names) {
+    const section = document.createElement('div');
+    section.setAttribute('role', 'group');
+    section.setAttribute('aria-label', label);
+    for (const name of names) {
+      const button = document.createElement('button');
+      const view = name.toLowerCase();
+      button.type = 'button';
+      button.textContent = name;
+      button.dataset.view = view;
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        apply({ type: 'view', direction: view === 'trace' ? 'both' : view });
+      }, options);
+      buttons.set(view, button);
+      section.append(button);
+    }
+    choices.append(section);
+    return section;
+  }
+  group('View', ['Focus', 'Trace']);
+  const directions = group('Trace direction', ['Upstream', 'Downstream', 'Both']);
+  const labels = new Map(preview.nodes.map(({ id, label }) => [id, label]));
+  return () => {
+    const { direction, selection } = preview;
+    const tracing = direction !== 'focus';
+    directions.style.visibility = tracing ? 'visible' : 'hidden';
+    for (const [view, button] of buttons) {
+      const active = view === 'trace' ? tracing : view === direction;
+      button.setAttribute('aria-pressed', String(active));
+    }
+    const name = buttons.get(direction).textContent;
+    if (selection) {
+      const count = selection.nodes.length;
+      status.textContent = `${name} · ${labels.get(selection.anchor)} · ${count} other node${count === 1 ? '' : 's'}`;
+    } else {
+      status.textContent = tracing ? `${name} · Pin a node to trace connections.` : 'Pin a node to see its immediate connections.';
+    }
+  };
+}
+
 // Mount at the scene's native scale. Call detach() when disposing the viewer.
 export function mountViewer(host, { source, colorScheme = 'light' }) {
   const preview = createPreview(source, colorScheme);
@@ -23,10 +114,12 @@ export function mountViewer(host, { source, colorScheme = 'light' }) {
   layer.append(drawing);
   const parser = new DOMParser();
   const targets = new Map();
+  let start = 0;
   let stopMotion;
   function paint() {
     stopMotion?.();
-    const start = window.performance.now();
+    // Prepare all circles even during the hold. The first tick samples the
+    // existing pin clock before the browser presents this drawing.
     const snapshot = preview.svg(motion.matches ? undefined : 0);
     const svg = parser.parseFromString(snapshot, 'image/svg+xml').documentElement;
     drawing.replaceChildren(svg);
@@ -52,13 +145,17 @@ export function mountViewer(host, { source, colorScheme = 'light' }) {
       window.cancelAnimationFrame(frame);
       stopMotion = undefined;
     };
-    frame = window.requestAnimationFrame(tick);
+    tick(window.performance.now());
   }
   function apply(event) {
     const previous = preview.pinned;
     if (!preview.apply(event)) return;
-    targets.get(previous)?.setAttribute('aria-pressed', 'false');
-    targets.get(preview.pinned)?.setAttribute('aria-pressed', 'true');
+    if (previous !== preview.pinned) {
+      start = window.performance.now();
+      targets.get(previous)?.setAttribute('aria-pressed', 'false');
+      targets.get(preview.pinned)?.setAttribute('aria-pressed', 'true');
+    }
+    if (previous !== preview.pinned || event.type === 'view') updateControls();
     paint();
   }
   paint();
@@ -93,6 +190,8 @@ export function mountViewer(host, { source, colorScheme = 'light' }) {
     if (event.button === 0) apply({ type: 'canvas' });
   }, options);
   motion.addEventListener('change', paint, options);
+  const updateControls = addControls(root, preview, colorScheme, apply, options);
+  updateControls();
   host.append(wrapper);
   // Pointer entry can own the view while keyboard focus is outside the diagram.
   document.addEventListener('keydown', event => {
