@@ -76,6 +76,9 @@ export async function exercisePaths({ page, read, inspect, rest, expected, model
       }
       events.push({ type: 'route', selected: null });
       requireMatch(equal(all, await check('All', locked)), 'All changed');
+      // Escape directly from a numbered route must not stop at All.
+      events.push({ type: 'route', selected: routes.length });
+      await check('before Escape', { ...locked, selected: routes.length });
     } else {
       const retry = queries.find(q => q.anchor === anchor && q.routes?.length);
       send('enter', retry.endpoint);
@@ -87,6 +90,13 @@ export async function exercisePaths({ page, read, inspect, rest, expected, model
       send('paths');
       send('enter', endpoint);
       requireMatch(equal(all, await check('keyboard lock', locked)), 'keyboard lock differs');
+      const other = queries.find(q => q.anchor === anchor && q.endpoint !== endpoint && q.routes?.length);
+      if (routes?.length && other) {
+        events.push({ type: 'route', selected: routes.length });
+        await check('before transfer', { ...locked, selected: routes.length });
+        send('tap', other.endpoint);
+        await check('new endpoint starts in All', { ...other, selected: null, locked: true });
+      }
     }
     send(index ? 'escape' : 'canvas');
     const cleared = await read([...events], elapsedMs);

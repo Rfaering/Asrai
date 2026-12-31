@@ -22,7 +22,9 @@ Pin Order desk and open Trace. Choose **Compare paths**, then hover over Pickup.
 | 1 | Order desk → Barista → Pack order → Pickup | 3 | 5, 6, 7 |
 | 2 | Order desk → Kitchen → Pack order → Pickup | 3 | 9, 10, 7 |
 
-Choose 2. Barista fades and the shared tail stays lit. Delivery stays dim even though Pack order can reach it. Return to All to compare where the branches rejoin. Press Escape to return to the original Trace. Order desk is still pinned.
+Choose 2. Barista fades and the shared tail stays lit. Delivery stays dim even though Pack order can reach it. Press Escape once to return to the original Trace. Order desk is still pinned.
+
+Try 2 again. This time tap Pack order instead of pressing Escape. The new endpoint opens in All. Both paths now have two hops. The final arrow to Pickup fades.
 
 ## Four paths, then none
 

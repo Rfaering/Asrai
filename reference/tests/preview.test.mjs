@@ -205,7 +205,7 @@ test('Compare paths checks endpoint state, the chosen parallel lane and Escape a
   const first = { ...all, selected:1 }, second = { ...all, selected:2 };
   const script = [
     null, trace, trace, waiting, quiet, waiting, quiet, waiting, trace,
-    all, all, all, all, first, second, all, trace, all, null,
+    all, all, all, all, first, second, all, second, trace, all, null,
   ];
   const dot = (x,y) => '<circle data-edge-source="a" data-edge-target="b" cx="' + x +
     '" cy="' + y + '" r="4" fill="' + output + '"/>';
@@ -216,7 +216,7 @@ test('Compare paths checks endpoint state, the chosen parallel lane and Escape a
       const i = count[Number(reducedMotion)]++;
       assert.equal(operation, i === 1 ? 'previewTrace' : 'previewPaths');
       if (i === 13 || i === 14) assert.deepEqual(events.at(-1), {type:'route', selected:i-12});
-      if (i === 16) assert.equal(events.at(-1).type, 'escape');
+      if (i === 17) assert.deepEqual(events.slice(-2), [{type:'route', selected:2}, {type:'escape'}]);
       const state = script[i];
       const result = {status:'ok', scene, targets:['a','b'], svg:rest, trace:null, paths:null};
       if (state === trace) {
@@ -229,7 +229,8 @@ test('Compare paths checks endpoint state, the chosen parallel lane and Escape a
         const lanes = state === waiting ? [] : state.selected ? [state.selected-1] : [0,1];
         result.svg = paths(lanes, state === waiting ? node('a', 0, focus, 4) + dim : ends);
         if (!reducedMotion && state.locked && i !== 12) {
-          const x = i === 11 ? 50 : state.selected ? 70 : 60;
+          // Only the two individual comparison samples use 1200 ms.
+          const x = i === 11 ? 50 : (i === 13 || i === 14) ? 70 : 60;
           result.svg = overlay(result.svg, lanes.map(l => dot(x, l ? 20 : 10)).join(''));
         }
       }
@@ -247,5 +248,5 @@ test('Compare paths checks endpoint state, the chosen parallel lane and Escape a
   await assert.rejects(run((r,i) => { if (i === 11) r.paths.endpoint = 'a'; }), /locked during preview/);
   await assert.rejects(run((r,i) => { if (i === 14) r.svg = r.svg.replace('cy="20"', 'cy="10"'); }), /pulse missed/);
   await assert.rejects(run((r,i,reduced) => { if (reduced && i === 13) r.svg = paths([1], ends); }), /route 1:/);
-  await assert.rejects(run((r,i) => { if (i === 16) r.trace = null; }), /Escape did not restore/);
+  await assert.rejects(run((r,i) => { if (i === 17) { r.trace = null; r.paths = all; } }), /Escape did not restore/);
 });
