@@ -117,7 +117,8 @@ body:has(#home:not([hidden])) .page-width { width: min(87rem, calc(100% - clamp(
 }
 @media (max-width: 385px) {
   #tools button { min-width: 28px; }
-  .repository { gap: .55rem; font-size: .8rem; }
+  .repository { gap: .65rem; font: 650 .82rem var(--display); }
+  .repository span { display: none; }
   .cafe-actions svg { display: none; }
   .cafe-actions button { font-size: .85rem; }
 }

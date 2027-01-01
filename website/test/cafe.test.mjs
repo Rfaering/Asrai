@@ -84,6 +84,12 @@ test('touch, theme, zoom, reset and motion preference on a narrow phone', async 
       viewport: { width, height: 820 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce',
     });
     const pane = viewer.locator('.viewport');
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.locator('.repository').evaluate(nav => {
+      const brand = document.querySelector('.wordmark').getBoundingClientRect();
+      return nav.getBoundingClientRect().left >= brand.right + 8 &&
+        [...nav.children].every(link => link.offsetHeight <= 24);
+    }));
     assert.ok(await pane.evaluate(el => el.scrollWidth > el.clientWidth));
     await desk.tap();
     assert.match(await status(), /7 other nodes/);
