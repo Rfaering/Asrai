@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Follow an issue through review to merge with Asrai’s flowchart animation extension.">
+  <title>Asrai — See how a process unfolds</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./playback.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page-width masthead-inner">
+      <a class="wordmark" href="./">
+        <span class="wordmark-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+        Asrai
+      </a>
+      <nav class="repository" aria-label="Main">
+        <a href="./#guides">Guides</a>
+        <a href="https://github.com/Rfaering/Asrai">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-width" id="home">
+    <div class="intro">
+      <h1><span>See how a</span> <span>process unfolds</span></h1>
+      <p>Asrai adds motion to familiar flowcharts. Play an example, edit its source and replay your changes.</p>
+    </div>
+
+    <section class="demo" aria-labelledby="example-title">
+      <header class="demo-header">
+        <h2 id="example-title">Issue workflow</h2>
+        <div class="examples" role="group" aria-label="Playback example">
+          <button type="button" data-example="handoffs" aria-pressed="true" disabled>Two handoffs</button>
+          <button type="button" data-example="simple" aria-pressed="false" disabled>Simple steps</button>
+        </div>
+      </header>
+      <div class="canvas" role="img" aria-label="Issue leads to Review, which leads to Merged.">
+        <div id="diagram" aria-hidden="true">
+          <!-- STATIC_DIAGRAM -->
+        </div>
+        <p id="empty-preview" hidden>Fix the storyboard to preview your changes.</p>
+      </div>
+      <div class="transport">
+        <button id="play" class="play" type="button" disabled>
+          <span class="play-symbol" aria-hidden="true"></span>
+          <span id="play-label">Play</span>
+        </button>
+        <div class="playback-progress">
+          <input type="range" id="progress" min="0" max="6200" value="0" aria-label="Playback position" disabled>
+          <span class="time" aria-hidden="true"><span id="elapsed">0.000</span> / <span id="duration">6.200</span> s</span>
+        </div>
+        <p id="status" role="status">Playback needs JavaScript</p>
+      </div>
+      <section class="editor" aria-labelledby="editor-title" hidden>
+        <div class="editor-heading">
+          <h2 id="editor-title"><label for="source">Storyboard</label></h2>
+          <button type="button" id="reset">Reset example</button>
+        </div>
+        <p id="hint"></p>
+        <div class="code">
+          <pre id="lines" aria-hidden="true"></pre>
+          <textarea id="source" spellcheck="false" autocorrect="off" autocapitalize="off"
+            autocomplete="off" aria-describedby="hint window" rows="13"></textarea>
+        </div>
+        <div id="error" role="alert"></div>
+        <p id="window"></p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="page-width footer">
+    <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/flowchart-core.md">Flowchart syntax</a>
+    <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/animation-storyboard.md">Animation extension</a>
+    <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/animation-handoffs.md">Timed handoffs</a>
+  </footer>
+</body>
+</html>

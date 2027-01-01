@@ -1,6 +1,16 @@
 # Asrai website
 
-The homepage shows Issue → Review → Merged even without JavaScript. **Two handoffs** opens on a static diagram. Press Play to watch both transfers and the checks draw, then hold the completed workflow through 6.2 seconds. **Simple steps** keeps the original three-second example with a single linear move and instant state changes. [Playback issue](https://github.com/Rfaering/Asrai/issues/81) · [Approved milestone brief](https://github.com/Rfaering/Asrai/pull/61)
+## Café orders
+
+Hover or Tab to **Order desk** for a quiet look at three incoming and four outgoing connections. Click, tap or press Enter to pin it. **Trace** → **Downstream** follows twelve other steps. **Compare paths** previews a destination on hover or focus. Choose **Pickup** to lock both routes, then switch between Barista and Kitchen. Both go through Pack order. Escape returns to the pinned trace. A second Escape unpins it. Pulses indicate direction and stop with reduced motion.
+
+**Compare paths to Pickup** goes straight to the two routes. Swipe across the diagram on a phone. Choose the percentage to fit the whole drawing. **Reset view** clears selection and restores automatic zoom. Changing the diagram theme also resets the view and swaps the preset Order desk fill. Customized colors stay as written.
+
+In **Edit source**, rename Receipt to Bill. Change `icon bar coffee` to `icon bar whisk` and follow the diagnostic back to the error. Correct it or choose **Reset example**. Editing and visiting Guides release the current viewer. Returning from Guides restores the draft with a fresh view. Without JavaScript, the build shows the same 20 steps as a scrollable static diagram.
+
+## Animations
+
+Open **Animations** for the [storyboard examples](site/animations.html). The page shows Issue → Review → Merged even without JavaScript. **Two handoffs** opens on a static diagram. Press Play to watch both transfers and the checks draw, then hold the completed workflow through 6.2 seconds. **Simple steps** keeps the original three-second example with a single linear move and instant state changes. [Playback issue](https://github.com/Rfaering/Asrai/issues/81) · [Approved milestone brief](https://github.com/Rfaering/Asrai/pull/61)
 
 Pause holds the current frame. Drag the timeline or use the arrow keys to inspect a time, then resume there. Replay starts from zero. Switching examples stops playback and resets the timeline. Reduced motion advances in one-second steps and includes the exact end. Seeking still works at individual milliseconds.
 
@@ -56,9 +66,11 @@ Open [the local homepage](http://127.0.0.1:4173/). Rebuild after changing source
 
 [engine.json](engine.json) pins the homepage and guides to the merged revision after FC042. The merge and reviewed head share the same `src/` Git tree, `b4d67fc6853f5203fc41061723506e128515cd15`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/237) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/53191054458/job/164720564519)
 
-The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. Playback and seeking send `renderFrame` with the current draft and an integer `timestampMs`. The engine owns parsing, layout, easing, checks and marker geometry. The website owns drafts, diagnostics, the clock and controls. It renders diagnostics as text, clears rejected previews and displays only a successful engine SVG. It maps the sampled fill to the dark palette and fits labels between the marker ports. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
+The [café](site/cafe.mjs) mounts the pinned engine’s `mountViewer` for the [editable example](site/cafe-source.mjs). The viewer owns hit targets, keyboard input, path choices, motion and drawing. The [site layout](site/cafe-viewer.mjs) keeps the native layer and targets together when zooming. It uses the open shadow root to arrange controls and activate the viewer’s own buttons for the shortcut. Check that structure when updating the pin. A group frame can start an arrow in static drawings only. The editor uses the static renderer for that case and for diagnostics.
 
-For [routed handoffs, deactivation and highlights](../specs/animation-review-loop.md), the guides preserve the engine colors and scope both start and end markers to their own preview. The homepage maps amber and green to brighter shades on the dark canvas. Both editors preserve the selected edge, arrowhead and ball across seeks.
+The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` for both script-free examples. Playback and seeking send `renderFrame` with the current draft and an integer `timestampMs`. The engine owns parsing, layout, easing, checks and marker geometry. The website owns drafts, diagnostics, the clock and controls. It renders diagnostics as text, clears rejected previews and displays only a successful engine SVG. The storyboard player maps the sampled fill to the dark palette and fits labels between the marker ports. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
+
+For [routed handoffs, deactivation and highlights](../specs/animation-review-loop.md), the guides preserve the engine colors and scope both start and end markers to their own preview. The animation page maps amber and green to brighter shades on the dark canvas. Both editors preserve the selected edge, arrowhead and ball across seeks.
 
 ## Verify
 
@@ -67,7 +79,7 @@ npm exec --prefix website -- playwright install chromium
 npm test --prefix website
 ```
 
-The tests serve the production build at a repository-style path and compare the requested engine modules with the Git pin. Chromium checks intermediate paint, both transfers, partial checks, pause and seek parity, replay, stale results and failure recovery. It also checks the static fallback, short viewports and reduced motion on the mobile browser clock. Set `WEBSITE_SCREENSHOTS=artifacts/website` to capture desktop, mobile and intermediate frames. Paths are relative to `website/`. The Actions run uploads these as `homepage-browser-evidence`.
+The tests serve the production build at a repository-style path and compare the requested engine modules with the Git pin. Chromium checks the [café](test/cafe.test.mjs) on desktop and touch screens, including quiet previews, locked paths, both themes, edits and navigation. The [storyboard tests](test/animations.test.mjs) check intermediate paint, both transfers, partial checks, pause and seek parity, replay, stale results and failure recovery. They also check the static fallback, short viewports and reduced motion on the mobile browser clock. Set `WEBSITE_SCREENSHOTS=artifacts/website` to capture desktop, mobile and intermediate frames. Paths are relative to `website/`. The Actions run uploads these as `homepage-browser-evidence`.
 
 Editor coverage includes the 1799/1800 ms boundary, marker clearance, error recovery, stale responses, independent drafts and inert markup. Captures include the edited label and completion, the timing boundary and the unknown-node diagnostic.
 
@@ -83,7 +95,7 @@ icon bar coffee
 icon food chef
 ```
 
-Check both tips, the tinted Barista and the space between each icon and label. Replace `coffee` with `whisk` to see a line 4 error, then restore it or press **Reset**. This editor shows a static diagram. Interactive exploration is tracked in [#205](https://github.com/Rfaering/Asrai/issues/205).
+Check both tips, the tinted Barista and the space between each icon and label. Replace `coffee` with `whisk` to see a line 4 error, then restore it or press **Reset**. This editor shows a static diagram. Return to the homepage to [explore the café](#café-orders).
 
 Try [both route highlights](https://github.com/Rfaering/Asrai/issues/102) above. Replace `green` with `purple` to check the diagnostic at line 9, column 67 and the cleared preview. Restore `green`, then **Reset** to replay the original delivery without highlights. Browser tests also cover the [bent delivery](https://github.com/Rfaering/Asrai/issues/98) and [Depot fading to idle](https://github.com/Rfaering/Asrai/issues/100).
 

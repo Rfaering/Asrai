@@ -1,3 +1,4 @@
+import { setCafeVisible } from './cafe.mjs';
 import { guides } from './guides.mjs';
 import { mountExample } from './guide-example.mjs';
 
@@ -82,6 +83,7 @@ function navigate() {
   const guide = guides.find(item => location.hash === `#guides/${item.slug}`);
   const showReader = Boolean(guide || location.hash === '#guides');
   home.hidden = showReader;
+  setCafeVisible(!showReader);
   reader.hidden = !showReader;
   if (guide) story(guide);
   else if (showReader) index();
@@ -96,6 +98,7 @@ function navigate() {
 
 indexLink.hidden = false;
 if (location.hash.startsWith('#guides')) navigate();
+else setCafeVisible(true);
 window.addEventListener('hashchange', navigate);
 window.addEventListener('pagehide', pauseAll);
 document.addEventListener('visibilitychange', () => {
