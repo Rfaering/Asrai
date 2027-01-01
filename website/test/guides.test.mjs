@@ -418,6 +418,9 @@ test('each palette changes actual paint, preserves edits and copies the full sou
       assert.equal(await mix.locator('text').textContent(), 'Stir');
       assert.ok(text.endsWith(recipe));
       const paint = await mix.locator('rect').getAttribute('fill');
+      const swatch = page.locator('#palettes button[aria-pressed=true] span');
+      assert.equal(await swatch.evaluate(el => getComputedStyle(el).backgroundColor),
+        await mix.locator('rect').evaluate(el => getComputedStyle(el).fill));
       seen.add(paint);
       if (name === 'Asrai') assert.equal(text, recipe);
       else {

@@ -1,6 +1,6 @@
 // The first option has no overrides. The viewer supplies Asrai's own colors.
 export const palettes = [
-  { name: 'Asrai', swatch: ['#20352e', '#dcfc75'] },
+  { name: 'Asrai', swatch: { light: ['#ffffff', '#52695f'], dark: ['#20352e', '#dcfc75'] } },
   { name: 'Cobalt',
     light: ['#2550d8', '#1631a1', '#ffffff', '#2849bb'],
     dark: ['#294cc8', '#98bfff', '#ffffff', '#8eb8ff'] },

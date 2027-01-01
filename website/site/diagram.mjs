@@ -109,7 +109,7 @@ function update(position) {
   if (step.palettes) {
     for (const [i, button] of [...choices.children].entries()) {
       button.setAttribute('aria-pressed', String(i === draft.index));
-      const [fill, line] = palettes[i].swatch ?? palettes[i][scheme];
+      const [fill, line] = (palettes[i].swatch ?? palettes[i])[scheme];
       button.style.setProperty('--fill', fill);
       button.style.setProperty('--stroke', line);
     }
