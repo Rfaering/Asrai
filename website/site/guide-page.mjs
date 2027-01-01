@@ -34,7 +34,7 @@ function index() {
     const art = element('img');
     art.src = './' + guide.slug + '.svg';
     art.alt = '';
-    const action = element('span', guide.steps.length + ' lessons →');
+    const action = element('span', guide.steps.length + ' examples →');
     card.append(art, element('h2', guide.name), element('p', guide.summary), action);
     tiles.append(card);
   }
@@ -49,7 +49,7 @@ function copy(node, text) {
 function showLesson(guide, i) {
   const step = guide.steps[i];
   const select = element('select');
-  select.setAttribute('aria-label', 'Choose a lesson in ' + guide.name);
+  select.setAttribute('aria-label', 'Choose an example in ' + guide.name);
   guide.steps.forEach((item, j) => {
     select.add(new Option((j + 1) + '. ' + item.title, lessonURL(guide, j)));
   });
