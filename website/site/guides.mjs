@@ -57,6 +57,19 @@ export const guides = [
   bake --> test
   wet -->|No| cool[Cool on a rack] --> party[Add frosting and candles]`,
       },
+      {
+        title: 'Two arrows, one destination',
+        fitSmall: true,
+        explanation: 'Count the arrowheads touching the left edge of Check cake. Which one comes from Let it cool?',
+        exercise: 'Remove the cooling branch and follow the remaining arrow. Open the source and restore the branch to see how both lines point to the same `check` step.',
+        source: `flowchart LR
+  bake[Back to the oven] --> check[Check cake]
+  cool[Let it cool] --> check`,
+        change: {
+          apply: 'Remove cooling branch', undo: 'Restore cooling branch',
+          from: '\n  cool[Let it cool] --> check', to: '',
+        },
+      },
     ],
   },
   {
@@ -128,7 +141,7 @@ export const guides = [
   {
     slug: 'styling',
     name: 'Styling',
-    summary: 'Compare palettes, then pick colors for steps, labels and arrows.',
+    summary: 'Compare palettes, tint one step and give café stations their own icons.',
     steps: [
       {
         title: 'Compare diagram styles',
@@ -186,6 +199,46 @@ config:
 ---
 flowchart LR
   a(Squeeze) --> b[Mix] --> c(Serve)`,
+      },
+      {
+        title: 'Tint just one step',
+        explanation: 'Mix stands out from Sale. Remove the tint and watch the outlines and arrows stay in place.',
+        exercise: 'Open the source and switch the tint on and off. The `style` line names just one step. Change `b` to `sale` on that line to move the color.',
+        source: `flowchart LR
+  a(Squeeze) --> b[Mix] --> c(Serve) --> sale[Sale]
+  style b fill:#ffeecc`,
+        tint: { light: '  style b fill:#ffeecc', dark: '  style b fill:#80481c' },
+        change: {
+          apply: 'Remove tint', undo: 'Tint Mix',
+          from: '\n  style b fill:#ffeecc', to: '',
+        },
+      },
+      {
+        title: 'Make room for a longer label',
+        explanation: 'Give Order desk a longer label. Watch the box grow while the letters stay the same size.',
+        exercise: 'Follow the arrows from Mobile app to Kitchen. Open the source with the full name showing and try a label of your own inside the quotes. On a phone, swipe across the diagram to read the whole line.',
+        source: `flowchart LR
+app[Mobile app] --> desk[Order desk] --> kitchen[Kitchen]`,
+        change: {
+          apply: 'Use long label', undo: 'Use short label',
+          from: 'desk[Order desk]', to: 'desk["Café Østerbro — Vérification des commandes à emporter"]',
+        },
+      },
+      {
+        title: 'Give each station an icon',
+        fitSmall: true,
+        explanation: 'Look for the cup at Barista and the chef hat at Kitchen. Hide the icons to see how much room each one takes.',
+        exercise: 'Show the icons and open the source. Remove just `icon food chef`. Which box gets narrower? Barista keeps its tint because the `style` line is separate.',
+        source: `flowchart LR
+bar[Barista] --> food[Kitchen]
+style bar fill:#b1e0cf
+icon bar coffee
+icon food chef`,
+        tint: { light: 'style bar fill:#b1e0cf', dark: 'style bar fill:#35655a' },
+        change: {
+          apply: 'Hide icons', undo: 'Show icons',
+          from: '\nicon bar coffee\nicon food chef', to: '',
+        },
       },
     ],
   },

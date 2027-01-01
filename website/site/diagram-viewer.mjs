@@ -54,13 +54,15 @@ const presentation = `
   }
 `;
 
-export function mountDiagram(host, tools, source, colorScheme, position) {
+export function mountDiagram(host, tools, source, colorScheme, { position, fitSmall } = {}) {
   const view = mountViewer(host, { source, colorScheme });
   const wrapper = host.lastElementChild;
   const root = wrapper.shadowRoot;
   const layer = root.firstElementChild;
   const viewport = document.createElement('div');
   viewport.className = 'viewport';
+  // Keep both ends of a short comparison visible even on narrow phones.
+  if (fitSmall) viewport.style.paddingInline = '2px';
   viewport.setAttribute('role', 'region');
   viewport.setAttribute('aria-label', 'Flowchart');
   layer.before(viewport);
@@ -81,7 +83,7 @@ export function mountDiagram(host, tools, source, colorScheme, position) {
   }
   function resize(value = manual) {
     manual = value;
-    const zoom = value ?? Math.max(0.82, fit());
+    const zoom = value ?? Math.max(fitSmall ? 0.64 : 0.82, fit());
     layer.style.zoom = zoom;
     scale.textContent = Math.round(zoom * 100) + '%';
     minus.disabled = zoom <= 0.25;
@@ -106,7 +108,10 @@ export function mountDiagram(host, tools, source, colorScheme, position) {
   const pickup = root.querySelector('[data-target-id=pickup]');
   const control = name => root.querySelector('[data-view=' + name + ']');
   return {
-    position: () => ({ zoom: manual, x: viewport.scrollLeft, y: viewport.scrollTop }),
+    position: ({ keepScale = false } = {}) => ({
+      zoom: keepScale ? Number(layer.style.zoom) : manual,
+      x: viewport.scrollLeft, y: viewport.scrollTop,
+    }),
     canCompare: desk?.getAttribute('aria-label') === 'Order desk' && pickup?.getAttribute('aria-label') === 'Pickup',
     compare() {
       // Use the viewer's own buttons, including its endpoint lock and Escape
