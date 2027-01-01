@@ -16,10 +16,10 @@ async function assertStatic(page) {
   assert.equal(await page.locator('[data-animation-marker], [data-completion-node-id]').count(), 0);
 }
 
-test('homepage loads a static, navigable example without JavaScript', async t => {
+test('animations loads a static, navigable example without JavaScript', async t => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   t.after(() => page.close());
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   await assertStatic(page);
   assert.equal(await page.getByRole('button', { name: 'Play' }).isDisabled(), true);
   assert.equal(await page.locator('.examples button:enabled, #progress:enabled').count(), 0);
@@ -33,7 +33,7 @@ test('Play is in view on arrival at short laptop and phone sizes', async t => {
   t.after(() => page.close());
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);
-    await page.goto(url);
+    await page.goto(url + 'animations.html');
     await page.evaluate(() => document.fonts.ready);
     const play = page.getByRole('button', { name: 'Play', exact: true });
     const bounds = await play.boundingBox();
@@ -56,7 +56,7 @@ test('one verified engine serves both examples and preserves Simple steps playba
     if (path.startsWith('/Asrai/engine/')) engineModules.set(path.slice('/Asrai/engine/'.length), response);
   });
   const advanceClock = await controlClock(page);
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   const declaredPin = JSON.parse(await readFile(new URL('../engine.json', import.meta.url), 'utf8'));
   const servedPin = await (await page.request.get(new URL('engine.json', url).href)).json();
   assert.deepEqual(servedPin, declaredPin);
@@ -75,7 +75,7 @@ test('one verified engine serves both examples and preserves Simple steps playba
   await assertStatic(page);
   assert.equal(await page.locator('#progress').inputValue(), '0');
   assert.equal(await page.getByRole('button', { name: 'Two handoffs' }).getAttribute('aria-pressed'), 'true');
-  await capture(page, 'homepage');
+  await capture(page, 'animations');
   const staticReviewFill = await page.locator('[data-node-id="review"] rect').evaluate(shape => getComputedStyle(shape).fill);
   await page.getByRole('button', { name: 'Simple steps' }).press('Enter');
   assert.equal(await page.locator('#progress').getAttribute('max'), '3000');
@@ -146,10 +146,10 @@ test('one verified engine serves both examples and preserves Simple steps playba
 test('mobile playback finishes on the browser clock with reduced motion enabled', async t => {
   const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   t.after(() => page.close());
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   await assertStatic(page);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await capture(page, 'homepage-mobile');
+  await capture(page, 'animations-mobile');
   await page.evaluate(() => {
     const progress = document.querySelector('#progress');
     window.sampledTimes = [];
@@ -176,7 +176,7 @@ async function seek(page, ms) {
 test('edited handoffs keep distinct accents on the dark canvas and describe a fade to idle', async t => {
   const page = await browser.newPage();
   t.after(() => page.close());
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   const diagram = page.locator('#diagram');
   const plain = 'rgb(182, 199, 185)';
   const amber = 'rgb(251, 191, 36)';
@@ -188,7 +188,7 @@ test('edited handoffs keep distinct accents on the dark canvas and describe a fa
     .replace('4500ms with handoff', '4500ms with handoff highlight green'));
   await seek(page, 1550);
   assert.deepEqual(await routeColors(diagram), { edges: [[amber, amber], [plain, plain]], ball: amber });
-  await capture(page, 'homepage-highlight');
+  await capture(page, 'animations-highlight');
   await seek(page, 3900);
   assert.deepEqual(await routeColors(diagram), { edges: [[plain, plain], [green, green]], ball: green });
   await page.locator('#source').fill(`animated-flowchart LR
@@ -205,7 +205,7 @@ test('Two handoffs preserves intermediate paint, transfers and drawn checks acro
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   t.after(() => page.close());
   const advance = await controlClock(page);
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   const marker = page.locator('[data-animation-marker]');
   const check = id => page.locator(`path[data-completion-node-id="${id}"]`);
   const length = id => check(id).evaluate(path => path.getTotalLength());
@@ -294,7 +294,7 @@ test('switching examples invalidates an in-flight frame and restores the correct
   t.after(() => page.close());
   const advance = await controlClock(page);
   await interceptFrame(page, 'if (request.timestampMs === 3900) await new Promise(resolve => window.release = resolve);');
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   await page.locator('#play').press('Enter');
   await advance(3900);
   await page.getByRole('button', { name: 'Simple steps' }).press('Enter');
@@ -319,7 +319,7 @@ test('a rejected frame stops playback with a static diagram and Play can retry',
   t.after(() => page.close());
   const advance = await controlClock(page);
   await interceptFrame(page, 'if (request.timestampMs === 2000) return { status: "ok", accepted: false };');
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   const play = page.locator('#play');
   await play.press('Enter');
   await advance(1550);
@@ -337,7 +337,7 @@ async function editorPage(t, options = {}) {
   const page = await browser.newPage(options);
   t.after(() => page.close());
   const advance = await controlClock(page);
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   const source = page.getByRole('textbox', { name: 'Storyboard' });
   assert.equal(await source.inputValue(), examples.handoffs.source);
   return {
@@ -465,7 +465,7 @@ test('late results cannot overwrite an edit, seek or reset', async t => {
   const page = await browser.newPage();
   t.after(() => page.close());
   await interceptFrame(page, 'if (request.timestampMs === 3900) await new Promise(resolve => window.release = resolve);');
-  await page.goto(url);
+  await page.goto(url + 'animations.html');
   const source = page.locator('#source');
   for (const action of ['edit', 'seek', 'reset']) {
     await seek(page, 3900);

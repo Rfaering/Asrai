@@ -3,6 +3,7 @@ import { copyFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { staticSource } from './site/storyboard.mjs';
+import { cafeSource } from './site/cafe-source.mjs';
 
 const website = dirname(fileURLToPath(import.meta.url));
 const repository = dirname(website);
@@ -31,14 +32,18 @@ for (const file of files) {
 }
 
 const { execute } = await import(pathToFileURL(join(dist, 'engine', 'index.mjs')));
-const diagram = await execute({ protocolVersion: 1, operation: 'render', source: staticSource });
-if (diagram.status !== 'ok' || typeof diagram.svg !== 'string') throw new Error('The pinned engine rejected the static example.');
+async function buildPage(filename, source, colorScheme) {
+  const diagram = await execute({ protocolVersion: 1, operation: 'render', source, colorScheme });
+  if (diagram.status !== 'ok' || typeof diagram.svg !== 'string') throw new Error('Rejected static example in ' + filename);
+  const page = join(dist, filename);
+  const html = await readFile(page, 'utf8');
+  await writeFile(page, html
+    .replaceAll('@ASRAI_ENGINE_COMMIT@', commit)
+    .replace('<!-- STATIC_DIAGRAM -->', () => diagram.svg));
+}
 
-const index = join(dist, 'index.html');
-const html = await readFile(index, 'utf8');
-await writeFile(index, html
-  .replaceAll('@ASRAI_ENGINE_COMMIT@', commit)
-  .replace('<!-- STATIC_DIAGRAM -->', () => diagram.svg));
+await buildPage('index.html', cafeSource('dark'), 'dark');
+await buildPage('animations.html', staticSource);
 await writeFile(join(dist, 'engine.json'), pin);
 const font = join(website, 'node_modules', '@fontsource-variable', 'bricolage-grotesque');
 await copyFile(join(font, 'files', 'bricolage-grotesque-latin-wght-normal.woff2'), join(dist, 'bricolage.woff2'));

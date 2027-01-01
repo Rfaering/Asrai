@@ -1,0 +1,123 @@
+body:has(#home:not([hidden])) .page-width { width: min(87rem, calc(100% - clamp(2rem, 9vw, 10rem))); }
+.masthead-inner { min-height: 4.25rem; }
+.repository a { text-decoration: none; }
+.repository a:hover { text-decoration: underline; }
+.cafe-title {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: clamp(1.6rem, 3vw, 2.8rem) clamp(1.4rem, 2.4vw, 2.1rem);
+}
+.cafe-title h1 {
+  display: flex;
+  gap: .22em;
+  align-items: center;
+  font: 760 clamp(2.6rem, 4vw, 4rem)/1 var(--display);
+  letter-spacing: -.045em;
+}
+.cup { height: 1.08em; }
+#invitation { color: var(--quiet); font-size: 1.04rem; line-height: 1.5; margin-top: .6rem; }
+.cafe-actions:not([hidden]), #tools:not([hidden]) { display: flex; align-items: center; gap: .65rem; }
+.cafe-actions button, #tools button, #cafe-editor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  border-radius: .7rem;
+  cursor: pointer;
+  font: 650 .97rem/1.2 var(--display);
+  padding: .8rem 1.1rem;
+  background: transparent;
+  border: 1px solid var(--paper-rule);
+  color: inherit;
+}
+.cafe-actions svg, #tools svg {
+  height: 1.2rem;
+  width: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#compare { background: var(--ink); color: var(--signal); border-color: var(--ink); }
+#compare:hover { background: #294536; }
+#edit:hover, #edit[aria-expanded=true], #cafe-editor button:hover { background: #e0ead9; }
+#cafe-editor { margin-bottom: 1.4rem; }
+#cafe-editor > div:first-child { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+#cafe-editor label { font: 650 1.15rem var(--display); }
+#cafe-editor button { padding: .5rem .75rem; font-size: .9rem; }
+#cafe-source {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 10rem;
+  padding: 1rem 1.3rem;
+  color: var(--stage-text);
+  background: var(--stage);
+  caret-color: var(--signal);
+  border: 1px solid var(--stage-rule);
+  border-radius: .85rem;
+  font: .95rem/1.5 ui-monospace, Consolas, monospace;
+  white-space: pre;
+}
+#cafe-error:not(:empty) { margin-top: .65rem; color: #912f12; overflow-wrap: anywhere; }
+#cafe-error button { border-color: currentColor; }
+#cafe {
+  --bg: #10201c;
+  --fg: #f2f7ef;
+  --line: #334940;
+  --muted: #becfc3;
+  --dot: #2b3c36;
+  --outline: #d9fd79;
+  --scroll: #52695f;
+  --dots: radial-gradient(circle, var(--dot) .9px, transparent 1px) center / 19px 19px;
+  position: relative;
+  color: var(--fg);
+  background: var(--bg);
+  border-radius: 1.25rem;
+  border: 1px solid var(--line);
+  overflow: clip;
+}
+#cafe[data-scheme=light] {
+  --bg: #f4f6ed;
+  --fg: #17271f;
+  --line: #bdcbbb;
+  --muted: #42584a;
+  --dot: #d2dfd1;
+  --outline: #215f47;
+  --scroll: #82978a;
+}
+#cafe[data-scheme=dark] .moon, #cafe[data-scheme=light] .sun { display: none; }
+#cafe :focus-visible { outline-color: var(--outline); }
+#tools:not([hidden]) { gap: .12rem; margin-right: .9rem; }
+#tools button { padding: 0; height: 2.25rem; min-width: 2.25rem; border: 0; border-radius: .5rem; }
+#tools #scale { min-width: 3.2rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
+#tools #theme { margin-right: .6rem; }
+#tools #clear { margin-left: .6rem; }
+#tools button:hover { background: var(--line); }
+#tools button:disabled, .cafe-actions button:disabled { opacity: .45; cursor: default; }
+#fallback, .static-draft { overflow: auto; padding: 1rem; }
+#fallback svg, .static-draft svg { display: block; margin: auto; font-family: var(--display); }
+#notice { text-align: center; padding: 2rem; }
+@media (max-width: 700px) {
+  .masthead-inner { min-height: 3.75rem; }
+  .repository { gap: .85rem; font-size: .85rem; }
+  .wordmark { font-size: 1.3rem; }
+  #invitation { font-size: .95rem; }
+  .cafe-actions:not([hidden]) { width: 100%; gap: .45rem; }
+  .cafe-actions button { padding: .75rem .35rem; font-size: .875rem; gap: .38rem; flex: auto; }
+  #tools:not([hidden]) { margin-right: 6px; gap: 0; }
+  #tools button { min-width: 30px; }
+  #tools #theme, #tools #clear { margin: 0; }
+  #tools #scale { min-width: 40px; }
+  #cafe-source { font-size: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+@media (max-width: 385px) {
+  #tools button { min-width: 28px; }
+  .repository { gap: .55rem; font-size: .8rem; }
+  .cafe-actions svg { display: none; }
+  .cafe-actions button { font-size: .85rem; }
+}
