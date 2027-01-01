@@ -116,7 +116,10 @@ for (const width of [1440, 390]) {
         const diamond = svg.querySelector('polygon').getBBox();
         return {
           target: path.dataset.edgeTarget,
-          attached: start.x === diamond.x + diamond.width && start.y === diamond.y + diamond.height / 2 &&
+          // Each branch starts on the right slope or tip, at its own height.
+          attached: Math.abs(start.x - (diamond.x + diamond.width -
+            Math.abs(start.y - diamond.y - diamond.height / 2) * diamond.width / diamond.height)) < 0.01 &&
+            start.x > diamond.x + diamond.width / 2 &&
             point.x === target.x && point.y === target.y + target.height / 2,
           tip: tip && svg.querySelector(tip.slice(4, -1))?.tagName,
           width: parseFloat(getComputedStyle(path).strokeWidth),
@@ -170,7 +173,26 @@ test('guide formatting preserves a preparation hexagon beside a decision', async
   assert.deepEqual(await section.locator('polygon').evaluateAll(shapes =>
     shapes.map(shape => shape.points.numberOfItems)), [6, 4]);
   assert.equal(await section.locator('[data-node-id="prep"] text').textContent(), 'Preheat oven');
-  assert.ok(await section.locator('[data-node-id="hot"] tspan').isVisible());
+  assert.equal(await section.locator('[data-node-id="hot"] text').textContent(), 'Ready?');
+  assert.equal(await section.locator('[data-node-id="hot"] text').evaluate(text => getComputedStyle(text).fontSize), '16px');
+});
+
+test('opposing arrows keep their separate side ports', async t => {
+  const page = await openPage(t);
+  await page.goto(story('decisions'));
+  const first = lesson(page, 1);
+  await first.getByRole('textbox').fill('flowchart LR\nA --> B --> A');
+  const lanes = await first.locator('path[data-edge-source]').evaluateAll(paths => paths.map(path => {
+    const start = path.getPointAtLength(0);
+    const end = path.getPointAtLength(path.getTotalLength());
+    return [start.y, end.y, path.getBBox().height];
+  }));
+  assert.equal(lanes.length, 2);
+  assert.notEqual(lanes[0][0], lanes[1][0]);
+  for (const [from, to, height] of lanes) {
+    assert.equal(from, to);
+    assert.equal(height, 0);
+  }
 });
 
 test('drafts, rejected edits, copy and reset stay local across navigation', async t => {
@@ -618,3 +640,80 @@ test('phone layouts keep the source expanded and flag scrollable diagrams', asyn
     }
   }
 });
+
+for (const width of [1440, 390]) {
+  test(`guide edits keep measured text, icons and both marker ends local at ${width}px`, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    await page.goto(story('styling'));
+    await page.evaluate(() => document.fonts.ready);
+    const first = lesson(page, 1);
+    const second = lesson(page, 2);
+    const editor = first.getByRole('textbox');
+    const source = 'flowchart LR\nbar[Barista] <--> food[Kitchen]\nstyle bar fill:#ffeecc\nicon bar coffee\nicon food chef';
+    const palette = guides[3].steps[2].source.split('flowchart')[0];
+    await second.getByRole('textbox').fill(palette + 'flowchart LR\na <--> b');
+    await editor.fill(source);
+    for (const [section, color] of [[first, '#475569'], [second, '#397449']]) {
+      const colors = await section.locator('path[marker-start]').evaluate(path =>
+        ['marker-start', 'marker-end'].map(attribute => {
+          const marker = document.getElementById(path.getAttribute(attribute).slice(5, -1));
+          return marker?.ownerSVGElement === path.ownerSVGElement && marker.querySelector('path').getAttribute('fill');
+        }));
+      assert.deepEqual(colors, [color, color]);
+    }
+    assert.equal(await first.locator('[data-node-id="bar"] > rect').getAttribute('fill'), '#ffeecc');
+    assert.equal(await first.locator('[role="presentation"]').count(), 2);
+    assert.ok(await first.locator('[data-node-id]').evaluateAll(nodes => nodes.every(node =>
+      node.querySelector('[role="presentation"]').getBoundingClientRect().right <
+      node.querySelector('text').getBoundingClientRect().left)));
+    await capture(page, `guide-icons-${width}`);
+    await editor.fill(source.replace('coffee', 'whisk'));
+    assert.match(await first.getByRole('alert').textContent(), /Line 4.*whisk/);
+    assert.equal(await first.locator('svg').count(), 0);
+    assert.ok(await second.locator('path[marker-start]').evaluate(path => path.getTotalLength() > 0));
+    await editor.fill(source);
+    assert.equal(await first.locator('[role="presentation"]').count(), 2);
+
+    const desk = 'flowchart LR\napp[Mobile app] --> desk[Order desk] --> kitchen[Kitchen]';
+    await editor.fill(desk);
+    const box = first.locator('[data-node-id="desk"]');
+    const original = Number(await box.locator('rect').getAttribute('width'));
+    await editor.fill(desk.replace('Order desk', '"Café Østerbro — Vérification des commandes à emporter"'));
+    assert.ok(await box.evaluate((node, original) => {
+      const rect = node.querySelector('rect').getBBox();
+      const label = node.querySelector('text');
+      const text = label.getBBox();
+      return rect.width >= original + 160 && getComputedStyle(label).fontSize === '16px' &&
+        !label.childElementCount && text.x > rect.x && text.x + text.width < rect.x + rect.width;
+    }, original));
+    assert.ok(await first.locator('.scroll-hint').isVisible());
+    await enter(first.locator('.reset'));
+    assert.equal(await editor.inputValue(), guides[3].steps[0].source);
+    assert.ok(await second.locator('path[marker-start]').evaluate(path => path.getTotalLength() > 0));
+  });
+
+  test(`group arrows leave the frame and recover after an edit at ${width}px`, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    await page.goto(story('grouping'));
+    const section = lesson(page, 1);
+    const editor = section.getByRole('textbox');
+    const source = 'flowchart TB\nCounter --> Pickup\nsubgraph Counter\nOrder\nend';
+    await editor.fill(source);
+    const arrow = section.locator('path[data-edge-source="Counter"][marker-end]');
+    assert.ok(await arrow.evaluate(path => {
+      const frame = path.ownerSVGElement.querySelector('[data-subgraph-shape]').getBBox();
+      const target = path.ownerSVGElement.querySelector('[data-node-id="Pickup"] rect').getBBox();
+      const start = path.getPointAtLength(0);
+      const end = path.getPointAtLength(path.getTotalLength());
+      return start.y === frame.y + frame.height && start.x === frame.x + frame.width / 2 &&
+        end.y === target.y && end.x === target.x + target.width / 2;
+    }));
+    await editor.fill(source.replace('\nend', ''));
+    assert.equal(await section.locator('svg').count(), 0);
+    assert.match(await section.getByRole('alert').textContent(), /Line/);
+    await editor.fill(source);
+    assert.ok(await arrow.evaluate(path => path.getTotalLength() > 0));
+    await enter(section.locator('.reset'));
+    assert.equal(await editor.inputValue(), guides[2].steps[0].source);
+  });
+}
