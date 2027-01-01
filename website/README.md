@@ -10,17 +10,17 @@ In **Edit source**, rename Receipt to Bill. Change `icon bar coffee` to `icon ba
 
 ## Flowchart guides
 
-Open **Guides** or follow `#guides`. Each lesson has a direct link and one diagram. Use **Next**, **Back** or the lesson menu to navigate. Open **Edit source** to see the whole example, including any theme settings. **Copy** copies that text or selects it if the clipboard is unavailable. Each lesson keeps a local draft through navigation, including rejected edits. Reloading starts over.
+Open **Guides** or follow `#guides`. Each example has a direct link and one diagram. Use **Next**, **Back** or the example menu to navigate. Open **Edit source** to see the whole example, including any theme settings. **Copy** copies that text or selects it if the clipboard is unavailable. Each example keeps a local draft through navigation, including rejected edits. Reloading starts over.
 
 - **Decisions** (`#guides/decisions`) starts with the café. Pin Order desk and compare the paths to Pickup. Remove ` --> pickup[Pickup]` from the source. The old selection clears and the shortcut becomes unavailable. Reset, then use **Next** for the five cake exercises. In the last one, change “Add frosting and candles” to “Add strawberries”. Follow the return arrow from Bake back to the toothpick test.
-- **Grouping** (`#guides/grouping`) has five exercises. In [Record the order](http://127.0.0.1:4173/#guides/grouping/2), change `[(Order book)]` to `[Order book]`. The arrow still reaches Pay. In the next lesson, rename “Printed receipt” to “Gift receipt”. Remove the last brace to see the diagnostic. Reset to restore the wavy document.
-- **Styling** (`#guides/styling`) opens on a palette comparison. Three further lessons let you edit the fill, text, border and arrow colors of a lemonade stand.
+- **Grouping** (`#guides/grouping`) has five exercises. In [Record the order](http://127.0.0.1:4173/#guides/grouping/2), change `[(Order book)]` to `[Order book]`. The arrow still reaches Pay. In the next example, rename “Printed receipt” to “Gift receipt”. Remove the last brace to see the diagnostic. Reset to restore the wavy document.
+- **Styling** (`#guides/styling`) opens on a palette comparison. Three further examples let you edit the fill, text, border and arrow colors of a lemonade stand.
 
-The standalone player and the parcel lessons are retired from this website. Old `animations.html` links lead to the homepage. `#guides/animation` opens the guide index. Without JavaScript the homepage still shows its static café. The [earlier website](https://github.com/Rfaering/Asrai/tree/c53bc3c28ff13fb7e5739fd56e3161cce4b53e6d/website) preserves the examples. The [engine storyboard contract](../specs/animation-storyboard.md) and its tests are unchanged.
+The standalone player and the parcel examples are retired from this website. Old `animations.html` links lead to the homepage. `#guides/animation` opens the guide index. Without JavaScript the homepage still shows its static café. The [earlier website](https://github.com/Rfaering/Asrai/tree/c53bc3c28ff13fb7e5739fd56e3161cce4b53e6d/website) preserves the examples. The [engine storyboard contract](../specs/animation-storyboard.md) and its tests are unchanged.
 
 ## Compare diagram styles
 
-Start with **Asrai**. The pinned viewer supplies its normal defaults. Switch to **Cobalt**, **Apricot** or **Orchid** to compare the same ten steps with different fills, borders, text and connectors. Try the sun or moon to compare light and dark canvases. Changing a palette or canvas on this comparison retains the zoom and scroll position and clears the old selection.
+Start with **Default** to see Asrai’s original colors. Switch to **Cobalt**, **Apricot** or **Orchid** to compare the same ten steps with different fills, borders, text and connectors. Try the sun or moon to compare light and dark canvases. Changing a palette or canvas on this comparison retains the zoom and scroll position and clears the old selection.
 
 Rename Mix to Stir. The recipe follows you between palettes. Edits to the settings block stay with that palette and canvas. Finish a missing closing `---` before switching. **Reset example** restores the shared recipe and the selected palette’s settings. The choice lasts for the page session and leaves the product default unchanged.
 
@@ -40,7 +40,7 @@ Open [the local homepage](http://127.0.0.1:4173/). Rebuild after changing source
 
 [engine.json](engine.json) pins the homepage and guides to the merged revision after FC042. The merge and reviewed head share the same `src/` Git tree, `b4d67fc6853f5203fc41061723506e128515cd15`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/237) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/53191054458/job/164720564519)
 
-The [shared editor](site/diagram.mjs) mounts the [pinned viewer](https://github.com/Rfaering/Asrai/blob/54c666bca37d4896c7cbb2eeb97601a3ddf77695/src/viewer.mjs) for both the homepage and the lessons. Navigation and editing detach the previous viewer. The engine owns layout, SVG, selection, route counts and motion. The [site controls](site/diagram-viewer.mjs) arrange the viewer’s native controls and keep its targets aligned while zooming. Check its open shadow root structure when changing the pin.
+The [shared editor](site/diagram.mjs) mounts the [pinned viewer](https://github.com/Rfaering/Asrai/blob/54c666bca37d4896c7cbb2eeb97601a3ddf77695/src/viewer.mjs) for both the homepage and the examples. Navigation and editing detach the previous viewer. The engine owns layout, SVG, selection, route counts and motion. The [site controls](site/diagram-viewer.mjs) arrange the viewer’s native controls and keep its targets aligned while zooming. Check its open shadow root structure when changing the pin.
 
 The [palettes](site/palettes.mjs) use supported `themeVariables` in the diagram source. The website does not redraw paths, change arrowheads or resize individual labels. The engine can draw arrows leaving a group frame in static SVG only. Try `flowchart TB` with `Counter --> Pickup` and a group named Counter. The editor labels the static result and offers an alternative. Rejected drafts clear the preview and show a diagnostic.
 
@@ -51,7 +51,7 @@ npm exec --prefix website -- playwright install chromium
 npm test --prefix website
 ```
 
-The [homepage checks](test/cafe.test.mjs) and [guide checks](test/guides.test.mjs) serve the production build at a repository-style path. They cover the pin, script-free homepage, all fifteen lessons, retired links, zoom, touch, keyboard, reduced motion, route selection, theme colors, marker references, group shapes, copying, editing and recovery. Set `WEBSITE_SCREENSHOTS=artifacts/website` to save browser evidence relative to `website/`. The Actions run uploads it as `homepage-browser-evidence`.
+The [homepage checks](test/cafe.test.mjs) and [guide checks](test/guides.test.mjs) serve the production build at a repository-style path. They cover the pin, script-free homepage, all fifteen examples, retired links, zoom, touch, keyboard, reduced motion, route selection, theme colors, marker references, group shapes, copying, editing and recovery. Set `WEBSITE_SCREENSHOTS=artifacts/website` to save browser evidence relative to `website/`. The Actions run uploads it as `homepage-browser-evidence`.
 
 ## Deploy
 

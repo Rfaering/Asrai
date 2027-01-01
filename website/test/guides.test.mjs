@@ -33,7 +33,7 @@ async function edit(page) {
 }
 
 for (const width of [1440, 320]) {
-  test('all three guides open one interactive lesson with source collapsed at ' + width, async t => {
+  test('all three guides open one interactive example with source collapsed at ' + width, async t => {
     const page = await openPage(t, { viewport: { width, height: 850 } });
     await page.goto(url);
     await page.getByRole('link', { name: 'Guides' }).press('Enter');
@@ -46,10 +46,15 @@ for (const width of [1440, 320]) {
     await capture(page, 'guides-' + width);
     assert.deepEqual(guides.map(g => [g.slug, g.steps.length]), [['decisions', 6], ['grouping', 5], ['styling', 4]]);
     for (const [i, guide] of guides.entries()) {
-      await page.locator('.tiles a').nth(i).press('Enter');
+      const card = page.locator('.tiles a').nth(i);
+      assert.equal(await card.locator('span').innerText(), guide.steps.length + ' examples →');
+      await card.press('Enter');
       await page.waitForURL(story(guide.slug));
       for (const [j, step] of guide.steps.entries()) {
-        if (j) await page.locator('#steps select').selectOption({ index: j });
+        const menu = page.getByRole('navigation', { name: 'Guide examples' })
+          .getByRole('combobox', { name: 'Choose an example in ' + guide.name });
+        await menu.waitFor();
+        if (j) await menu.selectOption({ index: j });
         await page.waitForURL(story(guide.slug, j + 1));
         await page.getByRole('heading', { name: step.title, exact: true }).waitFor();
         assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
@@ -105,7 +110,7 @@ test('retired links reach useful pages without leaving a history loop', async t 
   }
 });
 
-test('the café lesson traces upstream and downstream and isolates a shared tail', async t => {
+test('the café example traces upstream and downstream and isolates a shared tail', async t => {
   const page = await openPage(t);
   const advance = await controlClock(page);
   await visit(page, 'decisions');
@@ -404,6 +409,7 @@ test('each palette changes actual paint, preserves edits and copies the full sou
   });
   await visit(page, 'styling');
   const input = await edit(page);
+  assert.equal(await page.locator('#palettes button[aria-pressed=true]').innerText(), 'Default');
   const recipe = (await input.inputValue()).replace('Mix', 'Stir');
   await input.fill(recipe);
   const choose = name => page.locator('#palettes').getByRole('button', { name }).click();
@@ -412,7 +418,7 @@ test('each palette changes actual paint, preserves edits and copies the full sou
   for (const scheme of ['dark', 'light']) {
     if (scheme === 'light') await page.locator('#theme').click();
     const seen = new Set();
-    for (const name of ['Asrai', 'Cobalt', 'Apricot', 'Orchid']) {
+    for (const name of ['Default', 'Cobalt', 'Apricot', 'Orchid']) {
       await choose(name);
       const text = await input.inputValue();
       assert.equal(await mix.locator('text').textContent(), 'Stir');
@@ -422,7 +428,7 @@ test('each palette changes actual paint, preserves edits and copies the full sou
       assert.equal(await swatch.evaluate(el => getComputedStyle(el).backgroundColor),
         await mix.locator('rect').evaluate(el => getComputedStyle(el).fill));
       seen.add(paint);
-      if (name === 'Asrai') assert.equal(text, recipe);
+      if (name === 'Default') assert.equal(text, recipe);
       else {
         for (const [key, selector, attribute] of [['primaryColor', 'rect', 'fill'],
           ['primaryBorderColor', 'rect', 'stroke'], ['primaryTextColor', 'text', 'fill']]) {
@@ -450,7 +456,7 @@ test('each palette changes actual paint, preserves edits and copies the full sou
   await choose('Orchid');
   assert.equal(await input.inputValue(), custom);
   await input.fill(custom + '\n  mix -->');
-  await choose('Asrai');
+  await choose('Default');
   assert.equal(await input.inputValue(), recipe + '\n  mix -->');
   assert.equal(await svg.count(), 0);
   await choose('Orchid');
