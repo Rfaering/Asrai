@@ -250,3 +250,45 @@ test('Compare paths checks endpoint state, the chosen parallel lane and Escape a
   await assert.rejects(run((r,i,reduced) => { if (reduced && i === 13) r.svg = paths([1], ends); }), /route 1:/);
   await assert.rejects(run((r,i) => { if (i === 17) { r.trace = null; r.paths = all; } }), /Escape did not restore/);
 });
+
+test('folding keeps a hidden pair and its original answer even when no arrow remains', async t => {
+  const browser = await createBrowser();
+  t.after(() => browser.close());
+  // A tiny authored replay for the paint and state checks, independent of layout.
+  const box = (id, x) => ({ id, x, y: 30, width: 96, height: 62 });
+  const scene = { width: 320, height: 120, nodes: [box('a', 10), box('b', 190)],
+    edges: [{ source: 'a', target: 'b' }],
+    subgraphs: [{ id: 'G', x: 0, y: 0, width: 320, height: 120 }] };
+  const closed = { ...scene, nodes: [box('G', 110)], edges: [], subgraphs: [] };
+  const model = { nodes: scene.nodes, edges: scene.edges, subgraphs: [{ id: 'G', nodeIds: ['a','b'] }] };
+  const query = { anchor: 'a', endpoint: 'b', routes: [[0]] };
+  const expected = { sample: 'fold', group: 'G', scheme: 'light', elapsedMs: 800, queries: [query] };
+  const rest = { scene, svg: sample('black', 1, node('a', 0, 'black', 1), node('b', 80, 'black', 1)) };
+  async function run(mutate) {
+    const request = async (operation, {events, reducedMotion}) => {
+      assert.equal(operation, 'previewFold');
+      const folded = events.at(-1)?.type === 'fold' || events.at(-1)?.type === 'canvas';
+      const locked = events.some(e => e.type === 'enter') && events.at(-1)?.type !== 'canvas';
+      let svg = rest.svg;
+      if (folded) {
+        svg = '<svg xmlns="http://www.w3.org/2000/svg"><defs/>' +
+          node('G', 0, locked ? focus : 'black', locked ? 4 : 1) + '</svg>';
+      } else if (locked) {
+        svg = sample(output, 2.5, node('a', 0, focus, 4), node('b', 80, focus, 4));
+        if (!reducedMotion) svg = svg.replace('</svg>', '<circle data-edge-source="a" data-edge-target="b" ' +
+          'cx="60" cy="15" r="4" fill="' + output + '"/></svg>');
+      }
+      const result = { status: 'ok', scene: folded ? closed : scene, svg,
+        folded: folded ? ['G'] : [], targets: folded ? ['G'] : ['a','b'], edgeIndices: folded ? [] : [0],
+        groupPin: null, trace: null, paths: locked ? { ...query, locked: true, selected: null } : null };
+      if (locked && folded) mutate?.(result);
+      return result;
+    };
+    return exercisePreview({ browser, model, expected, rest, request, inspect: async () => [] });
+  }
+  assert.deepEqual((await run()).paths.routes, [[0]]);
+  await assert.rejects(run(r => { r.paths.routes = []; }), /original answer/);
+  await assert.rejects(run(r => { r.targets.push('a'); }), /visible targets/);
+  await assert.rejects(run(r => { r.edgeIndices.push(0); }), /edge positions/);
+  await assert.rejects(run(r => { r.svg = r.svg.replace('width="4"', 'width="1"'); }), /fold paint/);
+});

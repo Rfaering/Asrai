@@ -89,7 +89,11 @@ function showExpectations(selected) {
   if (operation === 'preview' && checks.length) {
     const { target, sample, scheme, elapsedMs, queries } = checks[0].expected;
     const pair = queries?.[0];
-    const note = sample === 'paths'
+    const note = sample === 'fold'
+      ? `Fold ${checks[0].expected.group} at ${elapsedMs} ms. ` +
+        (pair.routes.length ? 'Keep both paths to Pickup. Check the shared exit and the restored Kitchen choice.'
+          : 'Web app still cannot reach Accounts. Check the four Mobile paths across two folds.')
+      : sample === 'paths'
       ? `Checking paths from ${pair.anchor} to ${pair.endpoint} at ${elapsedMs} ms in the ${scheme} viewer. ` +
         (pair.routes === null ? 'Expect more than 16 paths and no partial result.'
           : `Expect all ${pair.routes.length} paths. Compare individual choices and Escape.`)

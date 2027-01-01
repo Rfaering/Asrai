@@ -14,6 +14,8 @@ For [FC057](../specs/trace.md), compare the same diagrams in Focus and Trace. Th
 
 For [FC058](../specs/paths.md), Preview compares `previewPaths` with the original Trace before and after choosing an endpoint. Authored edge sequences decide which paths belong. The [fixture test](../evaluation/tests/paths.test.mjs) independently enumerates the small graphs, including 16 and 32 paths. Compare the two lanes in `paths-cycle`, the shared tail in `paths-cafe` and the unlit arrows in `paths-limit`. A successful static render cannot pass the endpoint exercise. Live controls and status announcements still need mounted tests.
 
+For [FC059](../specs/fold.md), compare two views of the same grouped input. The [fold exercise](../evaluation/lib/fold.mjs) checks the projected boxes, keyboard targets, visible arrow indices and SVG against the expanded drawing and unselected folded controls. Route answers always refer to the original graph. Check Prep with both café branches and Access with an unreachable endpoint. A synthetic shortcut through Access must fail even if every visible arrow attaches correctly. Verify real controls separately in the implementation PR.
+
 | Checks | Rule |
 | --- | --- |
 | Validation and Model | Match acceptance or rejection, structured diagnostics, and canonical graph semantics or ordered XY pairs |

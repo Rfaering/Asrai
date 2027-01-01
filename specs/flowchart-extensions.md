@@ -37,9 +37,17 @@ The [owner's examples](https://github.com/Rfaering/Asrai/issues/195) start with 
 | 43 | [FC045 · One fill](https://github.com/Rfaering/Asrai/issues/134) | After FC053, compare Barista with Kitchen. Does changing one fill preserve the other nodes, labels and routes? |
 | 44 | [FC054 · Optional icons](https://github.com/Rfaering/Asrai/issues/199) | Can a reader distinguish Barista from Kitchen with [small tinted icons](node-icons.md) and still follow both paths with the icons removed? |
 
-FC051, FC052, FC053, FC045, FC054, [FC055 · Hover and keyboard focus](quiet-focus.md), [FC056 · Pin a node](pinned-flow.md) and [FC057 · Trace from a pinned node](trace.md) are accepted. The next Explore proposal is [FC058 · Compare paths](paths.md) at priority 48, [#203](https://github.com/Rfaering/Asrai/issues/203). It requires FC057. Merging this specification would make it eligible for implementation.
+FC051, FC052, FC053, FC045, FC054, [FC055 · Hover and keyboard focus](quiet-focus.md), [FC056 · Pin a node](pinned-flow.md), [FC057 · Trace from a pinned node](trace.md) and [FC058 · Compare paths](paths.md) are accepted. Graph positions already distinguish parallel lanes. FC049 can stay deferred.
 
-The later work in #195 remains outside automatic selection. Keep the existing contracts for addressing an edge (FC049), linking a group (FC042) and collapsing an isolated group (FC044) available for their respective Trace and Fold reviews. Revisit their queue holds in those proposals. FC058 distinguishes parallel lanes by graph position, so FC049 can stay deferred. Folding and scenarios still need independent specifications. The [queue preview](../docs/github-workflow.md#engine-queue) shows the held contracts in priority order.
+The [Fold proposal](fold.md) reuses two existing contracts in [#195](https://github.com/Rfaering/Asrai/issues/195) order. The first two rows use scheduling constraints so their standalone evaluations remain unchanged.
+
+| Priority | Issue | Wait for |
+| --- | --- | --- |
+| 60 | [FC042 · Group endpoint](https://github.com/Rfaering/Asrai/issues/131) | FC014 and delivery of FC058 |
+| 61 | [FC044 · Isolated collapse](https://github.com/Rfaering/Asrai/issues/133) | FC014 and delivery of FC042 |
+| 62 | [FC059 · Fold a connected group](https://github.com/Rfaering/Asrai/issues/204) | Acceptance of FC042, FC044 and FC058 |
+
+Only the first row becomes eligible when the proposal merges. See the [queue preview](../docs/github-workflow.md#engine-queue). Other deferred work stays outside automatic selection.
 
 ## Stroke and direction
 

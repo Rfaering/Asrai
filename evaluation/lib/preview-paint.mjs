@@ -10,6 +10,13 @@ export function comparePreview({ rest, svg, scheme, target, incoming, outgoing, 
     element.setAttribute('stroke', color);
     element.setAttribute('stroke-width', width);
   }
+  for (const frame of expected.querySelectorAll('g[data-subgraph-id]')) {
+    if (frame.getAttribute('data-subgraph-id') === target) {
+      const outline = frame.querySelector('[data-subgraph-shape]');
+      if (!outline) return 'missing group outline';
+      emphasize(outline, focus, 4);
+    }
+  }
   for (const group of expected.querySelectorAll('g[data-node-id]')) {
     const id = group.getAttribute('data-node-id');
     const outline = group.querySelector('[data-node-shape]');
