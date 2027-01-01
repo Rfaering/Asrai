@@ -109,7 +109,7 @@ function preset(alternate = false) {
 // Only offer the shortcut on the two authored versions. Never discard an edit.
 function updateChange() {
   const original = step.change && source.value === preset();
-  change.hidden = !step.change || (!original && source.value !== preset(true));
+  change.hidden = !step.change || draft.customTint || (!original && source.value !== preset(true));
   if (!change.hidden) change.textContent = original ? step.change.apply : step.change.undo;
 }
 
@@ -169,7 +169,12 @@ function initial() {
   return { text: step.source, scheme: dark ? 'dark' : 'light', index: 0, headers: new Map() };
 }
 
-source.addEventListener('input', () => update());
+source.addEventListener('input', () => {
+  // An author can type the other canvas's preset color. Remember the edit
+  // even when a later theme switch makes the line look like a preset again.
+  if (step.tint && !source.value.split('\n').includes(step.tint[scheme])) draft.customTint = true;
+  update();
+});
 edit.onclick = () => {
   toggleEditor(editor.hidden || source.hasAttribute('aria-invalid'));
   if (!editor.hidden) source.focus();
@@ -188,6 +193,7 @@ document.querySelector('#copy').onclick = async () => {
   }
 };
 document.querySelector('#restore').onclick = () => {
+  draft.customTint = false;
   if (step.palettes) {
     draft.headers.delete(draft.index + scheme);
     source.value = settings(palettes[draft.index], scheme) + step.source;
@@ -207,7 +213,7 @@ theme.onclick = () => {
     theme.focus({ preventScroll: true });
     return;
   }
-  if (step.compare || step.tint) {
+  if (step.compare || (step.tint && !draft.customTint)) {
     const tint = mode => step.compare ? deskStyle(mode) : step.tint[mode];
     source.value = source.value.split('\n').map(line => line === tint(scheme) ? tint(next) : line).join('\n');
   }

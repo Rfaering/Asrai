@@ -648,6 +648,30 @@ async function connections(svg) {
   }));
 }
 
+test('a manually entered tint survives a round trip through its matching theme', async t => {
+  const page = await openPage(t);
+  for (const [step, light, dark] of [[5, '#ffeecc', '#80481c'], [7, '#b1e0cf', '#35655a']]) {
+    await visit(page, 'styling', step);
+    const input = await edit(page);
+    const original = await input.inputValue();
+    const custom = original.replace(light, dark).replace('Mix', 'Blend');
+    if (step === 5) await page.locator('#change-example').click();
+    await input.fill(custom);
+    await page.locator('#theme').click();
+    assert.ok(await page.locator('#change-example').isHidden());
+    await visit(page, 'decisions');
+    await visit(page, 'styling', step);
+    await page.locator('#theme').click();
+    await edit(page);
+    assert.equal(await input.inputValue(), custom);
+    await page.locator('#restore').click();
+    assert.equal(await input.inputValue(), original);
+    await page.locator('#theme').click();
+    assert.equal(await input.inputValue(), original.replace(light, dark));
+    assert.ok(await page.locator('#change-example').isVisible());
+  }
+});
+
 for (const width of [1440, 320]) {
   test('Check cake has two separate arrivals and a reversible cooling branch at ' + width, async t => {
     const page = await openPage(t, { viewport: { width, height: 900 }, hasTouch: true });
