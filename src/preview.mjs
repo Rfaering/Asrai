@@ -17,18 +17,26 @@ function paintConnections(model, { incoming, outgoing, result }, palette) {
     const enters = incoming?.edges.has(index);
     const leaves = outgoing?.edges.has(index);
     if (!enters && !leaves) return dim;
-    if (result.direction === 'focus') {
+    if (result.direction === 'focus' || result.endpoint) {
       // In Focus the last incident edge sets a reciprocal neighbor's outline.
       if (enters) nodes.set(source, input);
       else nodes.set(target, output);
     }
     return enters && (!leaves || target === result.anchor) ? input : output;
   });
-  if (result.direction !== 'focus') {
+  if (result.nodes && result.direction !== 'focus') {
     for (const id of result.nodes) nodes.set(id, outgoing?.nodes.has(id) ? output : input);
   }
-  nodes.set(result.anchor, { color: palette.focus, width: 4 });
+  const selected = { color: palette.focus, width: 4 };
+  nodes.set(result.anchor, selected);
+  if (result.endpoint) nodes.set(result.endpoint, selected);
   return { nodes, edges };
+}
+
+function pathConnections(result) {
+  const { routes, selected } = result;
+  const edges = new Set(selected === null ? routes?.flat() : routes[selected - 1]);
+  return { result, outgoing: { edges } };
 }
 
 // Keep only the latest entry. Clearing it must never reactivate a previous input.
@@ -81,10 +89,39 @@ export function createPreview(source, colorScheme) {
   let direction = 'focus';
   let selection = null;
   let preview;
-  let routes = [];
+  let samples = [];
+  // Keep the original pin separate from temporary or locked endpoint input.
+  let endpointOwner = null;
+  let paths = null;
+  function compare(event) {
+    if (event.type === 'paths') {
+      if (paths || owner?.type !== 'pin' || direction === 'focus') return false;
+      paths = { anchor: owner.id, endpoint: null, locked: false, routes: [], selected: null };
+    } else if (event.type === 'route') {
+      const { selected } = event;
+      if (!paths?.locked || !paths.routes?.length || (selected !== null &&
+          (!Number.isInteger(selected) || selected < 1 || selected > paths.routes.length))) {
+        throw new TypeError('Unknown path choice');
+      }
+      if (selected === paths.selected) return false;
+      paths = { ...paths, selected };
+    } else {
+      if (!ids.has(event.id)) throw new TypeError('Unknown preview node');
+      if (event.id === owner.id) return false;
+      const next = nextOwner(endpointOwner, event);
+      if (next === endpointOwner || (paths.locked && !next)) return false;
+      endpointOwner = next;
+      const endpoint = next?.id ?? null;
+      const locked = next?.type === 'pin';
+      if (endpoint === paths.endpoint && locked === paths.locked) return false;
+      const routes = endpoint === paths.endpoint ? paths.routes : endpoint ? connections.paths(owner.id, endpoint) : [];
+      paths = { anchor: owner.id, endpoint, locked, routes, selected: null };
+    }
+    return true;
+  }
   function pulses(elapsedMs) {
     const phase = elapsedMs % 2000;
-    return phase <= 1600 ? routes.map(sample => sample(phase / 1600)) : [];
+    return phase <= 1600 ? samples.map(sample => sample(phase / 1600)) : [];
   }
   return {
     scene,
@@ -92,14 +129,21 @@ export function createPreview(source, colorScheme) {
     pulses,
     get direction() { return direction; },
     get selection() { return selection; },
+    get paths() { return paths; },
     get pinned() {
       return owner?.type === 'pin' ? owner.id : null;
     },
     apply(event) {
       if (event.type === 'view') {
         if (!['focus', 'upstream', 'downstream', 'both'].includes(event.direction)) throw new TypeError('Unknown view');
-        if (event.direction === direction) return false;
+        if (event.direction === direction && !paths) return false;
         direction = event.direction;
+        paths = endpointOwner = null;
+      } else if (paths && (event.type === 'escape' || event.type === 'canvas')) {
+        paths = endpointOwner = null;
+        if (event.type === 'canvas') owner = null;
+      } else if (paths || event.type === 'paths' || event.type === 'route') {
+        if (!compare(event)) return false;
       } else {
         if (event.type !== 'escape' && event.type !== 'canvas' && !ids.has(event.id)) throw new TypeError('Unknown preview node');
         const previous = owner;
@@ -107,13 +151,13 @@ export function createPreview(source, colorScheme) {
         if (owner === previous) return false;
         if (owner?.id === previous?.id && owner?.type !== 'pin') return false;
       }
-      const active = owner && connections(owner.id, owner.type === 'pin' ? direction : 'focus');
-      selection = owner?.type === 'pin' ? active.result : null;
+      const active = paths ? pathConnections(paths) : owner && connections.trace(owner.id, owner.type === 'pin' ? direction : 'focus');
+      selection = !paths && owner?.type === 'pin' ? active.result : null;
       preview = active && paintConnections(model, active, colors[colorScheme]);
-      routes = [];
-      if (owner?.type === 'pin') {
+      samples = [];
+      if (owner?.type === 'pin' && (!paths || paths.locked)) {
         preview.edges.forEach(({ color }, index) => {
-          if (color) routes.push(measure(scene.edges[index], color));
+          if (color) samples.push(measure(scene.edges[index], color));
         });
       }
       return true;
@@ -128,12 +172,14 @@ export function createPreview(source, colorScheme) {
 
 export function replayPreview({ operation, source, colorScheme, reducedMotion, events, elapsedMs }) {
   if (typeof reducedMotion !== 'boolean' || !Array.isArray(events)) throw new TypeError('Invalid preview request');
-  const trace = operation === 'previewTrace';
+  const paths = operation === 'previewPaths';
+  const trace = operation === 'previewTrace' || paths;
   const pin = operation === 'previewPin' || trace;
   if (pin && (!Number.isSafeInteger(elapsedMs) || elapsedMs < 0)) throw new TypeError('Invalid pin time');
   const preview = createPreview(source, colorScheme);
   if (!preview.scene) return preview;
   for (const event of events) {
+    if (!paths && ['paths', 'route'].includes(event.type)) throw new TypeError('Unknown preview event');
     if (!trace && event.type === 'view') throw new TypeError('Unknown preview event');
     if (!pin && ['click', 'tap', 'enter', 'canvas'].includes(event.type)) throw new TypeError('Unknown preview event');
     preview.apply(event);
@@ -141,5 +187,6 @@ export function replayPreview({ operation, source, colorScheme, reducedMotion, e
   const svg = preview.svg(pin && !reducedMotion ? elapsedMs : undefined);
   const response = { status: 'ok', scene: preview.scene, svg, targets: preview.nodes.map(node => node.id) };
   if (trace) response.trace = preview.direction === 'focus' ? null : preview.selection;
+  if (paths) response.paths = preview.paths;
   return response;
 }

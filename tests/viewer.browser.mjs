@@ -192,13 +192,9 @@ test('click, tap and Enter each pin once and cancel earlier frames', async t => 
   await check('first', 2, 0, 0);
 });
 
-test('mounted Trace keeps the drawing, inputs and pin clock stable through view and motion changes', async t => {
-  const page = await viewerPage(t, { hasTouch: true, reducedMotion: 'no-preference' });
-  const source = 'graph LR; a[Open] --> b[Sort] --> c[Pack] --> d[Send]; i[Idle]';
-  const { view, advance, check } = await timedViewer(page, source);
+function controls(page, view) {
   const positions = () => view.evaluate(({ targets }) =>
     targets.map(target => target.getBoundingClientRect().toJSON()));
-  const initial = await positions();
   const status = () => page.getByRole('status').textContent();
   const button = name => page.getByRole('button', { name, exact: true });
   const center = async name => {
@@ -208,6 +204,15 @@ test('mounted Trace keeps the drawing, inputs and pin clock stable through view 
   const active = name => button(name).evaluate(button =>
     button.matches(':focus-visible') && getComputedStyle(button).outlineStyle !== 'none');
   const selected = name => button(name).getAttribute('aria-pressed');
+  return { positions, status, button, center, active, selected };
+}
+
+test('mounted Trace keeps the drawing, inputs and pin clock stable through view and motion changes', async t => {
+  const page = await viewerPage(t, { hasTouch: true, reducedMotion: 'no-preference' });
+  const source = 'graph LR; a[Open] --> b[Sort] --> c[Pack] --> d[Send]; i[Idle]';
+  const { view, advance, check } = await timedViewer(page, source);
+  const { positions, status, button, center, active, selected } = controls(page, view);
+  const initial = await positions();
   assert.equal(await selected('Focus'), 'true');
   assert.equal(await button('Both').count(), 0);
   for (const name of ['Open', 'Sort', 'Pack', 'Send', 'Idle', 'Focus', 'Trace']) {
@@ -260,6 +265,98 @@ test('mounted Trace keeps the drawing, inputs and pin clock stable through view 
     const before = root.querySelector('svg');
     detach();
     root.querySelector('[data-view=trace]').click();
+    return !pending.size && root.querySelector('svg') === before;
+  }));
+});
+
+test('mounted comparison previews quietly and preserves keyboard focus, geometry and the pin clock', async t => {
+  const page = await viewerPage(t, { hasTouch: true, reducedMotion: 'no-preference' });
+  const source = 'graph LR; a[Open] --> b[Sort] --> c[Pack] --> d[Send]; a --> c';
+  const { view, advance, check } = await timedViewer(page, source);
+  const { positions, status, button, center, active, selected } = controls(page, view);
+  const initial = await positions();
+  const click = async name => page.mouse.click(...await center(name));
+  const key = name => page.keyboard.press(name);
+  const compare = 'Compare paths';
+  await click('Trace');
+  assert.equal(await button(compare).count(), 0);
+  await click('Open');
+  await advance(400);
+  await click(compare);
+  assert.match(await status(), /Choose an endpoint.*Open/);
+  await page.mouse.move(...await center('Send'));
+  assert.match(await status(), /Preview.*2 paths from Open to Send.*2 hops, 3 hops/);
+  await check('a', 0, 0);
+  await page.mouse.move(0, 0);
+  assert.match(await status(), /Choose an endpoint/);
+  for (const name of ['Trace', 'Focus', 'Send']) {
+    await key('Shift+Tab');
+    assert.ok(await active(name));
+  }
+  assert.match(await status(), /Preview.*2 paths/);
+  await advance(400);
+  await key('Enter');
+  assert.ok(await active('Send'));
+  assert.equal(await selected('All'), 'true');
+  await check('a', 4, 1, 0.5);
+  for (const name of ['Focus', 'Trace', compare, 'All', '1 · 2 hops', '2 · 3 hops']) {
+    await key('Tab');
+    assert.ok(await active(name), name);
+  }
+  await key('Enter');
+  assert.ok(await active('2 · 3 hops'));
+  assert.match(await status(), /2 paths from Open to Send.*Path 2 · 3 hops/);
+  await page.mouse.move(...await center('Sort'));
+  await check('a', 3, 1, 0.5);
+  assert.deepEqual(await positions(), initial);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(({ pending }) => !pending.size, view, { polling: 10 });
+  await check('a', 0, 0);
+  assert.equal(await selected('2 · 3 hops'), 'true');
+  await advance(400);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.waitForFunction(({ pending }) => pending.size, view, { polling: 10 });
+  await check('a', 3, 1, 0.75);
+  await key('Escape');
+  assert.ok(await active(compare));
+  assert.equal(await status(), 'Both · Open · 3 other nodes');
+  await check('a', 4, 1, 0.75);
+  assert.deepEqual(await positions(), initial);
+  await key('Escape');
+  await check(null, 0, 0);
+});
+
+test('touch recovers from empty and excessive answers, resets the choice and detaches cleanly', async t => {
+  const page = await viewerPage(t, { hasTouch: true, reducedMotion: 'no-preference' });
+  const source = 'graph LR; a --> b --> c --> d --> e --> f; a --> b; b --> c; c --> d; d --> e; e --> f; idle';
+  const { view, check } = await timedViewer(page, source);
+  const { center, status, selected } = controls(page, view);
+  const tap = async name => page.touchscreen.tap(...await center(name));
+  for (const name of ['a', 'Trace', 'Compare paths', 'idle']) await tap(name);
+  assert.match(await status(), /No path from a to idle/);
+  assert.equal(await page.locator('[data-route]').count(), 0);
+  await check('a', 0, 0);
+  await tap('f');
+  assert.match(await status(), /More than 16 paths from a to f/);
+  assert.equal(await page.locator('[data-route]').count(), 0);
+  await check('a', 0, 0);
+  await tap('e');
+  assert.equal(await page.locator('[data-route]').count(), 17);
+  assert.match(await status(), /16 paths from a to e · All · 4 hops each/);
+  assert.equal(await selected('All'), 'true');
+  await check('a', 8, 1, 0);
+  await tap('16 · 4 hops');
+  assert.match(await status(), /16 paths from a to e · Path 16 · 4 hops/);
+  await check('a', 4, 1, 0);
+  await tap('b');
+  assert.equal(await selected('All'), 'true');
+  assert.match(await status(), /2 paths from a to b/);
+  await check('a', 2, 1, 0);
+  assert.ok(await view.evaluate(({ root, detach, pending }) => {
+    const before = root.querySelector('svg');
+    detach();
+    root.querySelector('[data-route="1"]').click();
+    root.querySelector('[data-view=paths]').click();
     return !pending.size && root.querySelector('svg') === before;
   }));
 });
