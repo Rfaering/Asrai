@@ -1,11 +1,3 @@
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-
-export function sampleTime(from, elapsed, duration) {
-  if (elapsed >= duration - from) return duration;
-  const step = reducedMotion.matches ? 1000 : 1;
-  return from + Math.floor(Math.max(0, elapsed) / step) * step;
-}
-
 // Scope each arrow definition to its inline SVG, preserving the edge's
 // choice of the default or highlighted arrowhead.
 export function parseDiagram(xml, id) {

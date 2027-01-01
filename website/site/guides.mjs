@@ -1,27 +1,18 @@
-function delivery(route, handoff) {
-  return `animated-flowchart LR
-  shop(Shop) --> depot(Depot) --> ${route}
-
-animation {
-  at 0ms activate shop
-  move shop -> depot from 300ms to 1900ms with handoff
-  at 1900ms complete shop over 300ms
-  at 1900ms activate depot
-  move depot -> home from 2700ms to 4400ms with ${handoff}
-  at 4400ms complete depot over 300ms
-  at 4400ms activate home
-  at 4900ms complete home over 300ms
-}`;
-}
+import { cafeSource } from './cafe-source.mjs';
 
 export const guides = [
   {
     slug: 'decisions',
     name: 'Decisions',
-    summary: 'Draw two answers, compare routes and loop back for another check.',
-    title: 'Is the birthday cake ready?',
-    intro: 'Use the toothpick test to decide whether to bake the cake longer. Try two ways to draw the trip back to the oven, then add a second check.',
+    summary: 'Compare two café routes, then draw a decision and loop back to the oven.',
     steps: [
+      {
+        title: 'Two paths to Pickup',
+        explanation: 'Pin Order desk and select Trace. Choose Compare paths, then Pickup to lock both routes.',
+        exercise: 'Switch between 1 and 2. Barista and Kitchen both lead to Pack order. Why do two three-hop routes light up only five arrows? Press Escape to return to the trace.',
+        source: cafeSource('dark'),
+        compare: true,
+      },
       {
         title: 'Draw both answers',
         explanation: 'Start with `flowchart LR` to read from left to right. Braces `{ }` make a decision diamond. Put each answer between `|` marks on its arrow.',
@@ -58,40 +49,13 @@ export const guides = [
       },
       {
         title: 'Finish the birthday cake',
-        explanation: 'Add a beginning and an ending. Parentheses `( )` give those steps rounded corners. Chain arrows on one line to connect the timer, the check and the question.',
+        explanation: 'Use parentheses around `Timer` to round the first step. Chain arrows to connect the timer, the toothpick test and the question.',
         exercise: 'Follow Yes once, then No. Change “Add frosting and candles” to “Add strawberries”. The loop stays the same.',
         source: `flowchart LR
-  timer(The timer rings) --> test[Check the toothpick] --> wet{Is there wet batter on it?}
-  wet -->|Yes| bake[Bake for 5 more minutes]
+  timer(Timer) --> test[Check the toothpick] --> wet{Wet batter?}
+  wet -->|Yes| bake[Bake 5 min]
   bake --> test
-  wet -->|No| cool[Let the cake cool] --> party(Add frosting and candles)`,
-      },
-    ],
-  },
-  {
-    slug: 'animation',
-    name: 'Animation',
-    summary: 'Show when a step changes and move a parcel between stops.',
-    title: 'Where’s my parcel?',
-    intro: 'Follow a parcel from the shop to your door. Compare the straight route with one that turns twice after the depot. Press Play or drag either slider to follow the parcel.',
-    steps: [
-      {
-        title: 'Complete the delivery',
-        explanation: 'In the `animation` block, each `move` sets a departure and arrival time. `with handoff` eases the parcel between stops. Each `complete` cue draws a check `over 300ms`.',
-        exercise: [
-          'Move the second departure from 2700ms to 3500ms to make the parcel wait longer.',
-          'Or change `complete depot` to `deactivate depot` at 4400ms. Depot fades back to idle. Only Shop and Home finish with checks.',
-          'To follow the parcel by color, press Reset. Add `highlight amber` after `with handoff` on the first move and `highlight green` on the second. Press Play. The parcel matches each arrow until it arrives, then the arrow turns gray again.',
-        ].join('\n\n'),
-        durationMs: 5500,
-        source: delivery('home(Home)', 'handoff'),
-      },
-      {
-        title: 'Follow a bent route',
-        explanation: 'Depot now has two destinations. The parcel is going to Home, so `with routed handoff` makes it follow the arrow down before Locker and then turn right into Home.',
-        exercise: 'Pause between the bends at 3.763 seconds. Remove `routed` from the second move to see why it matters. Reset restores the bent route.',
-        durationMs: 5500,
-        source: delivery('locker(Locker)\n  depot --> home(Home)', 'routed handoff'),
+  wet -->|No| cool[Cool on a rack] --> party[Add frosting and candles]`,
       },
     ],
   },
@@ -99,8 +63,6 @@ export const guides = [
     slug: 'grouping',
     name: 'Grouping',
     summary: 'Put related steps together and nest smaller groups inside them.',
-    title: 'How does a café order reach you?',
-    intro: 'Follow an order from the counter to the kitchen. See what the cashier keeps, what the customer takes away and which stations prepare the order.',
     steps: [
       {
         title: 'Put the counter steps together',
@@ -166,10 +128,20 @@ export const guides = [
   {
     slug: 'styling',
     name: 'Styling',
-    summary: 'Choose colors for steps, labels and arrows.',
-    title: 'Design a lemonade stand',
-    intro: 'Keep the same three steps and change their appearance. Start with a splash of lemon yellow, then match the text, outlines and arrows.',
+    summary: 'Compare palettes, then pick colors for steps, labels and arrows.',
     steps: [
+      {
+        title: 'Compare diagram styles',
+        explanation: 'Compare four palettes on the same recipe, in light or dark mode.',
+        exercise: 'Pin Mix to see what goes into each glass. Rename Mix to Stir in the source, then change styles. The recipe stays yours.',
+        palettes: true,
+        source: `flowchart LR
+  lemons[Lemons] --> squeeze[Squeeze] --> mix[Mix]
+  sugar[Sugar] --> syrup[Make syrup] --> mix
+  water[Water] --> chill[Chill] --> mix
+  mix --> ice[Add ice] --> serve[Serve]
+  mix --> mint[Add mint] --> serve`,
+      },
       {
         title: 'Give the steps a fill',
         explanation: 'Place a settings block between two lines of `---` before the chart. Set `theme` to `base`, then use `primaryColor` to fill every step. Keep the quotes around the color.',
@@ -179,6 +151,7 @@ config:
   theme: base
   themeVariables:
     primaryColor: "#fff095"
+    primaryTextColor: "#3d341b"
 ---
 flowchart LR
   a(Squeeze) --> b[Mix] --> c(Serve)`,
@@ -209,7 +182,7 @@ config:
     primaryColor: "#fff095"
     primaryBorderColor: "#8f600e"
     primaryTextColor: "#54370c"
-    lineColor: "#397449"
+    lineColor: "#638672"
 ---
 flowchart LR
   a(Squeeze) --> b[Mix] --> c(Serve)`,

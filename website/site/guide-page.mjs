@@ -1,106 +1,106 @@
-import { setCafeVisible } from './cafe.mjs';
 import { guides } from './guides.mjs';
-import { mountExample } from './guide-example.mjs';
+import { showDiagram } from './diagram.mjs';
 
 const home = document.querySelector('#home');
 const homeTitle = document.title;
+const welcome = document.querySelector('#welcome');
+const lesson = document.querySelector('#lesson');
+const exercise = document.querySelector('#exercise');
+const steps = document.querySelector('#steps');
 const reader = document.querySelector('#reader');
 const indexLink = document.querySelector('.repository a[href="#guides"]');
-const template = document.querySelector('#lesson');
-const drafts = new Map();
-let examples = [];
 
-function element(tag, text) {
+function element(tag, text = '') {
   const node = document.createElement(tag);
   node.textContent = text;
   return node;
 }
 
-function guideLink(guide, text) {
-  const link = element('a', text);
-  link.href = guide ? `#guides/${guide.slug}` : '#guides';
-  return link;
+function link(href, text) {
+  const anchor = element('a', text);
+  anchor.href = href;
+  return anchor;
+}
+
+function lessonURL(guide, i) {
+  return '#guides/' + guide.slug + (i ? '/' + (i + 1) : '');
 }
 
 function index() {
-  const intro = element('div');
-  intro.className = 'intro';
-  intro.append(element('h1', 'Flowchart guides'),
-    element('p', 'Pick a story. Edit the source in each step to see how the diagram changes.'));
   const tiles = element('div');
   tiles.className = 'tiles';
   for (const guide of guides) {
-    const link = guideLink(guide);
+    const card = link(lessonURL(guide, 0));
     const art = element('img');
-    art.src = `./${guide.slug}.svg`;
+    art.src = './' + guide.slug + '.svg';
     art.alt = '';
-    link.append(art, element('h2', guide.name), element('p', guide.summary));
-    tiles.append(link);
+    const action = element('span', guide.steps.length + ' lessons →');
+    card.append(art, element('h2', guide.name), element('p', guide.summary), action);
+    tiles.append(card);
   }
-  reader.append(intro, tiles);
+  reader.replaceChildren(element('h1', 'Flowchart guides'),
+    element('p', 'Explore a diagram, then open its source to make it yours.'), tiles);
 }
 
-// Backticks in the editorial copy mark inline syntax. Drafts never become HTML.
-function appendCopy(parent, copy) {
-  copy.split('`').forEach((part, i) => parent.append(i % 2 ? element('code', part) : part));
+function copy(node, text) {
+  node.replaceChildren(...text.split('`').map((part, i) => i % 2 ? element('code', part) : part));
 }
 
-function story(guide) {
-  const heading = element('header');
-  heading.className = 'story-title';
-  heading.append(guideLink(null, 'All guides'), ' / ', guide.name,
-    element('h1', guide.title), element('p', guide.intro));
-  reader.append(heading);
-  for (const [i, step] of guide.steps.entries()) {
-    const section = template.content.firstElementChild.cloneNode(true);
-    const title = section.querySelector('h2');
-    title.id = `${guide.slug}-${i + 1}`;
-    section.setAttribute('aria-labelledby', title.id);
-    if (guide.steps.length > 1) title.append(element('span', String(i + 1)), ' ');
-    title.append(step.title);
-    appendCopy(section.querySelector('.explanation'), step.explanation);
-    appendCopy(section.querySelector('.exercise'), step.exercise);
-    reader.append(section);
-    if (!drafts.has(step)) drafts.set(step, { source: step.source, ms: 0 });
-    examples.push(mountExample(section, step, drafts.get(step), pauseAll));
-  }
+function showLesson(guide, i) {
+  const step = guide.steps[i];
+  const select = element('select');
+  select.setAttribute('aria-label', 'Choose a lesson in ' + guide.name);
+  guide.steps.forEach((item, j) => {
+    select.add(new Option((j + 1) + '. ' + item.title, lessonURL(guide, j)));
+  });
+  select.selectedIndex = i;
+  select.onchange = () => { location.hash = select.value; };
+  const path = element('div');
+  path.append(link('#guides', 'Guides'), ' / ', element('strong', guide.name));
+  const controls = element('div');
+  if (i) controls.append(link(lessonURL(guide, i - 1), '← Back'));
+  controls.append(select);
   const next = guides[(guides.indexOf(guide) + 1) % guides.length];
-  const nav = element('nav');
-  nav.className = 'story-nav';
-  nav.setAttribute('aria-label', 'Continue reading');
-  nav.append(guideLink(null, 'All guides'), guideLink(next, `Next guide · ${next.name}`));
-  reader.append(nav);
+  controls.append(i + 1 < guide.steps.length ? link(lessonURL(guide, i + 1), 'Next →')
+    : link(lessonURL(next, 0), next.name + ' →'));
+  steps.replaceChildren(path, controls);
+  lesson.querySelector('h1').textContent = step.title;
+  copy(lesson.querySelector('p'), step.explanation);
+  copy(exercise.querySelector('p'), step.exercise);
+  document.title = step.title + ' · ' + guide.name + ' · Asrai';
+  showDiagram(step);
 }
 
-function pauseAll() {
-  for (const example of examples) example.pause();
-}
-
-function navigate() {
-  for (const example of examples) example.dispose();
-  examples = [];
-  reader.replaceChildren();
-  const guide = guides.find(item => location.hash === `#guides/${item.slug}`);
-  const showReader = Boolean(guide || location.hash === '#guides');
-  home.hidden = showReader;
-  setCafeVisible(!showReader);
-  reader.hidden = !showReader;
-  if (guide) story(guide);
-  else if (showReader) index();
-  document.title = showReader ? `${guide?.name ?? 'Flowchart guides'} — Asrai` : homeTitle;
-  if (showReader) indexLink.setAttribute('aria-current', guide ? 'location' : 'page');
+function navigate(event) {
+  const [route, slug, page] = location.hash.split('/');
+  const guide = route === '#guides' && guides.find(item => item.slug === slug);
+  const i = page ? Number(page) - 1 : 0;
+  const inLesson = Boolean(guide && Number.isInteger(i) && guide.steps[i]);
+  const atIndex = route === '#guides' && !inLesson;
+  if (atIndex && location.hash !== '#guides') history.replaceState(null, '', '#guides');
+  home.hidden = atIndex;
+  reader.hidden = !atIndex;
+  if (!atIndex) reader.replaceChildren();
+  steps.hidden = lesson.hidden = exercise.hidden = !inLesson;
+  welcome.hidden = inLesson;
+  if (route === '#guides') indexLink.setAttribute('aria-current', atIndex ? 'page' : 'location');
   else indexLink.removeAttribute('aria-current');
-  const title = (showReader ? reader : home).querySelector('h1');
+  if (atIndex) {
+    showDiagram(null);
+    index();
+    document.title = 'Flowchart guides · Asrai';
+  } else if (inLesson) {
+    showLesson(guide, i);
+  } else {
+    document.title = homeTitle;
+    showDiagram();
+  }
+  const title = (atIndex ? reader : inLesson ? lesson : welcome).querySelector('h1');
   title.tabIndex = -1;
-  title.focus({ preventScroll: true });
+  if (event) title.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
 indexLink.hidden = false;
-if (location.hash.startsWith('#guides')) navigate();
-else setCafeVisible(true);
+navigate();
 window.addEventListener('hashchange', navigate);
-window.addEventListener('pagehide', pauseAll);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pauseAll();
-});

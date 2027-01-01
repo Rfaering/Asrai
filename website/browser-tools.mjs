@@ -32,20 +32,6 @@ export async function capture(page, name) {
   }
 }
 
-// Read the arrow each edge actually references, including the site's CSS.
-export async function routeColors(diagram) {
-  return diagram.locator('svg').evaluate(svg => {
-    const edges = [...svg.querySelectorAll('path[marker-end]')].map(edge => {
-      const id = edge.getAttribute('marker-end').match(/^url\(#(.+)\)$/)[1];
-      const arrow = document.getElementById(id);
-      if (!svg.contains(arrow)) throw new Error('Arrow outside this diagram');
-      return [getComputedStyle(edge).stroke, getComputedStyle(arrow.querySelector('path')).fill];
-    });
-    const ball = svg.querySelector('[data-animation-marker]');
-    return { edges, ball: ball ? getComputedStyle(ball).fill : null };
-  });
-}
-
 export async function controlClock(page) {
   await page.addInitScript(() => {
     let time = 0;
@@ -57,18 +43,18 @@ export async function controlClock(page) {
       return id;
     };
     window.cancelAnimationFrame = handle => callbacks.delete(handle);
-    window.advancePlaybackTo = timestamp => {
+    window.advanceTo = timestamp => {
       time = timestamp;
       const current = [...callbacks.values()];
       callbacks.clear();
       for (const frame of current) frame(time);
     };
   });
-  return ms => page.evaluate(time => window.advancePlaybackTo(time), ms);
+  return ms => page.evaluate(time => window.advanceTo(time), ms);
 }
 
 // Hold or reject a real browser request without changing the shipped engine.
-export async function interceptFrame(page, body) {
+export async function interceptRender(page, body) {
   await page.route('**/engine/index.mjs', async route => {
     const response = await route.fetch();
     const source = (await response.text()).replace('export async function execute(', 'async function original(');

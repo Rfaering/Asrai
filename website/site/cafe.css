@@ -1,4 +1,4 @@
-body:has(#home:not([hidden])) .page-width { width: min(87rem, calc(100% - clamp(2rem, 9vw, 10rem))); }
+.page-width { width: min(87rem, calc(100% - clamp(2rem, 9vw, 10rem))); }
 .masthead-inner { min-height: 4.25rem; }
 .repository a { text-decoration: none; }
 .repository a:hover { text-decoration: underline; }
@@ -20,7 +20,7 @@ body:has(#home:not([hidden])) .page-width { width: min(87rem, calc(100% - clamp(
 .cup { height: 1.08em; }
 #invitation { color: var(--quiet); font-size: 1.04rem; line-height: 1.5; margin-top: .6rem; }
 .cafe-actions:not([hidden]), #tools:not([hidden]) { display: flex; align-items: center; gap: .65rem; }
-.cafe-actions button, #tools button, #cafe-editor button {
+.cafe-actions :where(button:not([hidden])), #tools button, #cafe-editor button {
   display: inline-flex;
   align-items: center;
   justify-content: center;

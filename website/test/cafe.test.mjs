@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { browser, url, capture, controlClock, interceptFrame } from '../browser-tools.mjs';
+import { browser, url, capture, controlClock, interceptRender } from '../browser-tools.mjs';
 
 async function open(t, options = {}, setup) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, ...options });
@@ -116,7 +118,7 @@ test('touch, theme, zoom, reset and motion preference on a narrow phone', async 
 
 test('drafts dispose selected targets, recover from diagnostics and show static-only group arrows', async t => {
   const { page, viewer, desk, status } = await open(t, {}, page =>
-    interceptFrame(page, "if (request.source === 'invalid') await new Promise(resolve => window.release = resolve);"));
+    interceptRender(page, "if (request.source === 'invalid') await new Promise(resolve => window.release = resolve);"));
   await desk.click();
   assert.equal(await desk.getAttribute('aria-pressed'), 'true');
   await page.locator('#edit').click();
@@ -145,7 +147,7 @@ test('drafts dispose selected targets, recover from diagnostics and show static-
   assert.match(await status(), /2 paths from Order desk/);
 });
 
-test('guide navigation keeps the draft but detaches the viewer, and both storyboards are linked', async t => {
+test('guide navigation keeps the draft but detaches the viewer', async t => {
   const { page, desk, status } = await open(t);
   await page.locator('#edit').click();
   const source = page.locator('#cafe-source');
@@ -158,9 +160,30 @@ test('guide navigation keeps the draft but detaches the viewer, and both storybo
   await desk.waitFor();
   assert.match(await source.inputValue(), /Bill/);
   assert.match(await status(), /Pin a node/);
-  await page.getByRole('link', { name: 'Animations' }).click();
-  await page.getByRole('button', { name: 'Simple steps' }).click();
-  await page.getByRole('button', { name: 'Two handoffs' }).click();
-  await page.getByRole('link', { name: 'Asrai', exact: true }).click();
-  await desk.waitFor();
+});
+
+test('homepage and guides load the reviewed engine and viewer from the same pin', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const modules = new Map();
+  page.on('response', r => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith('/Asrai/engine/')) modules.set(path.slice('/Asrai/engine/'.length), r);
+  });
+  const pin = JSON.parse(await readFile(new URL('../engine.json', import.meta.url), 'utf8'));
+  assert.deepEqual(await (await page.request.get(url + 'engine.json')).json(), pin);
+  assert.equal(pin.commit, '54c666bca37d4896c7cbb2eeb97601a3ddf77695');
+  assert.equal(pin.report, 'https://github.com/Rfaering/Asrai/actions/runs/53191054458/job/164720564519');
+  await page.goto(url);
+  for (const spec of ['flowchart-core', 'paths']) {
+    const href = 'https://github.com/Rfaering/Asrai/blob/' + pin.commit + '/specs/' + spec + '.md';
+    assert.equal(await page.locator('a[href="' + href + '"]').count(), 1);
+  }
+  await page.goto(url + '#guides/styling');
+  await page.locator('[data-target-id=mix]').waitFor();
+  assert.ok(modules.has('index.mjs') && modules.has('viewer.mjs'));
+  for (const [module, response] of modules) {
+    const expected = execFileSync('git', ['show', pin.commit + ':src/' + module]);
+    assert.deepEqual(await response.body(), expected, module);
+  }
 });
