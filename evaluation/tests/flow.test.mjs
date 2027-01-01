@@ -18,7 +18,7 @@ test('all 26 extensions retain their executable checks, including work outside t
   const links = (await json('factory/github-issues.json')).issues;
   assert.equal(work.length,26);
   assert.deepEqual(work.filter(c => capabilityStage(c,accepted) === 'blocked').map(c=>c.id),
-    ['FC034','FC035','FC045']);
+    ['FC034','FC035','FC042','FC044','FC045']);
   for (const [index,c] of work.entries()) {
     if (index < 15) {
       assert.equal(nextCapability({capabilities:work,accepted}).id,c.id);

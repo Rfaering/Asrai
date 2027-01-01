@@ -29,6 +29,17 @@ export function projection(model, folded) {
   return { visible, edgeIndices, drawing: { ...model, nodes: [...nodes.values()], edges, subgraphs } };
 }
 
+// The ordinary themed export permits optional ports. In these two viewer
+// examples every directed arrow must keep its actual port and attached tip.
+export function foldMarkerFailures(drawing) {
+  return drawing.edges.flatMap(({ trace }, i) => {
+    const failures = [];
+    if (trace?.start !== 'port') failures.push('fold source port missing or displaced: ' + i);
+    if (trace?.end !== 'arrow') failures.push('fold arrowhead missing or displaced: ' + i);
+    return failures;
+  });
+}
+
 export function stableBoxes(scene, rest, folded) {
   if (scene.width !== rest.width || scene.height !== rest.height) return false;
   const fixed = (a, b) => a.every(box => equal(box, b.find(other => other.id === box.id)));
@@ -61,6 +72,7 @@ export async function exerciseFold({ page, read, inspect, model, rest, expected,
   const expand = id => ({ type: 'expand', id });
   const one = [group];
   const controls = new Map();
+  const proxies = new Map();
   async function check(events, folded, { paths = null, trace = null, groupPin = null, paint } = {}, ms = elapsedMs) {
     const { visible, edgeIndices, drawing } = projection(model, folded);
     const actual = await read(events, ms);
@@ -73,6 +85,11 @@ export async function exerciseFold({ page, read, inspect, model, rest, expected,
     requireMatch(actual.scene.edges.every((edge, i) => edge.source === drawing.edges[i].source &&
       edge.target === drawing.edges[i].target), 'visible edge order differs');
     requireMatch(stableBoxes(actual.scene, rest.scene, folded), 'fold moved a box or resized the canvas');
+    for (const id of folded) {
+      const box = actual.scene.nodes.find(node => node.id === id);
+      if (!proxies.has(id)) proxies.set(id, box);
+      requireMatch(equal(proxies.get(id), box), 'another fold moved ' + id);
+    }
     const key = folded.join(',');
     const control = controls.get(key);
     if (!control) {
@@ -97,7 +114,11 @@ export async function exerciseFold({ page, read, inspect, model, rest, expected,
 
   await check([], []);
   await check([fold(group)], one);
-  if (alsoFold) await check([fold(group), fold(alsoFold)], [group, alsoFold]);
+  if (alsoFold) {
+    await check([fold(alsoFold)], [alsoFold]);
+    await check([fold(group), fold(alsoFold)], [group, alsoFold]);
+    await check([fold(alsoFold), fold(group)], [group, alsoFold]);
+  }
   const pin = id => [{ type: 'click', id }, { type: 'view', direction: 'both' }];
   const select = selected => ({ type: 'route', selected });
   const members = model.subgraphs.find(g => g.id === group).nodeIds;
@@ -136,6 +157,9 @@ export async function exerciseFold({ page, read, inspect, model, rest, expected,
       const both = [...folded, fold(alsoFold)];
       await check(both, [group, alsoFold], state(choice));
       requireMatch(equal(saved, await check([...both, expand(alsoFold)], one, state(choice))), 'expanded the wrong group');
+      const other = [...both, expand(group)];
+      await check(other, [alsoFold], state(choice));
+      requireMatch(equal(original, await check([...other, expand(alsoFold)], [], state(choice))), 'two folds lost choice');
     }
   }
   if (member) {

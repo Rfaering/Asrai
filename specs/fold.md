@@ -99,7 +99,7 @@ end
 
 Fold Access. Web app reaches Balancer. The arrow into Accounts starts at Auth. No arrow gets you from Balancer to Auth. Comparing **Web app → Accounts** must report **No path** whether you fold before or after choosing the pair. Keep the two outlines and dim every arrow. Searching the visible diagram would give a false answer.
 
-Compare Mobile with Backup instead. Two entries into API gateway and two ways to continue to Database give four [paths](paths.md#four-paths-then-none). Choose path 4 through Auth, Queue and Worker. With Access folded, fold Jobs separately. Keep the original six hops and the chosen route. Hide Queue → Worker and Queue → Analytics. Keep the arrows into and out of Jobs lit. Reopen Jobs alone. Access must stay folded. Open it too and recover the original comparison.
+Compare Mobile with Backup instead. Two entries into API gateway and two ways to continue to Database give four [paths](paths.md#four-paths-then-none). Choose path 4 through Auth, Queue and Worker. With Access folded, fold Jobs separately. Keep the original six hops and the chosen route. Hide Queue → Worker and Queue → Analytics. Keep the arrows into and out of Jobs lit. The compact Access box must stay fixed when Jobs folds. Folding Jobs first and Access second gives the same drawing. Reopen either group alone. The other must stay folded. Open it too and recover the original comparison.
 
 ## Drawing and interaction rules
 
