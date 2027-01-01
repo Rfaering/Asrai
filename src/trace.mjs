@@ -1,3 +1,5 @@
+import { findRoutes } from './paths.mjs';
+
 // Index the ordered graph once. A walk visits nodes only once, but keeps
 // every traversed edge, including parallel lanes and returns to the anchor.
 function walk(graph, anchor, direction, immediate) {
@@ -16,11 +18,11 @@ function walk(graph, anchor, direction, immediate) {
 
 export function indexConnections(model) {
   const graph = new Map(model.nodes.map(({ id }) => [id, { incoming: [], outgoing: [] }]));
-  model.edges.forEach(({ source, target }, index) => {
-    graph.get(source).outgoing.push({ index, neighbor: target });
-    graph.get(target).incoming.push({ index, neighbor: source });
+  model.edges.forEach(({ source, target, directed }, index) => {
+    graph.get(source).outgoing.push({ index, neighbor: target, directed });
+    graph.get(target).incoming.push({ index, neighbor: source, directed });
   });
-  return (anchor, direction) => {
+  function trace(anchor, direction) {
     const immediate = direction === 'focus';
     const incoming = direction === 'downstream' ? null : walk(graph, anchor, 'incoming', immediate);
     const outgoing = direction === 'upstream' ? null : walk(graph, anchor, 'outgoing', immediate);
@@ -35,5 +37,6 @@ export function indexConnections(model) {
       if (incoming?.edges.has(index) || outgoing?.edges.has(index)) edges.push(index);
     }
     return { incoming, outgoing, result: { anchor, direction, nodes, edges } };
-  };
+  }
+  return { trace, paths: (anchor, endpoint) => findRoutes(graph, anchor, endpoint) };
 }

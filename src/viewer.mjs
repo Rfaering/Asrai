@@ -1,4 +1,26 @@
 import { createPreview } from './preview.mjs';
+import { pathLimit } from './paths.mjs';
+
+function hops(route) {
+  return `${route.length} hop${route.length === 1 ? '' : 's'}`;
+}
+
+function pathStatus({ anchor, endpoint, locked, routes, selected }, labels) {
+  const from = labels.get(anchor);
+  if (!endpoint) return `Choose an endpoint to compare paths from ${from}.`;
+  const pair = `from ${from} to ${labels.get(endpoint)}`;
+  const prefix = locked ? '' : 'Preview · ';
+  if (!routes?.length) {
+    const message = routes ? 'No path' : `More than ${pathLimit} paths`;
+    return `${prefix}${message} ${pair}. Choose another endpoint.`;
+  }
+  const count = `${routes.length} path${routes.length === 1 ? '' : 's'}`;
+  const summary = `${prefix}${count} ${pair}`;
+  if (selected !== null) return `${summary} · Path ${selected} · ${hops(routes[selected - 1])}`;
+  const lengths = [...new Set(routes.map(hops))];
+  const each = routes.length > 1 && lengths.length === 1 ? ' each' : '';
+  return `${summary} · All · ${lengths.join(', ')}${each}`;
+}
 
 function addControls(root, preview, colorScheme, apply, options) {
   const document = root.ownerDocument;
@@ -14,8 +36,9 @@ function addControls(root, preview, colorScheme, apply, options) {
       border-top: 1px solid light-dark(#c2cfc5, #40594e);
     }
     .choices { display: flex; flex-wrap: wrap; gap: 12px; }
-    .choices [role=group] {
+    .choices [role=group]:not([hidden]) {
       display: flex;
+      flex-wrap: wrap;
       padding: 3px;
       border-radius: 10px;
       background: light-dark(#e2eae0, #20352e);
@@ -31,6 +54,7 @@ function addControls(root, preview, colorScheme, apply, options) {
       cursor: pointer;
     }
     .choices button:hover { text-decoration: underline; }
+    .choices button:disabled { opacity: 0.55; cursor: default; text-decoration: none; }
     .choices button[aria-pressed=true] {
       background: light-dark(#215f47, #d9fd79);
       color: light-dark(white, #10201c);
@@ -72,17 +96,54 @@ function addControls(root, preview, colorScheme, apply, options) {
   }
   group('View', ['Focus', 'Trace']);
   const directions = group('Trace direction', ['Upstream', 'Downstream', 'Both']);
+  const compare = document.createElement('button');
+  compare.type = 'button';
+  compare.textContent = 'Compare paths';
+  compare.dataset.view = 'paths';
+  compare.addEventListener('click', () => apply({ type: preview.paths ? 'escape' : 'paths' }), options);
+  choices.append(compare);
+  const routes = group('Paths', []);
+  routes.addEventListener('click', event => {
+    const choice = event.target.dataset.route;
+    if (choice) apply({ type: 'route', selected: choice === 'all' ? null : Number(choice) });
+  }, options);
+  let shown;
+  function showRoutes(paths) {
+    const list = paths?.locked && paths.routes?.length ? paths.routes : null;
+    if (shown !== list) {
+      if (routes.contains(root.activeElement)) compare.focus();
+      shown = list;
+      routes.hidden = !list;
+      routes.replaceChildren();
+      if (list) [null, ...list].forEach((route, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.route = route ? String(i) : 'all';
+        button.textContent = route ? `${i} · ${hops(route)}` : 'All';
+        routes.append(button);
+      });
+    }
+    for (const [i, button] of Array.from(routes.children).entries()) {
+      button.setAttribute('aria-pressed', String(i === (paths.selected ?? 0)));
+    }
+  }
   const labels = new Map(preview.nodes.map(({ id, label }) => [id, label]));
   return () => {
-    const { direction, selection } = preview;
+    const { direction, selection, paths } = preview;
     const tracing = direction !== 'focus';
     directions.style.visibility = tracing ? 'visible' : 'hidden';
+    compare.hidden = !tracing || !preview.pinned;
+    compare.setAttribute('aria-pressed', String(!!paths));
+    showRoutes(paths);
     for (const [view, button] of buttons) {
       const active = view === 'trace' ? tracing : view === direction;
+      button.disabled = !!paths && directions.contains(button);
       button.setAttribute('aria-pressed', String(active));
     }
     const name = buttons.get(direction).textContent;
-    if (selection) {
+    if (paths) {
+      status.textContent = pathStatus(paths, labels);
+    } else if (selection) {
       const count = selection.nodes.length;
       status.textContent = `${name} · ${labels.get(selection.anchor)} · ${count} other node${count === 1 ? '' : 's'}`;
     } else {
@@ -149,13 +210,14 @@ export function mountViewer(host, { source, colorScheme = 'light' }) {
   }
   function apply(event) {
     const previous = preview.pinned;
+    const paths = preview.paths;
     if (!preview.apply(event)) return;
     if (previous !== preview.pinned) {
       start = window.performance.now();
       targets.get(previous)?.setAttribute('aria-pressed', 'false');
       targets.get(preview.pinned)?.setAttribute('aria-pressed', 'true');
     }
-    if (previous !== preview.pinned || event.type === 'view') updateControls();
+    if (previous !== preview.pinned || event.type === 'view' || paths !== preview.paths) updateControls();
     paint();
   }
   paint();

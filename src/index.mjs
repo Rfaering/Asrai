@@ -29,7 +29,7 @@ export async function execute(request) {
       const movement = sampleMovement(parsed.movements, scene, timestampMs);
       return { status: 'ok', scene, svg: renderFlowchart(parsed.model, scene, parsed.palette, { nodeStates, movement }) };
     }
-    if (operation === 'preview' || operation === 'previewPin' || operation === 'previewTrace') {
+    if (['preview', 'previewPin', 'previewTrace', 'previewPaths'].includes(operation)) {
       const { replayPreview } = await import('./preview.mjs');
       return replayPreview(request);
     }
