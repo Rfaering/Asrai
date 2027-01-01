@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   # Only an explicit engine evidence failure stops the expensive jobs early.
-  # Pushes, other review failures and missing outputs keep the full checks.
+  # Other review failures and missing outputs keep the full checks.
   foundation:
     needs: review-context
     if: ${{ !cancelled() && !(needs.review-context.result == 'failure' && needs.review-context.outputs.evidence == 'blocked') }}
@@ -20,10 +20,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
-      - id: prose
-        if: ${{ github.event_name == 'pull_request' && needs.review-context.result == 'success' && needs.review-context.outputs.prose == 'true' }}
+      - id: lightweight
+        if: ${{ needs.review-context.result == 'success' && (needs.review-context.outputs.website == 'true' || (github.event_name == 'pull_request' && needs.review-context.outputs.prose == 'true')) }}
         shell: bash
-        run: echo 'Prose only. Foundation validation remains required. The npm test suite is omitted.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo '${{ needs.review-context.outputs.website == 'true' && 'Website only.' || 'Prose only.' }} Foundation validation remains required. The npm test suite is omitted.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
@@ -33,12 +33,12 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - name: Preview the proposed engine queue
-        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-24.04' && steps.prose.outcome != 'success'
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-24.04' && steps.lightweight.outcome != 'success'
         run: |
           echo 'Preview of the PR test merge. The main queue changes only after merge.' >> "$GITHUB_STEP_SUMMARY"
           npm run --silent factory:queue -- "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - run: npm test
-        if: steps.prose.outcome != 'success'
+        if: steps.lightweight.outcome != 'success'
   oracle:
     needs: review-context
     if: ${{ !cancelled() && !(needs.review-context.result == 'failure' && needs.review-context.outputs.evidence == 'blocked') }}
@@ -46,46 +46,47 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - id: prose
-        if: ${{ github.event_name == 'pull_request' && needs.review-context.result == 'success' && needs.review-context.outputs.prose == 'true' }}
-        run: echo 'Prose only. See PR review contract for Markdown checks. Mermaid, browser and explorer checks were omitted. No oracle report was generated.' >> "$GITHUB_STEP_SUMMARY"
+      - id: lightweight
+        if: ${{ needs.review-context.result == 'success' && (needs.review-context.outputs.website == 'true' || (github.event_name == 'pull_request' && needs.review-context.outputs.prose == 'true')) }}
+        run: echo '${{ needs.review-context.outputs.website == 'true' && 'Website only.' || 'Prose only.' }} Factory Mermaid, browser and explorer checks were omitted. No oracle report was generated.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: steps.prose.outcome != 'success'
+        if: steps.lightweight.outcome != 'success'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        if: steps.prose.outcome != 'success'
+        if: steps.lightweight.outcome != 'success'
         with:
           node-version: 24.13.1
       - run: npm run reference:install
-        if: steps.prose.outcome != 'success'
+        if: steps.lightweight.outcome != 'success'
       - run: npm exec --prefix reference -- playwright install --with-deps chromium
-        if: steps.prose.outcome != 'success'
+        if: steps.lightweight.outcome != 'success'
       - run: npm run reference:verify
-        if: steps.prose.outcome != 'success'
+        if: steps.lightweight.outcome != 'success'
       - run: node --test reference/tests/*.test.mjs
-        if: steps.prose.outcome != 'success'
+        if: steps.lightweight.outcome != 'success'
       - run: node docs/reviews/interactive/verify.mjs
-        if: steps.prose.outcome != 'success'
+        if: steps.lightweight.outcome != 'success'
       - run: node factory/summarize.mjs --report artifacts/reference/report.json
-        if: always() && steps.prose.outcome != 'success'
+        if: always() && steps.lightweight.outcome != 'success'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && steps.prose.outcome != 'success'
+        if: always() && steps.lightweight.outcome != 'success'
         with:
           name: oracle-evidence
           path: artifacts/reference/report.json
   review-context:
     name: PR review contract
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       kind: ${{ steps.context.outputs.kind }}
       capability: ${{ steps.context.outputs.capability }}
+      website: ${{ steps.context.outputs.website }}
       prose: ${{ steps.context.outputs.prose }}
       evidence: ${{ steps.context.outputs.evidence }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: github.event_name == 'pull_request'
         with:
           path: candidate
           ref: ${{ github.event.pull_request.head.sha }}
@@ -98,14 +99,25 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       # The test merge's first parent is the base used by GitHub for this run.
-      - run: git -C trusted checkout --detach HEAD^1
+      - if: github.event_name == 'pull_request'
+        run: git -C trusted checkout --detach HEAD^1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.13.1
       - id: context
         env:
           REVIEW_EVENT: ${{ github.event_path }}
-        run: node trusted/factory/review.mjs --event "$REVIEW_EVENT" --trusted trusted --candidate candidate
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            node trusted/factory/review.mjs --event "$REVIEW_EVENT" --trusted trusted --candidate candidate
+          elif [[ "$GITHUB_EVENT_NAME" == "push" && "$(git -C trusted rev-parse --verify HEAD^1)" == "$BEFORE" ]]; then
+            cd trusted
+            git checkout --detach HEAD^1
+            if [[ -f factory/website-only.mjs ]]; then
+              node factory/website-only.mjs
+            fi
+          fi
   independent-acceptance:
     name: Independent acceptance
     needs: review-context
