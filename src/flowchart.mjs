@@ -1,6 +1,7 @@
 import { iconPaths } from './icons.mjs';
 
 const header = /^(?:flowchart|graph)[ \t]+(TB|TD|BT|LR|RL)$/;
+const subgraphDeclaration = /^subgraph\s+([A-Za-z_][A-Za-z0-9_]*)(.*)$/;
 const nodeIdentifier = /^[A-Za-z_][A-Za-z0-9_]*/;
 const nodeShapes = {
   '[': { closing: ']', shape: 'rect', alternateOpeners: ['/', '\\'] },
@@ -269,11 +270,22 @@ function checkIconTarget({ id, shape, label }, line, column) {
   if (!label) return reject(line, column, `Step ${id} needs a nonblank label to show an icon.`, 'ASRAI_UNSUPPORTED');
 }
 
-export function parseFlowchartDocument(source, { allowNodeDecorations = true } = {}) {
+export function parseFlowchartDocument(source, { allowNodeDecorations = true, allowGroupSources = true } = {}) {
   const lines = source.split(/\r?\n/);
   const frontmatter = parseFrontmatter(lines);
   if (frontmatter.diagnostics) return frontmatter;
   const { firstGraphLine, palette } = frontmatter;
+  // Resolve forward references before a frame can claim a node's place in
+  // source order or membership. Only actual statements can declare groups.
+  const groupIds = new Set();
+  if (source.includes('subgraph')) {
+    for (const { statement } of flowchartStatements(lines, firstGraphLine)) {
+      const declaration = subgraphDeclaration.exec(statement);
+      if (declaration) groupIds.add(declaration[1]);
+    }
+  }
+  const groupArrows = [];
+  let lastStatementLine;
   let direction;
   let nodeFill;
   const icons = new Map();
@@ -302,6 +314,7 @@ export function parseFlowchartDocument(source, { allowNodeDecorations = true } =
       continue;
     }
     if (!statement) continue;
+    lastStatementLine = lineNumber;
 
     const style = nodeFillPrefix.exec(statement);
     if (style) {
@@ -338,7 +351,7 @@ export function parseFlowchartDocument(source, { allowNodeDecorations = true } =
     }
 
     if (/^subgraph(?:\s|$)/.test(statement)) {
-      const declaration = /^subgraph\s+([A-Za-z_][A-Za-z0-9_]*)(.*)$/.exec(statement);
+      const declaration = subgraphDeclaration.exec(statement);
       if (!declaration || declaration[1] === 'end') return reject(lineNumber, column, 'Expected a subgraph identifier.');
       const [, id, suffix] = declaration;
       let label = id;
@@ -350,7 +363,7 @@ export function parseFlowchartDocument(source, { allowNodeDecorations = true } =
         if (parsed.rest || !parsed.label) return reject(lineNumber, column, 'Expected one nonempty subgraph label.');
         label = parsed.label;
       }
-      if (subgraphs.has(id) || nodes.has(id)) return reject(lineNumber, column, 'Subgraph identifiers must be unique across nodes and groups.', 'ASRAI_UNSUPPORTED');
+      if (subgraphs.has(id)) return reject(lineNumber, column, 'Subgraph identifiers must be unique.', 'ASRAI_UNSUPPORTED');
       subgraphs.set(id, { id, label, parentId: stack.at(-1) ?? null, nodeIds: [] });
       stack.push(id);
       continue;
@@ -367,8 +380,16 @@ export function parseFlowchartDocument(source, { allowNodeDecorations = true } =
     const result = parseStatement(statement, lineNumber, column);
     if (!result.endpoints) return result;
 
-    for (const { node, labeled } of result.endpoints) {
-      if (subgraphs.has(node.id)) return reject(lineNumber, column, 'Subgraph IDs cannot be used as nodes or edge endpoints.', 'ASRAI_UNSUPPORTED');
+    for (const [index, { node, labeled }] of result.endpoints.entries()) {
+      if (groupIds.has(node.id)) {
+        const edge = result.edges[0];
+        if (!allowGroupSources || index !== 0 || labeled || !edge?.directed || edge.startTip || edge.endTip || edge.stroke || edge.minSpan) {
+          return reject(lineNumber, column, 'A group ID can only start a standard outgoing arrow in a static flowchart.', 'ASRAI_UNSUPPORTED');
+        }
+        edge.groupSource = true;
+        groupArrows.push({ edge, lineNumber, column });
+        continue;
+      }
       const group = stack.at(-1);
       const previous = membership.get(node.id);
       if (group !== undefined) {
@@ -384,7 +405,12 @@ export function parseFlowchartDocument(source, { allowNodeDecorations = true } =
     for (const edge of result.edges) edges.push(edge);
   }
 
-  if (stack.length) return reject(lines.length, lines.at(-1).length + 1, 'Expected end to close the subgraph.');
+  if (stack.length) return reject(lastStatementLine, lines[lastStatementLine - 1].length + 1, 'Expected end to close the subgraph.');
+  for (const { edge, lineNumber, column } of groupArrows) {
+    if (isAncestor(edge.source, membership.get(edge.target) ?? null)) {
+      return reject(lineNumber, column, 'An outgoing group arrow must target a node outside the group.', 'ASRAI_UNSUPPORTED');
+    }
+  }
   // Later explicit labels can replace the node object while retaining the same ID.
   if (nodeFill) nodes.get(nodeFill.id).fill = nodeFill.color;
   for (const [id, name] of icons) nodes.get(id).icon = name;

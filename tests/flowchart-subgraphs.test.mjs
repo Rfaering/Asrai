@@ -32,7 +32,15 @@ test('rejects invalid grouping consistently across all operations', async () => 
     ['subgraph g; A; end; subgraph g; B; end', 'ASRAI_UNSUPPORTED'],
     ['g; subgraph g; A; end', 'ASRAI_UNSUPPORTED'],
     ['subgraph g; A; end; B --> g', 'ASRAI_UNSUPPORTED'],
-    ['g --> B; subgraph g; A; end', 'ASRAI_UNSUPPORTED'],
+    ['B --> g; subgraph g; A; end', 'ASRAI_UNSUPPORTED'],
+    ['g --> h; subgraph g; A; end; subgraph h; B; end', 'ASRAI_UNSUPPORTED'],
+    ['g --> B; subgraph g; subgraph h; B; end; end', 'ASRAI_UNSUPPORTED'],
+    ['g[Node] --> B; subgraph g; A; end', 'ASRAI_UNSUPPORTED'],
+    ['g --- B; subgraph g; A; end', 'ASRAI_UNSUPPORTED'],
+    ['subgraph g; A; end; g <--> B', 'ASRAI_UNSUPPORTED'],
+    ['g --> B; subgraph g; A; end; g@{ view: collapsed }', 'ASRAI_UNSUPPORTED'],
+    ['g --> B; style g fill:#abcdef; subgraph g; A; end', 'ASRAI_UNSUPPORTED'],
+    ['g --> B; icon g coffee; subgraph g; A; end', 'ASRAI_UNSUPPORTED'],
     ['subgraph g; A; end; subgraph h; A; end', 'ASRAI_UNSUPPORTED'],
     ['subgraph g; direction LR; A; end', 'ASRAI_UNSUPPORTED'],
     ['subgraph g [" "]; A; end', 'ASRAI_SYNTAX'],
@@ -50,6 +58,79 @@ test('rejects invalid grouping consistently across all operations', async () => 
 const contains = (outer, inner) => inner.x >= outer.x && inner.y >= outer.y
   && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
 const separate = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+
+test('a forward frame reference preserves node order, nested membership and ordinary edges', async () => {
+  const source = [
+    'flowchart LR', 'counter --> pickup', 'subgraph counter [Service desk]',
+    'subgraph drinks; grind --> brew; end', 'end', 'pickup[Collect order]',
+  ].join('\n');
+  const { model } = await run(source);
+  assert.deepEqual(model.nodes.map(node => node.id), ['pickup', 'grind', 'brew']);
+  assert.equal(model.nodes[0].label, 'Collect order');
+  assert.deepEqual(model.edges, [
+    { source: 'counter', target: 'pickup', label: '', directed: true, groupSource: true },
+    { source: 'grind', target: 'brew', label: '', directed: true },
+  ]);
+  assert.deepEqual(model.subgraphs, [
+    { id: 'counter', label: 'Service desk', parentId: null, nodeIds: [] },
+    { id: 'drinks', label: 'drinks', parentId: 'counter', nodeIds: ['grind', 'brew'] },
+  ]);
+  const { scene } = await run(source, 'layout');
+  const [outer, inner] = scene.subgraphs;
+  assert.ok(contains(outer, inner));
+  assert.equal(scene.edges[0].points[0].x, outer.x + outer.width);
+});
+
+test('a group arrow joins the frame and the outside node on their facing sides', async () => {
+  for (const [direction, axis, size, forward] of [
+    ['TB', 'y', 'height', true], ['BT', 'y', 'height', false],
+    ['LR', 'x', 'width', true], ['RL', 'x', 'width', false],
+  ]) {
+    const source = 'flowchart ' + direction + '; out{Ready?}; subgraph Team [Counter]; A; end; Team --> out';
+    const { scene, svg } = await run(source, 'render');
+    assert.deepEqual(scene, (await run(source, 'layout')).scene);
+    const [frame] = scene.subgraphs;
+    const [target, member] = scene.nodes;
+    assert.ok(contains(frame, member) && separate(frame, target));
+    const { points } = scene.edges[0];
+    const start = points[0], end = points.at(-1);
+    assert.equal(start[axis], frame[axis] + (forward ? frame[size] : 0));
+    assert.equal(end[axis], target[axis] + (forward ? 0 : target[size]));
+    assert.ok(forward ? start[axis] < end[axis] : start[axis] > end[axis]);
+    assert.doesNotMatch(svg, /data-node-id="Team"/);
+    assert.match(svg, /data-subgraph-id="Team"/);
+    assert.match(svg, /<path data-edge-source="Team" data-edge-target="out" [^>]+marker-end=/);
+    assert.ok(svg.includes('d="M' + start.x + ' ' + start.y + ' '));
+  }
+});
+
+test('a wide target does not move the source port beyond the actual frame', async () => {
+  const { scene } = await run('flowchart TB; g --> B[Collect your order at the pickup counter]; subgraph g; A; end', 'layout');
+  const [frame] = scene.subgraphs;
+  const [target] = scene.nodes;
+  assert.ok(target.width > 2 * frame.width);
+  assert.deepEqual(scene.edges[0].points[0], { x: frame.x + frame.width / 2, y: frame.y + frame.height });
+});
+
+test('frame resolution respects statement boundaries and reports incomplete declarations', async () => {
+  const { model } = await run('flowchart TB\n%% subgraph A\nA --> B["note; subgraph A; end"]');
+  assert.deepEqual(model.nodes.map(node => node.id), ['A', 'B']);
+  assert.equal(Object.hasOwn(model.edges[0], 'groupSource'), false);
+  const { diagnostics } = await run('flowchart TB\nTeam --> B\nsubgraph Team\nA\n', 'validate');
+  assert.equal(diagnostics[0].code, 'ASRAI_SYNTAX');
+  assert.equal(diagnostics[0].line, 4);
+});
+
+test('frame endpoints remain unsupported in node-only previews and timed animation', async () => {
+  const source = 'flowchart LR\nsubgraph g; A; end; g --> B';
+  for (const request of [
+    { operation: 'preview', source, colorScheme: 'light', reducedMotion: true, events: [] },
+    { operation: 'renderFrame', source: 'animated-' + source + '\nanimation {\nmove g -> B from 0ms to 100ms\n}', timestampMs: 50 },
+  ]) {
+    const result = await execute({ protocolVersion: 1, ...request });
+    assert.equal(result.diagnostics[0].code, 'ASRAI_UNSUPPORTED');
+  }
+});
 
 test('nested and sibling rectangles contain members and exclude unrelated nodes in all directions', async () => {
   for (const direction of ['TB', 'BT', 'LR', 'RL']) {

@@ -79,7 +79,7 @@ function measure({ source, target, points }, fill) {
 export function createPreview(source, colorScheme) {
   if (typeof source !== 'string') throw new TypeError('Preview source must be a string');
   if (!Object.hasOwn(colors, colorScheme)) throw new TypeError('Expected a light or dark preview');
-  const parsed = parseFlowchartDocument(source);
+  const parsed = parseFlowchartDocument(source, { allowGroupSources: false });
   if (!parsed.model) return parsed;
   const { model, palette } = parsed;
   const scene = layoutFlowchart(model);
