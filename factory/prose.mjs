@@ -11,8 +11,8 @@ function git(candidate, ...args) {
   return execFileSync('git', args, { cwd: candidate, windowsHide: true, stdio: 'pipe' });
 }
 
-// Keep both sides of renames visible to the review contract. Only regular
-// non-executable additions and edits can take the shortcut.
+// Keep both sides of renames visible to the review contract. Only the website
+// selector also allows deletion of a regular, non-executable file.
 export function changes(candidate, base, head) {
   const raw = git(candidate, 'diff', '--raw', '-z', '--no-renames', '--ignore-submodules=none', base, head);
   const fields = raw.toString().split('\0');
@@ -22,7 +22,8 @@ export function changes(candidate, base, head) {
     const [before, after, , , status] = fields[i].split(' ');
     const regular = after === '100644' &&
       ((before === ':000000' && status === 'A') || (before === ':100644' && status === 'M'));
-    files.push({ path: fields[i + 1], regular });
+    const removed = before === ':100644' && after === '000000' && status === 'D';
+    files.push({ path: fields[i + 1], regular, removed });
   }
   return files;
 }

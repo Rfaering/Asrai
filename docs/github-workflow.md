@@ -131,6 +131,16 @@ For a change like [#112](https://github.com/Rfaering/Asrai/pull/112), the truste
 
 Only additions and edits to regular, non-executable `README.md` at the root and simple Markdown filenames directly under `docs/discoveries/` or `docs/failures/` qualify. The PR head must include the trusted base. Deletions, renames, mixed changes, other paths, uncertain classification, missing selection output and pushes to main keep the full suite. PR metadata cannot opt in.
 
+### Website-only CI
+
+A PR like [#239](https://github.com/Rfaering/Asrai/pull/239) can change the engine pin, guide code, tests and README together. The [website workflow](../.github/workflows/website.yml) still builds the pinned engine and runs the complete Chromium suite. Check its screenshots, required demo and successful build for the current head and base before handoff.
+
+The trusted review must pass, match the event base and confirm that the head includes it. Every changed path must be under `website/` and every affected file must be regular and non-executable. Both sides of a move count. Adding a root README edit, changing a workflow or changing a file to a symlink keeps full checks. The website change type alone cannot select this path.
+
+Both Foundation jobs still install and run `npm run check`. They omit the queue preview and root `npm test`. The Mermaid oracle explains the omission without installing the reference tools, running the explorer or uploading a report. All five required PR checks remain in place, including the independent check of trusted acceptance integrity. Engine acceptance is unchanged.
+
+On main, the previous revision's [selector](../factory/website-only.mjs) can make the same omissions for a single non-forced website-only commit whose sole parent matches the push's starting revision. Other pushes and missing selection outputs keep full checks. The separate engine queue still publishes on every main push.
+
 ### Website demos
 
 Every PR that changes the website needs a short Capture video in the PR description, including factory PRs that also change the site. This covers `website/site/`, the engine pin, build, dependencies and preview. Changes confined to website documentation, tests, test helpers, saved evidence or ignore rules need no video. An engine PR that only records website impact keeps its existing explorer evidence.
