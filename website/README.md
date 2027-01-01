@@ -23,7 +23,7 @@ In **Draw an optional route**, change `-.->` to `-->` and back. Remove the final
 
 In **Grouping**, follow one order through the café counter. In **Record the order**, change `[(Order book)]` to `[Order book]` to compare a cylinder with a box. In **Hand over the receipt**, rename “Printed receipt” to “Gift receipt”. The arrow from Pay still meets the left edge of the document. Remove the closing parenthesis from the cylinder or the final brace from the document on line 3. Restore the missing character, then reset that example. The other draft stays intact.
 
-[Guide content](site/guides.mjs) supplies the stories, examples, exercises and playback windows. The guide uses the same pinned browser engine as the homepage, calling `render` for static drafts and `renderFrame` for animation. The [presentation code](site/guide-diagram.mjs) fits static labels, enlarges horizontal decision diamonds and gives top-row return arrows space above the diagram. Short rows in a single group can shrink to fit a phone while the labels grow within their shapes. Wider diagrams scroll horizontally. These guide adjustments use the returned SVG and scene. They leave the source and engine unchanged.
+[Guide content](site/guides.mjs) supplies the stories, examples, exercises and playback windows. The guide uses the same pinned browser engine as the homepage, calling `render` for static drafts and `renderFrame` for animation. The [presentation code](site/guide-diagram.mjs) keeps the engine’s measured labels, diamond outlines and curved branches. It wraps text in fixed-size rounded steps and moves the cake return arrow above the first row to avoid crossing the No branch. Short rows in a single group can shrink to fit a phone while the labels grow within their shapes. Wider diagrams scroll horizontally. These guide adjustments use the returned SVG and scene. They leave the source and engine unchanged.
 
 Each parcel animation starts paused and runs for 5500 ms. Playing one pauses the other. Editing, navigating or hiding the tab also pauses playback. In **Complete the delivery**, try moving the second departure from 2700ms to 3500ms, then seek to 3200ms to see the longer wait.
 
@@ -54,11 +54,11 @@ Open [the local homepage](http://127.0.0.1:4173/). Rebuild after changing source
 
 ## Engine interface
 
-[engine.json](engine.json) pins the homepage and guides to the merged FC037 revision. The merge and reviewed head share the same `src/` Git tree, `576d76a853a5e73c0c1d0fc0a8a5ea6dac29e5de`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/183) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/52477552000/job/162344086363)
+[engine.json](engine.json) pins the homepage and guides to the merged revision after FC042. The merge and reviewed head share the same `src/` Git tree, `b4d67fc6853f5203fc41061723506e128515cd15`. The build exports the pinned Git blobs under `src/` as browser modules in `dist/engine/`. It requires the Git object locally and leaves the working-tree engine files alone. The generated site serves the pin in `engine.json`. [Merged engine change](https://github.com/Rfaering/Asrai/pull/237) · [Independent acceptance report](https://github.com/Rfaering/Asrai/actions/runs/53191054458/job/164720564519)
 
 The website calls `execute(request)` from the pinned `src/index.mjs`, using protocol version 1. The build sends `render` with the static flowchart. Playback and seeking send `renderFrame` with the current draft and an integer `timestampMs`. The engine owns parsing, layout, easing, checks and marker geometry. The website owns drafts, diagnostics, the clock and controls. It renders diagnostics as text, clears rejected previews and displays only a successful engine SVG. It maps the sampled fill to the dark palette and fits labels between the marker ports. Review the fill endpoints and SVG selectors when changing the pin. [Protocol](../specs/protocol.md) · [Worked storyboard](../specs/animation-storyboard.md) · [Timed handoffs](../specs/animation-handoffs.md)
 
-For [routed handoffs, deactivation and highlights](../specs/animation-review-loop.md), the guides preserve the engine colors and give each SVG arrowhead its own local ID. The homepage maps amber and green to brighter shades on the dark canvas. Both editors preserve the selected edge, arrowhead and ball across seeks.
+For [routed handoffs, deactivation and highlights](../specs/animation-review-loop.md), the guides preserve the engine colors and scope both start and end markers to their own preview. The homepage maps amber and green to brighter shades on the dark canvas. Both editors preserve the selected edge, arrowhead and ball across seeks.
 
 ## Verify
 
@@ -72,6 +72,18 @@ The tests serve the production build at a repository-style path and compare the 
 Editor coverage includes the 1799/1800 ms boundary, marker clearance, error recovery, stale responses, independent drafts and inert markup. Captures include the edited label and completion, the timing boundary and the unknown-node diagnostic.
 
 The [guide checks](test/guides.test.mjs) visit all fifteen examples under `/Asrai/`, exercise direct links and browser history, and verify edits, diagnostics, clipboard fallback, timing and phone layouts. Guide captures use the same screenshot directory and a `guide-` prefix.
+
+To try the shared engine, paste this into the first **Styling** editor.
+
+```text
+flowchart LR
+bar[Barista] <--> food[Kitchen]
+style bar fill:#ffeecc
+icon bar coffee
+icon food chef
+```
+
+Check both tips, the tinted Barista and the space between each icon and label. Replace `coffee` with `whisk` to see a line 4 error, then restore it or press **Reset**. This editor shows a static diagram. Interactive exploration is tracked in [#205](https://github.com/Rfaering/Asrai/issues/205).
 
 Try [both route highlights](https://github.com/Rfaering/Asrai/issues/102) above. Replace `green` with `purple` to check the diagnostic at line 9, column 67 and the cleared preview. Restore `green`, then **Reset** to replay the original delivery without highlights. Browser tests also cover the [bent delivery](https://github.com/Rfaering/Asrai/issues/98) and [Depot fading to idle](https://github.com/Rfaering/Asrai/issues/100).
 

@@ -60,8 +60,8 @@ test('one verified engine serves both examples and preserves Simple steps playba
   const declaredPin = JSON.parse(await readFile(new URL('../engine.json', import.meta.url), 'utf8'));
   const servedPin = await (await page.request.get(new URL('engine.json', url).href)).json();
   assert.deepEqual(servedPin, declaredPin);
-  assert.equal(declaredPin.commit, '912d6c45e3e3d8f895b9c545451b5a0078427984');
-  assert.equal(declaredPin.report, 'https://github.com/Rfaering/Asrai/actions/runs/52477552000/job/162344086363');
+  assert.equal(declaredPin.commit, '54c666bca37d4896c7cbb2eeb97601a3ddf77695');
+  assert.equal(declaredPin.report, 'https://github.com/Rfaering/Asrai/actions/runs/53191054458/job/164720564519');
   for (const spec of ['flowchart-core', 'animation-handoffs']) {
     assert.equal(await page.locator(`a[href="https://github.com/Rfaering/Asrai/blob/${declaredPin.commit}/specs/${spec}.md"]`).count(), 1);
   }

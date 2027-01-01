@@ -18,9 +18,11 @@ export function parseDiagram(xml, id) {
       references.set(`url(#${marker.id})`, `url(#${scoped})`);
       marker.id = scoped;
     }
-    for (const edge of svg.querySelectorAll('[marker-end]')) {
-      const reference = references.get(edge.getAttribute('marker-end'));
-      if (reference) edge.setAttribute('marker-end', reference);
+    for (const edge of svg.querySelectorAll('[marker-start], [marker-end]')) {
+      for (const attribute of ['marker-start', 'marker-end']) {
+        const reference = references.get(edge.getAttribute(attribute));
+        if (reference) edge.setAttribute(attribute, reference);
+      }
     }
   }
   return svg;
