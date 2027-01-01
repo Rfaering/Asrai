@@ -172,6 +172,9 @@ test('issue drafts distinguish a specification, a queue hold and superseded evid
   assert.match(draft('FC058'), /specs\/paths\.md/);
   assert.match(draft('FC058'), /paths-limit:preview/);
   assert.doesNotMatch(draft('FC058'), /Mermaid-compatible/);
+  assert.match(draft('FC059'), /specs\/fold\.md/);
+  assert.match(draft('FC059'), /fold-services:preview/);
+  assert.doesNotMatch(draft('FC059'), /Mermaid-compatible/);
   assert.doesNotMatch(draft('FC055'), /Mermaid-compatible/);
   assert.match(draft('FC054'), /specs\/node-icons\.md/);
   assert.match(draft('FC054'), /icons-cafe:render/);

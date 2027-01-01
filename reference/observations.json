@@ -7,7 +7,7 @@
   "platform": "win32",
   "configSha256": "eb999ef841dcfb36afff5096325e2295426a3c474ed41849e93ae744411e10d0",
   "lockSha256": "163ddd3f90570798a9ba69a3b56e3fcf36bd3f47365990a02b42d183d65f966a",
-  "fixturesSha256": "5596e6b99e6286aa3d69822185899d7b170b1584c733dc09736cba18e83ae58e",
+  "fixturesSha256": "125bf186ed912a1c5a9fc8717fea366f82247d43af67f23933f8abc37ae4af13",
   "xyFixturesSha256": "2da7bbd630180fa2d6318d14f8162503767cc48b70f1683caffca4a40d2e885d",
   "adapterSha256": "d10f4e4e5011dc33f1a3bb76a431ed9eaab35574155f5cbb68037d8f0e6ff7f8",
   "cliSha256": "7efc7df4f298ea68624c7bbf2840502c64c67c578bc85bdcfb1180226db974ac",
@@ -11402,6 +11402,1223 @@
         ]
       },
       "svgSha256": "33c0dec765dc8bebfc8d2bd15eb62cf288c12d7b7fe68bc941f4896243dd42d9",
+      "failures": []
+    },
+    {
+      "id": "fold-cafe",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "app",
+            "label": "Mobile app",
+            "shape": "rect"
+          },
+          {
+            "id": "account",
+            "label": "Account",
+            "shape": "rect"
+          },
+          {
+            "id": "points",
+            "label": "Loyalty",
+            "shape": "rect"
+          },
+          {
+            "id": "rewards",
+            "label": "Rewards",
+            "shape": "rect"
+          },
+          {
+            "id": "coupon",
+            "label": "Voucher",
+            "shape": "rect"
+          },
+          {
+            "id": "desk",
+            "label": "Order desk",
+            "shape": "rect"
+          },
+          {
+            "id": "bar",
+            "label": "Barista",
+            "shape": "rect"
+          },
+          {
+            "id": "pack",
+            "label": "Pack order",
+            "shape": "rect"
+          },
+          {
+            "id": "pickup",
+            "label": "Pickup",
+            "shape": "rect"
+          },
+          {
+            "id": "kiosk",
+            "label": "Kiosk",
+            "shape": "rect"
+          },
+          {
+            "id": "food",
+            "label": "Kitchen",
+            "shape": "rect"
+          },
+          {
+            "id": "deliver",
+            "label": "Delivery",
+            "shape": "rect"
+          },
+          {
+            "id": "counter",
+            "label": "Counter",
+            "shape": "rect"
+          },
+          {
+            "id": "payment",
+            "label": "Payment",
+            "shape": "rect"
+          },
+          {
+            "id": "receipt",
+            "label": "Receipt",
+            "shape": "rect"
+          },
+          {
+            "id": "email",
+            "label": "Email",
+            "shape": "rect"
+          },
+          {
+            "id": "inventory",
+            "label": "Inventory",
+            "shape": "rect"
+          },
+          {
+            "id": "restock",
+            "label": "Restock",
+            "shape": "rect"
+          },
+          {
+            "id": "supplier",
+            "label": "Supplier",
+            "shape": "rect"
+          },
+          {
+            "id": "shipment",
+            "label": "Shipment",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "app",
+            "target": "account",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "account",
+            "target": "points",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "points",
+            "target": "rewards",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "rewards",
+            "target": "coupon",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "app",
+            "target": "desk",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "desk",
+            "target": "bar",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "bar",
+            "target": "pack",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "pack",
+            "target": "pickup",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "kiosk",
+            "target": "desk",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "desk",
+            "target": "food",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "food",
+            "target": "pack",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "pack",
+            "target": "deliver",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "counter",
+            "target": "desk",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "desk",
+            "target": "payment",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "payment",
+            "target": "receipt",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "receipt",
+            "target": "email",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "desk",
+            "target": "inventory",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "inventory",
+            "target": "restock",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "restock",
+            "target": "supplier",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "supplier",
+            "target": "shipment",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Orders",
+            "label": "Orders",
+            "parentId": null,
+            "nodeIds": [
+              "app",
+              "kiosk",
+              "counter"
+            ]
+          },
+          {
+            "id": "Perks",
+            "label": "Perks",
+            "parentId": null,
+            "nodeIds": [
+              "account",
+              "points",
+              "rewards",
+              "coupon"
+            ]
+          },
+          {
+            "id": "Prep",
+            "label": "Prep",
+            "parentId": null,
+            "nodeIds": [
+              "bar",
+              "food",
+              "pack"
+            ]
+          },
+          {
+            "id": "Billing",
+            "label": "Billing",
+            "parentId": null,
+            "nodeIds": [
+              "payment",
+              "receipt",
+              "email"
+            ]
+          },
+          {
+            "id": "Stock",
+            "label": "Stock",
+            "parentId": null,
+            "nodeIds": [
+              "inventory",
+              "restock",
+              "supplier",
+              "shipment"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 1232.921875 641",
+        "nodeCount": 20,
+        "edgeCount": 20,
+        "links": [
+          {
+            "id": "L_app_account_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_account_points_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_points_rewards_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_rewards_coupon_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_app_desk_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_desk_bar_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_bar_pack_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_pack_pickup_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_kiosk_desk_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_desk_food_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_food_pack_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_pack_deliver_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_counter_desk_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_desk_payment_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_payment_receipt_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_receipt_email_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_desk_inventory_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_inventory_restock_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_restock_supplier_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_supplier_shipment_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Mobile app",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 110.19140625,
+            "y": 74.5
+          },
+          {
+            "text": "Account",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 349.45703125,
+            "y": 74.5
+          },
+          {
+            "text": "Loyalty",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 557.9375,
+            "y": 74.5
+          },
+          {
+            "text": "Rewards",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 740.3671875,
+            "y": 74.5
+          },
+          {
+            "text": "Voucher",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 944.58203125,
+            "y": 74.5
+          },
+          {
+            "text": "Order desk",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 349.45703125,
+            "y": 377
+          },
+          {
+            "text": "Barista",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 557.9375,
+            "y": 211.5
+          },
+          {
+            "text": "Pack order",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 740.3671875,
+            "y": 211.5
+          },
+          {
+            "text": "Pickup",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 944.58203125,
+            "y": 202.25
+          },
+          {
+            "text": "Kiosk",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 110.19140625,
+            "y": 289.25
+          },
+          {
+            "text": "Kitchen",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 557.9375,
+            "y": 308.5
+          },
+          {
+            "text": "Delivery",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 944.58203125,
+            "y": 318.5
+          },
+          {
+            "text": "Counter",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 110.19140625,
+            "y": 435.5
+          },
+          {
+            "text": "Payment",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 557.9375,
+            "y": 445.5
+          },
+          {
+            "text": "Receipt",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 740.3671875,
+            "y": 445.5
+          },
+          {
+            "text": "Email",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 944.58203125,
+            "y": 445.5
+          },
+          {
+            "text": "Inventory",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 557.9375,
+            "y": 582.5
+          },
+          {
+            "text": "Restock",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 740.3671875,
+            "y": 582.5
+          },
+          {
+            "text": "Supplier",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 944.58203125,
+            "y": 582.5
+          },
+          {
+            "text": "Shipment",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 1143.84765625,
+            "y": 582.5
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Stock",
+            "label": "Stock",
+            "hasBounds": true
+          },
+          {
+            "id": "Billing",
+            "label": "Billing",
+            "hasBounds": true
+          },
+          {
+            "id": "Prep",
+            "label": "Prep",
+            "hasBounds": true
+          },
+          {
+            "id": "Perks",
+            "label": "Perks",
+            "hasBounds": true
+          },
+          {
+            "id": "Orders",
+            "label": "Orders",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "54831441c102e94e2744129b698b874de1d51f3610cf85df5f7e8876b269d355",
+      "failures": []
+    },
+    {
+      "id": "fold-services",
+      "accepted": true,
+      "diagramType": "flowchart-v2",
+      "model": {
+        "type": "flowchart",
+        "direction": "LR",
+        "nodes": [
+          {
+            "id": "web",
+            "label": "Web app",
+            "shape": "rect"
+          },
+          {
+            "id": "cdn",
+            "label": "CDN",
+            "shape": "rect"
+          },
+          {
+            "id": "files",
+            "label": "Assets",
+            "shape": "rect"
+          },
+          {
+            "id": "bal",
+            "label": "Balancer",
+            "shape": "rect"
+          },
+          {
+            "id": "api",
+            "label": "API gateway",
+            "shape": "rect"
+          },
+          {
+            "id": "cache",
+            "label": "Cache",
+            "shape": "rect"
+          },
+          {
+            "id": "phone",
+            "label": "Mobile",
+            "shape": "rect"
+          },
+          {
+            "id": "auth",
+            "label": "Auth",
+            "shape": "rect"
+          },
+          {
+            "id": "db",
+            "label": "Database",
+            "shape": "rect"
+          },
+          {
+            "id": "backup",
+            "label": "Backup",
+            "shape": "rect"
+          },
+          {
+            "id": "partner",
+            "label": "Partners",
+            "shape": "rect"
+          },
+          {
+            "id": "users",
+            "label": "Accounts",
+            "shape": "rect"
+          },
+          {
+            "id": "queue",
+            "label": "Queue",
+            "shape": "rect"
+          },
+          {
+            "id": "jobs",
+            "label": "Worker",
+            "shape": "rect"
+          },
+          {
+            "id": "events",
+            "label": "Analytics",
+            "shape": "rect"
+          }
+        ],
+        "edges": [
+          {
+            "source": "web",
+            "target": "cdn",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "cdn",
+            "target": "files",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "web",
+            "target": "bal",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "bal",
+            "target": "api",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "api",
+            "target": "cache",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "phone",
+            "target": "bal",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "phone",
+            "target": "auth",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "auth",
+            "target": "api",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "api",
+            "target": "db",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "db",
+            "target": "backup",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "partner",
+            "target": "auth",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "auth",
+            "target": "users",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "api",
+            "target": "queue",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "queue",
+            "target": "jobs",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "queue",
+            "target": "events",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "jobs",
+            "target": "db",
+            "label": "",
+            "directed": true
+          },
+          {
+            "source": "files",
+            "target": "cache",
+            "label": "",
+            "directed": true
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Clients",
+            "label": "Clients",
+            "parentId": null,
+            "nodeIds": [
+              "web",
+              "phone",
+              "partner"
+            ]
+          },
+          {
+            "id": "Static",
+            "label": "Static",
+            "parentId": null,
+            "nodeIds": [
+              "cdn",
+              "files"
+            ]
+          },
+          {
+            "id": "Access",
+            "label": "Access",
+            "parentId": null,
+            "nodeIds": [
+              "bal",
+              "auth"
+            ]
+          },
+          {
+            "id": "Jobs",
+            "label": "Jobs",
+            "parentId": null,
+            "nodeIds": [
+              "queue",
+              "jobs",
+              "events"
+            ]
+          },
+          {
+            "id": "Data",
+            "label": "Data",
+            "parentId": null,
+            "nodeIds": [
+              "db",
+              "backup"
+            ]
+          }
+        ]
+      },
+      "visual": {
+        "viewBox": "0 0 1416.7421875 456.25",
+        "nodeCount": 15,
+        "edgeCount": 17,
+        "links": [
+          {
+            "id": "L_web_cdn_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_cdn_files_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_web_bal_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_bal_api_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_api_cache_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_phone_bal_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_phone_auth_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_auth_api_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_api_db_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_db_backup_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_partner_auth_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_auth_users_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_api_queue_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_queue_jobs_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_queue_events_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_jobs_db_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "id": "L_files_cache_0",
+            "start": null,
+            "end": "point",
+            "width": "1px",
+            "dash": "0px",
+            "color": "rgb(51, 51, 51)",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "nodes": [
+          {
+            "text": "Web app",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 103.42525482177734,
+            "y": 133.75056838989258
+          },
+          {
+            "text": "CDN",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 327.7599639892578,
+            "y": 74.50089263916016
+          },
+          {
+            "text": "Assets",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 540.5869140625,
+            "y": 74.50089263916016
+          },
+          {
+            "text": "Balancer",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 327.75994873046875,
+            "y": 222.25008392333984
+          },
+          {
+            "text": "API gateway",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 540.5868988037109,
+            "y": 222.25008392333984
+          },
+          {
+            "text": "Cache",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 770.5739135742188,
+            "y": 85.2508316040039
+          },
+          {
+            "text": "Mobile",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 103.42525482177734,
+            "y": 260.74986267089844
+          },
+          {
+            "text": "Auth",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 327.7599639892578,
+            "y": 347.7493896484375
+          },
+          {
+            "text": "Database",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 1163.97021484375,
+            "y": 232.2500228881836
+          },
+          {
+            "text": "Backup",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 1335.00048828125,
+            "y": 232.2500228881836
+          },
+          {
+            "text": "Partners",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 103.42525863647461,
+            "y": 357.74932861328125
+          },
+          {
+            "text": "Accounts",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 540.5868988037109,
+            "y": 366.99928283691406
+          },
+          {
+            "text": "Queue",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 770.5739135742188,
+            "y": 310.7495880126953
+          },
+          {
+            "text": "Worker",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 937.158935546875,
+            "y": 300.74964904785156
+          },
+          {
+            "text": "Analytics",
+            "fill": "rgb(236, 236, 255)",
+            "weight": "400",
+            "x": 937.158935546875,
+            "y": 397.7491149902344
+          }
+        ],
+        "subgraphs": [
+          {
+            "id": "Data",
+            "label": "Data",
+            "hasBounds": true
+          },
+          {
+            "id": "Jobs",
+            "label": "Jobs",
+            "hasBounds": true
+          },
+          {
+            "id": "Access",
+            "label": "Access",
+            "hasBounds": true
+          },
+          {
+            "id": "Static",
+            "label": "Static",
+            "hasBounds": true
+          },
+          {
+            "id": "Clients",
+            "label": "Clients",
+            "hasBounds": true
+          }
+        ]
+      },
+      "svgSha256": "41ed69044713222c922c0c11f51ef31a5764916e45a65f453ad20a907a5bdf74",
       "failures": []
     },
     {

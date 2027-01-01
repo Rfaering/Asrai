@@ -1,3 +1,4 @@
+import { foldMarkerFailures } from './lib/fold.mjs';
 import { runPreview } from './lib/preview.mjs';
 import { iconSpacingFailures } from './lib/icons.mjs';
 import { layoutFlowFailures, drawingFlowFailures, dashFailures, nodeSpacingFailures } from './lib/flow.mjs';
@@ -261,10 +262,17 @@ export function createEngine(candidate) {
     if (operation === 'preview') {
       return runPreview(fixture, {
         request: async (phase, extra) => (await exchange({ source: fixture.source, operation: phase, ...extra }, policy)).actual,
-        inspect: async (actual, model) => [
-          ...geometryFailures(actual.scene, model),
-          ...svgFailures(actual, model, await inspect(actual.svg, { inspectFlow: true })),
-        ],
+        inspect: async (actual, model, scheme) => {
+          // A folded control has no standalone export. Inspect it before using it as a paint baseline.
+          const nodeStudy = scheme ? { scheme } : undefined;
+          const drawing = await inspect(actual.svg, { inspectFlow: true, nodeStudy, routes: !!scheme });
+          const failures = [...geometryFailures(actual.scene, model), ...svgFailures(actual, model, drawing)];
+          if (nodeStudy && !failures.length) {
+            failures.push(...drawingFlowFailures(model, drawing.flow, undefined, nodeStudy));
+            if (!failures.length) failures.push(...foldMarkerFailures(drawing.flow));
+          }
+          return failures;
+        },
         browser: () => browser,
       });
     }

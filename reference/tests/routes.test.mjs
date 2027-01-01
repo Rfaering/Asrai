@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBrowser, inspectSvg } from '../browser.mjs';
 import { drawingFlowFailures } from '../../evaluation/lib/flow.mjs';
+import { foldMarkerFailures } from '../../evaluation/lib/fold.mjs';
 import { drawnRouteFailures } from '../../evaluation/lib/routes.mjs';
 
 test('inspect the painted port, tip, intervening route and edge text in pinned Chromium', async t => {
@@ -37,6 +38,11 @@ test('inspect the painted port, tip, intervening route and edge text in pinned C
     return result.failures.length ? result.failures : [...drawingFlowFailures(model,result.flow,undefined,study),
       ...drawnRouteFailures(scene,model,result.flow,study.scheme)];
   }
+  const folded = async text => foldMarkerFailures((await inspectSvg(browser, text,
+    { inspectFlow: true, nodeStudy: study, routes: true })).flow);
+  assert.deepEqual(await folded(svg), []);
+  assert.match((await folded(svg.replace('marker-start="url(#port)"', ''))).join(), /source port/);
+  assert.match((await folded(svg.replace('refX="10"', 'refX="4"'))).join(), /arrowhead/);
   assert.deepEqual(await check(svg),[]);
   assert.deepEqual(await check(svg.replace('L270 60','L120 60 Q150 60 180 60 C190 60 210 60 250 60 L270 60')),[]);
   for (const [from,to,reason] of [

@@ -1,4 +1,5 @@
 import { isDeepStrictEqual as equal } from 'node:util';
+import { exerciseFold } from './fold.mjs';
 import { exercisePin } from './pin.mjs';
 import { exercisePaths } from './paths.mjs';
 import { exerciseTrace } from './trace.mjs';
@@ -50,17 +51,25 @@ export async function exercisePreview({ browser, model, rest, expected, request,
       await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference', colorScheme: scheme });
       const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
       requireMatch(reduced === reducedMotion, 'motion setting differs');
-      const operation = sample === 'paths' ? 'previewPaths'
+      const operation = sample === 'fold' ? 'previewFold'
+        : sample === 'paths' ? 'previewPaths'
         : sample === 'trace' ? 'previewTrace' : sample === 'pin' ? 'previewPin' : 'preview';
       const read = async (events, elapsedMs, method = operation) => {
         const time = operation === 'preview' ? {} : { elapsedMs: elapsedMs ?? 0 };
         const actual = await request(method, { events, reducedMotion: reduced, colorScheme: scheme, ...time });
         requireMatch(actual?.status === 'ok', method + ' returned ' + actual?.status);
-        requireMatch(equal(actual.targets, ids), 'keyboard targets differ from source order');
-        requireMatch(equal(actual.scene, rest.scene), 'preview changed scene');
         requireMatch(typeof actual.svg === 'string', 'no preview SVG');
+        if (sample !== 'fold') {
+          requireMatch(equal(actual.targets, ids), 'keyboard targets differ from source order');
+          requireMatch(equal(actual.scene, rest.scene), 'preview changed scene');
+        }
         return actual;
       };
+      if (sample === 'fold') {
+        const result = await exerciseFold({ page, read, inspect, rest, expected, model, reduced, requireMatch });
+        if (!reduced) example = result;
+        continue;
+      }
       const initial = await read([]);
       requireMatch(initial.svg === rest.svg, 'preview changed initial appearance');
       if (sample === 'paths') {
@@ -186,7 +195,7 @@ export async function runPreview(fixture, { request, inspect, browser }) {
     const failures = await inspect(rest, model);
     requireMatch(!failures.length, 'static drawing: ' + failures.join(', '));
     const result = await exercisePreview({
-      browser: await browser(), rest, model, expected: study.expected, request, inspect: actual => inspect(actual, model),
+      browser: await browser(), rest, model, expected: study.expected, request, inspect: (actual, drawing = model, scheme) => inspect(actual, drawing, scheme),
     });
     requireMatch(equal(before, await readStatic()), 'preview changed static output');
     row.outcome = 'pass';

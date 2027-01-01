@@ -1204,7 +1204,7 @@
         "group-edge-invalid:validate"
       ],
       "specification": "specified",
-      "queue": "deferred"
+      "queueAfter": "FC058"
     },
     {
       "id": "FC043",
@@ -1266,7 +1266,7 @@
         "collapse-invalid:validate"
       ],
       "specification": "specified",
-      "queue": "deferred"
+      "queueAfter": "FC042"
     },
     {
       "id": "FC045",
@@ -1788,6 +1788,40 @@
         "paths-limit:render",
         "paths-limit:determinism",
         "paths-limit:preview"
+      ],
+      "specification": "specified"
+    },
+    {
+      "id": "FC059",
+      "priority": 62,
+      "milestone": "flowchart-viewer-v1",
+      "description": "Fold a connected group while preserving pins and directed paths",
+      "referenceBehaviour": {
+        "version": "11.17.2",
+        "source": "specs/fold.md",
+        "fixtures": [
+          "fold-cafe",
+          "fold-services"
+        ]
+      },
+      "dependencies": [
+        "FC042",
+        "FC044",
+        "FC058"
+      ],
+      "acceptanceCriteria": [
+        "fold-cafe:validate",
+        "fold-cafe:parse",
+        "fold-cafe:layout",
+        "fold-cafe:render",
+        "fold-cafe:determinism",
+        "fold-cafe:preview",
+        "fold-services:validate",
+        "fold-services:parse",
+        "fold-services:layout",
+        "fold-services:render",
+        "fold-services:determinism",
+        "fold-services:preview"
       ],
       "specification": "specified"
     },

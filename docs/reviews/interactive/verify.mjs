@@ -92,6 +92,12 @@ try {
     const compared = await fetch(new URL('/api/run?case=paths-cafe&operation=preview',main.url)).then(r=>r.json());
     assert.ok(compared.checks.length && compared.checks.every(c=>['pass','fail'].includes(c.outcome)));
     assert.deepEqual(results(compared), results(await checker.runPhase(paths,'preview',policy)));
+    const fold = (await readCases(new Set(['FC059']),policy.seed)).find(f=>f.id==='fold-cafe');
+    await page.locator('[data-case-id="fold-cafe"]').click();
+    await page.locator('#expected').getByText(/Fold Prep at 800 ms.*Keep both paths/).waitFor();
+    const folded = await fetch(new URL('/api/run?case=fold-cafe&operation=preview',main.url)).then(r=>r.json());
+    assert.ok(folded.checks.length && folded.checks.every(c=>['pass','fail'].includes(c.outcome)));
+    assert.deepEqual(results(folded), results(await checker.runPhase(fold,'preview',policy)));
     await page.locator('[data-case-id="nodes-services"]').click();
     assert.ok(await preview.isHidden());
     assert.match(page.url(), /phase=validate$/);

@@ -74,6 +74,7 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
   const item = id => capabilities.find(c => c.id === id);
   const next = () => nextCapability(backlog)?.id;
   assert.ok(accepted.has('FC051') && accepted.has('FC039'));
+  for (const id of ['FC059', 'FC044', 'FC042']) accepted.delete(id);
   accepted.delete('FC058');
   accepted.delete('FC057');
   accepted.delete('FC056');
@@ -85,10 +86,10 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
   assert.equal(next(), 'FC052');
   const snapshot = renderQueue(backlog, map);
   assert.match(snapshot, /Ready in priority order \(1\)\n\n- \[FC052 #197\]/);
-  assert.match(snapshot, /Waiting on dependencies \(7\)\n\n- \[FC053 #198\].*needs \[FC052 #197\]/);
+  assert.match(snapshot, /Waiting on dependencies \(10\)\n\n- \[FC053 #198\].*needs \[FC052 #197\]/);
   assert.match(snapshot, /\[FC045 #134\].*needs \[FC053 #198\]/);
   assert.deepEqual(priorityOrder(capabilities).filter(c => c.queue === 'deferred').map(c => map.issues[c.id]),
-    [138, 131, 133, 130, 136, 135, 132, 129, 137, 141]);
+    [138, 130, 136, 135, 132, 129, 137, 141]);
   // Scheduling must not make an existing evaluation depend on an unwritten contract.
   assert.deepEqual(selectedIds(backlog, 'FC045'), new Set([...accepted, 'FC045']));
   assert.match(snapshot, /FC054 #199.*needs .*FC053 #198.*FC045 #134/);
@@ -110,6 +111,14 @@ test('the visual reviews precede color and deferred work cannot fill an empty qu
     assert.equal(next(), id);
     accepted.add(id);
   }
+  // Existing group checks remain independently runnable. Delivery follows #195.
+  assert.deepEqual(item('FC059').dependencies, ['FC042', 'FC044', 'FC058']);
+  assert.deepEqual([...selectedIds(backlog, 'FC044')].filter(id => !accepted.has(id)), ['FC044']);
+  assert.match(renderQueue(backlog, map), /FC059 #204.*needs .*FC042 #131.*FC044 #133/);
+  for (const id of ['FC042', 'FC044', 'FC059']) {
+    assert.equal(next(), id);
+    accepted.add(id);
+  }
   assert.equal(next(), undefined);
   assert.equal(capabilityStage(item('FC047'), accepted), 'deferred');
 });
@@ -126,6 +135,7 @@ test('accepting named edges cannot revive the superseded dash proposal', async (
   backlog.accepted.add('FC056');
   backlog.accepted.add('FC057');
   backlog.accepted.add('FC058');
+  for (const id of ['FC042', 'FC044', 'FC059']) backlog.accepted.add(id);
   const ids = selectedIds(backlog, 'FC050');
   assert.ok(ids.has('FC049') && ids.has('FC016'));
   assert.ok(dash.acceptanceCriteria.includes('edge-motion-samples:renderFrame'));

@@ -64,6 +64,27 @@ Each route lists zero-based edge positions in **travel order**. The selected num
 
 With an endpoint, `routes: []` means no directed path and `routes: null` means more than 16. Both keep `selected: null`. Escape while choosing or locked restores the previous Trace response with the same pin and direction at the supplied time. Escape again or a canvas activation clears to rest. No new commands are sent to the older operations.
 
+## Fold sample
+
+[FC059](fold.md) proposes `previewFold` in the Preview phase. Use the same input fields, clock and event history as `previewPaths`. Start fully expanded. The following example repeats the café's Kitchen choice on a smaller graph.
+
+```json
+{"protocolVersion":1,"operation":"previewFold","source":"flowchart LR\ndesk[Order desk] --> bar[Barista] --> pack[Pack order] --> pickup[Pickup]\ndesk --> food[Kitchen] --> pack\nsubgraph Prep\nbar\nfood\npack\nend","colorScheme":"light","reducedMotion":false,"events":[{"type":"click","id":"desk"},{"type":"view","direction":"both"},{"type":"paths"},{"type":"enter","id":"pickup"},{"type":"route","selected":2},{"type":"fold","id":"Prep"}],"elapsedMs":800}
+```
+
+Use `fold` and `expand` with a group ID to close and reopen one frame. `pinGroup` with a group ID selects its immediate boundary, independently of expansion. Group pins have their own field and do not act as path endpoints. Use the existing events on visible nodes for member pins and endpoints. Canvas clears all selections. Escape retains its meaning in [path comparison](#path-comparison-sample) and clears a group pin directly. Neither action expands groups. Older preview operations receive no new events.
+
+Return `status: "ok"`, the visible scene and inert SVG plus the following fields. This is the selection and projection part of the example response.
+
+```json
+{"folded":["Prep"],"targets":["desk","Prep","pickup"],"edgeIndices":[0,2,3],"groupPin":null,"trace":null,"paths":{"anchor":"desk","endpoint":"pickup","routes":[[0,1,2],[3,4,2]],"locked":true,"selected":2}}
+```
+
+- List folded IDs in declaration order. Replace members by their representative at the first member's place in target order, once per folded group. Group controls are separate from drawing targets.
+- Keep open frames in `scene.subgraphs`. List representatives alongside ordinary nodes in `scene.nodes`. Keep compact rectangles inside the old bounds, at least 96 units wide and 56–68 high. The scene and SVG use visible IDs. For each visible arrow in original order, `edgeIndices` gives its zero-based position in the original graph. Here the dim arrow 0 and bright arrow 3 both connect desk to Prep. Arrow 2 leads to pickup. Hidden arrows 1 and 4 stay in the route lists.
+- `groupPin` is the group ID or null. Use the original `trace` or `paths` answer, with both null at rest and during a group pin. For a pinned open frame use the same heavy selection stroke as a node on its `data-subgraph-shape` rectangle. Other frames retain their resting paint. For comparison or Trace, project the original arrow roles onto visible arrows. Highlight a representative of an intermediate step even when its adjacent internal arrow is hidden. Endpoint outlines win.
+- Append `{"type":"expand","id":"Prep"}`. Recover the baseline scene and target order, indices `[0,1,2,3,4]` and the same choice 2, now showing arrows 3, 4 and 2. At rest an expanded replay matches the static drawing exactly.
+
 ## Static diagrams
 
 The [first XY bar series](xy-bar.md) uses these same operations with an ordered bar model and a tick-based scene. Its SVG profile and diagnostics are specified there. The examples below describe flowcharts.

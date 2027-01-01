@@ -43,7 +43,7 @@ test('backlog validates; cycles, unknown fixtures, empty criteria and unearned a
   assert.ok(validateBacklog(original, fixtures, [...testAccepted, testAccepted[0]], frames).length);
   assert.ok(validateBacklog(original, fixtures, [...testAccepted, 'FC007'], frames).length);
   // Exercise both sides of the queue rule even after the feature PRs append their IDs.
-  const beforeConnectors = accepted.filter(id => !['FC053', 'FC045', 'FC054', 'FC055', 'FC056', 'FC057', 'FC058'].includes(id));
+  const beforeConnectors = accepted.filter(id => !['FC053', 'FC045', 'FC054', 'FC055', 'FC056', 'FC057', 'FC058', 'FC042', 'FC044', 'FC059'].includes(id));
   assert.ok(validateBacklog(original, fixtures, [...beforeConnectors, 'FC045'], frames).includes('FC045 accepted before its dependencies'));
   assert.deepEqual(validateBacklog(original, fixtures, [...beforeConnectors, 'FC053', 'FC045'], frames), []);
   assert.ok(validateBacklog(original, fixtures, [...accepted, 'FC049', 'FC050'], frames).includes('FC050 invalid queue state'));
