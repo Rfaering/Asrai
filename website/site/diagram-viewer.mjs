@@ -26,6 +26,8 @@ const presentation = `
   .viewport {
     grid-area: 2 / 1 / 3 / -1;
     overflow: auto;
+    display: flex;
+    min-height: var(--lesson-height, 0);
     max-height: max(25rem, 68vh);
     padding: clamp(12px, 2vw, 32px);
     border-top: 1px solid var(--line);
@@ -33,7 +35,7 @@ const presentation = `
     scrollbar-color: var(--scroll) transparent;
     overscroll-behavior-x: contain;
   }
-  .viewport > div { margin: auto; }
+  .viewport > div { flex: none; margin: auto; }
   .viewport:focus-visible { outline: 2px solid var(--outline); outline-offset: -4px; }
   .viewport button { cursor: pointer; border-radius: 14px; scroll-margin: 18px; }
   .viewport button:focus-visible { outline: 3px solid var(--outline); }
@@ -52,7 +54,7 @@ const presentation = `
   }
 `;
 
-export function mountDiagram(host, tools, source, colorScheme) {
+export function mountDiagram(host, tools, source, colorScheme, position) {
   const view = mountViewer(host, { source, colorScheme });
   const wrapper = host.lastElementChild;
   const root = wrapper.shadowRoot;
@@ -97,12 +99,14 @@ export function mountDiagram(host, tools, source, colorScheme) {
   scale.onclick = () => resize(Math.max(0.1, fit()));
   const observer = new ResizeObserver(() => resize());
   observer.observe(host);
-  resize();
+  resize(position?.zoom);
+  if (position) viewport.scrollTo(position.x, position.y);
 
   const desk = root.querySelector('[data-target-id=desk]');
   const pickup = root.querySelector('[data-target-id=pickup]');
   const control = name => root.querySelector('[data-view=' + name + ']');
   return {
+    position: () => ({ zoom: manual, x: viewport.scrollLeft, y: viewport.scrollTop }),
     canCompare: desk?.getAttribute('aria-label') === 'Order desk' && pickup?.getAttribute('aria-label') === 'Pickup',
     compare() {
       // Use the viewer's own buttons, including its endpoint lock and Escape

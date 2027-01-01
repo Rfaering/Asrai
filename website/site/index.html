@@ -19,15 +19,19 @@
       </a>
       <nav class="repository" aria-label="Main">
         <a href="#guides" hidden>Guides</a>
-        <a href="./animations.html">Animations</a>
         <a href="https://github.com/Rfaering/Asrai">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
 
   <main class="page-width" id="home">
+    <nav id="steps" aria-label="Guide lessons" hidden></nav>
     <header class="cafe-title">
-      <div>
+      <div id="lesson" hidden>
+        <h1></h1>
+        <p></p>
+      </div>
+      <div id="welcome">
         <h1>Café orders
           <svg class="cup" viewBox="0 0 90 76" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
             <g transform="rotate(-8 44 42)">
@@ -55,11 +59,16 @@
       </div>
     </header>
 
+    <div id="palettes" role="group" aria-label="Diagram style" hidden></div>
     <section id="cafe-editor" hidden aria-label="Flowchart editor">
       <div>
         <label for="cafe-source">Flowchart source</label>
-        <button id="restore">Reset example</button>
+        <div>
+          <button id="copy">Copy</button>
+          <button id="restore">Reset example</button>
+        </div>
       </div>
+      <p role="status" id="feedback"></p>
       <textarea id="cafe-source" rows="12" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
       <div role="alert" id="cafe-error"></div>
     </section>
@@ -87,42 +96,14 @@
       <div id="viewer"></div>
       <p id="notice" hidden></p>
     </section>
-    <noscript>Scroll to follow the arrows. Enable JavaScript to edit the diagram and compare routes.</noscript>
+    <section id="exercise" hidden>
+      <h2>Try it</h2>
+      <p></p>
+    </section>
+    <noscript>Scroll to follow the arrows. Enable JavaScript for the guides, editing and route comparison.</noscript>
   </main>
 
   <main class="page-width" id="reader" hidden></main>
-  <template id="lesson">
-    <section class="lesson">
-      <h2></h2>
-      <p class="explanation"></p>
-      <div class="workbench">
-        <div class="preview">
-          <div class="drawing" role="region"></div>
-          <p class="scroll-hint" hidden>Scroll sideways to see the full diagram</p>
-          <div class="transport">
-            <button type="button" class="play">
-              <span class="play-symbol" aria-hidden="true"></span>
-              <span class="play-label">Play</span>
-            </button>
-            <input type="range" min="0" value="0">
-            <span class="time" aria-hidden="true"></span>
-          </div>
-        </div>
-        <div class="draft">
-          <div class="editor-heading">
-            <label>Source</label>
-            <button type="button" class="reset">Reset</button>
-            <button type="button" class="copy">Copy</button>
-          </div>
-          <textarea rows="3" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
-          <p class="diagnostic" role="alert"></p>
-          <p class="feedback" role="status"></p>
-          <p class="exercise"><strong>Try it</strong> </p>
-        </div>
-      </div>
-      <p class="presentation"></p>
-    </section>
-  </template>
 
   <footer class="page-width footer">
     <a href="https://github.com/Rfaering/Asrai/blob/@ASRAI_ENGINE_COMMIT@/specs/flowchart-core.md">Flowchart syntax</a>

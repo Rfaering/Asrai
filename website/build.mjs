@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { copyFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { staticSource } from './site/storyboard.mjs';
 import { cafeSource } from './site/cafe-source.mjs';
 
 const website = dirname(fileURLToPath(import.meta.url));
@@ -32,18 +31,13 @@ for (const file of files) {
 }
 
 const { execute } = await import(pathToFileURL(join(dist, 'engine', 'index.mjs')));
-async function buildPage(filename, source, colorScheme) {
-  const diagram = await execute({ protocolVersion: 1, operation: 'render', source, colorScheme });
-  if (diagram.status !== 'ok' || typeof diagram.svg !== 'string') throw new Error('Rejected static example in ' + filename);
-  const page = join(dist, filename);
-  const html = await readFile(page, 'utf8');
-  await writeFile(page, html
-    .replaceAll('@ASRAI_ENGINE_COMMIT@', commit)
-    .replace('<!-- STATIC_DIAGRAM -->', () => diagram.svg));
-}
-
-await buildPage('index.html', cafeSource('dark'), 'dark');
-await buildPage('animations.html', staticSource);
+const diagram = await execute({ protocolVersion: 1, operation: 'render', source: cafeSource('dark'), colorScheme: 'dark' });
+if (diagram.status !== 'ok' || typeof diagram.svg !== 'string') throw new Error('Rejected static café example.');
+const page = join(dist, 'index.html');
+const html = await readFile(page, 'utf8');
+await writeFile(page, html
+  .replaceAll('@ASRAI_ENGINE_COMMIT@', commit)
+  .replace('<!-- STATIC_DIAGRAM -->', () => diagram.svg));
 await writeFile(join(dist, 'engine.json'), pin);
 const font = join(website, 'node_modules', '@fontsource-variable', 'bricolage-grotesque');
 await copyFile(join(font, 'files', 'bricolage-grotesque-latin-wght-normal.woff2'), join(dist, 'bricolage.woff2'));

@@ -1,109 +1,282 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { browser, url, capture, controlClock, interceptFrame, routeColors } from '../browser-tools.mjs';
+import { browser, url, capture, controlClock } from '../browser-tools.mjs';
 import { guides } from '../site/guides.mjs';
 
 async function openPage(t, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
   page.setDefaultTimeout(5000);
-  t.after(() => page.close());
-  return page;
-}
-
-const story = slug => url + '#guides/' + slug;
-const lesson = (page, n) => page.locator('.lesson').nth(n - 1);
-const enter = link => link.press('Enter');
-
-test('four keyboard-accessible tiles, direct URLs, reload, back and fifteen live previews', async t => {
-  const page = await openPage(t);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if (!r.ok()) errors.push(r.url()); });
-  await page.goto(url);
-  await enter(page.getByRole('link', { name: 'Guides' }));
-  await page.waitForSelector('.tiles img');
-  assert.equal(page.url(), url + '#guides');
-  await page.reload();
-  assert.equal(await page.locator('.tiles a').count(), 4);
-  assert.ok(await page.locator('.tiles img').evaluateAll(images => images.every(img => img.naturalWidth)));
-  await capture(page, 'guide-index');
-  const topics = ['decisions', 'animation', 'grouping', 'styling'];
-  for (const [i, slug] of topics.entries()) {
-    await enter(page.locator('.tiles a').nth(i));
-    await page.waitForSelector('.lesson');
-    assert.equal(page.url(), story(slug));
-    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
-    await page.goBack();
-    await page.waitForSelector('.tiles');
-    await page.goto(story(slug));
-    await page.reload();
-    assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), guides[i].title);
-    const count = [5, 2, 5, 3][i];
-    assert.equal(await page.locator('.lesson').count(), count);
-    for (let n = 1; n <= count; n++) {
-      const section = lesson(page, n);
-      const step = guides[i].steps[n - 1];
-      assert.equal(await section.locator('h2').textContent(), `${n} ${step.title}`);
-      assert.equal(await section.getByRole('textbox').inputValue(), step.source);
-      assert.ok(await section.locator('svg').isVisible(), step.title);
-      assert.equal(await section.locator('.diagnostic').textContent(), '');
-      const actual = await section.locator('[data-node-id]').evaluateAll(nodes => nodes.map(n => n.dataset.nodeId));
-      assert.ok(actual.length && actual.every(id => step.source.includes(id)));
-      assert.equal(await section.locator('input').count(), slug === 'animation' ? 1 : 0);
+  t.after(async () => {
+    await page.close();
+    assert.deepEqual(errors, []);
+  });
+  return page;
+}
+
+const story = (slug, n = 1) => url + '#guides/' + slug + (n === 1 ? '' : '/' + n);
+const drawing = page => page.locator('#viewer svg[role=img]');
+
+async function visit(page, slug, n = 1) {
+  const step = guides.find(g => g.slug === slug).steps[n - 1];
+  await page.goto(story(slug, n));
+  await page.getByRole('heading', { name: step.title, exact: true }).waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function edit(page) {
+  const source = page.getByRole('textbox');
+  if (!await source.isVisible()) await page.locator('#edit').click();
+  return source;
+}
+
+for (const width of [1440, 320]) {
+  test('all three guides open one interactive lesson with source collapsed at ' + width, async t => {
+    const page = await openPage(t, { viewport: { width, height: 850 } });
+    await page.goto(url);
+    await page.getByRole('link', { name: 'Guides' }).press('Enter');
+    await page.locator('.tiles').waitFor();
+    assert.equal(await page.locator('.tiles a').count(), 3);
+    assert.ok(await page.locator('.tiles img').evaluateAll(async images => {
+      await Promise.all(images.map(img => img.decode()));
+      return images.every(img => img.naturalWidth);
+    }));
+    await capture(page, 'guides-' + width);
+    assert.deepEqual(guides.map(g => [g.slug, g.steps.length]), [['decisions', 6], ['grouping', 5], ['styling', 4]]);
+    for (const [i, guide] of guides.entries()) {
+      await page.locator('.tiles a').nth(i).press('Enter');
+      await page.waitForURL(story(guide.slug));
+      for (const [j, step] of guide.steps.entries()) {
+        if (j) await page.locator('#steps select').selectOption({ index: j });
+        await page.waitForURL(story(guide.slug, j + 1));
+        await page.getByRole('heading', { name: step.title, exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
+        assert.equal(await page.locator('#cafe-source').isVisible(), false);
+        assert.equal(await page.locator('#cafe-source').inputValue(), step.source);
+        const svg = drawing(page);
+        assert.equal(await svg.count(), 1);
+        const nodes = svg.locator('[data-node-id]');
+        assert.equal(await page.locator('[data-target-id]').count(), await nodes.count());
+        assert.ok(await nodes.evaluateAll(cells => cells.every(cell => {
+          const label = cell.querySelector('text');
+          const shape = cell.querySelector('[data-node-shape]').getBoundingClientRect();
+          const box = label.getBoundingClientRect();
+          return box.height >= 10 && box.left >= shape.left && box.right <= shape.right;
+        })), step.title);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const first = page.locator('[data-target-id]').first();
+        await first.press('Enter');
+        assert.equal(await first.getAttribute('aria-pressed'), 'true');
+        await page.keyboard.press('Escape');
+        await page.locator('#theme').click();
+        assert.equal(await drawing(page).count(), 1);
+        if (width === 320) await capture(page, guide.slug + '-' + (j + 1));
+      }
+      await page.locator('#steps a[href="#guides"]').click();
+      await page.locator('.tiles').waitFor();
     }
-    if (slug === 'decisions') await capture(page, 'guide-cake');
-    if (slug === 'grouping') await capture(page, 'guide-cafe');
-    await enter(page.getByRole('link', { name: /Next guide/ }));
-    const next = topics[(i + 1) % topics.length];
-    await page.waitForURL(story(next));
-    // The hash changes before the reader replaces the previous guide's links.
-    await page.waitForSelector(`#${next}-1`);
-    await enter(page.locator('.story-nav a').first());
-    await page.waitForSelector('.tiles');
+  });
+}
+
+test('retired links reach useful pages without leaving a history loop', async t => {
+  for (const javaScriptEnabled of [true, false]) {
+    const page = await openPage(t, { javaScriptEnabled });
+    await page.goto(url + 'animations.html');
+    await page.waitForURL(url);
+    assert.ok(await page.getByRole('heading', { name: 'Café orders' }).isVisible());
+    await page.goto(url + '#guides/animation');
+    if (!javaScriptEnabled) {
+      assert.ok(await page.locator('#fallback svg').isVisible());
+      continue;
+    }
+    await page.waitForURL(url + '#guides');
+    await page.locator('.tiles a').first().click();
+    await page.waitForURL(story('decisions'));
+    await page.goBack();
+    await page.locator('.tiles').waitFor();
+    await page.goBack();
+    await page.waitForURL(url);
+    await page.goForward();
+    await page.locator('.tiles').waitFor();
+    assert.equal(await page.getByRole('slider').count(), 0);
+    assert.equal(await page.getByText('Animation', { exact: true }).count(), 0);
   }
-  assert.deepEqual(errors, []);
 });
 
-test('both cake branches stay visible, and the edited loop uses a separate lane', async t => {
+test('the café lesson traces upstream and downstream and isolates a shared tail', async t => {
   const page = await openPage(t);
-  await page.goto(story('decisions'));
-  for (const n of [1, 4, 5]) {
-    const section = lesson(page, n);
-    assert.deepEqual(await section.locator('text[data-edge-source="wet"]').allTextContents(), ['Yes', 'No']);
-    assert.equal(await section.locator('polygon').count(), 1);
-    const loop = section.locator('path[data-edge-source="bake"][data-edge-target="test"]');
-    if (n === 1) assert.equal(await loop.count(), 0);
-    else {
-      assert.ok(await loop.evaluate(path => {
-        const node = id => path.ownerSVGElement.querySelector('[data-node-id=' + id + '] rect').getBBox();
-        const from = path.getPointAtLength(0);
-        const to = path.getPointAtLength(path.getTotalLength());
-        return from.x === node('bake').x + node('bake').width / 2 && from.y === node('bake').y &&
-          to.x === node('test').x + node('test').width / 2 && to.y === node('test').y &&
-          path.getBBox().y < path.ownerSVGElement.querySelector('polygon').getBBox().y;
-      }));
-      assert.match(await section.locator('.presentation').textContent(), /return arrow/);
-    }
+  const advance = await controlClock(page);
+  await visit(page, 'decisions');
+  const target = id => page.locator('[data-target-id=' + id + ']');
+  const press = name => page.locator('[data-view=' + name + ']').press('Enter');
+  const status = () => page.locator('#viewer [role=status]').innerText();
+  const pulses = drawing(page).locator('circle[data-edge-source]');
+  await target('desk').hover();
+  assert.equal(await pulses.count(), 0);
+  await target('desk').click();
+  await advance(320);
+  assert.equal(await pulses.count(), 7);
+  await target('pack').click();
+  assert.equal(await pulses.count(), 4);
+  await target('desk').press('Enter');
+  await press('trace');
+  for (const [name, count] of [['upstream', 3], ['both', 16], ['downstream', 13]]) {
+    await press(name);
+    assert.equal(await pulses.count(), count);
   }
-  const last = lesson(page, 5);
-  const edit = guides[0].steps[4].source.replace('Add frosting and candles', 'Add strawberries');
-  await last.locator('textarea').fill(edit);
-  assert.equal(await last.locator('[data-node-id="party"] text').textContent(), 'Add strawberries');
-  await capture(page, 'guide-edited');
-  await last.locator('textarea').fill(edit.replace('bake --> test', 'bake --> timer'));
-  assert.equal(await last.locator('path[data-edge-source="bake"]').getAttribute('data-edge-target'), 'timer');
-  await last.locator('textarea').fill('flowchart LR\n  wet{Wet batter?} -->|Yes| bake[Bake longer]');
-  assert.ok(await last.locator('polygon').evaluate(diamond => {
-    const box = diamond.getBBox();
-    const view = diamond.ownerSVGElement.viewBox.baseVal;
-    return box.y > view.y && box.y + box.height < view.y + view.height;
+  assert.match(await status(), /12 other nodes/);
+  await press('paths');
+  await target('pickup').focus();
+  assert.match(await status(), /^Preview · 2 paths/);
+  assert.equal(await pulses.count(), 0);
+  await target('pickup').press('Enter');
+  assert.equal(await pulses.count(), 5);
+  await page.locator('[data-route="2"]').click();
+  assert.deepEqual(await pulses.evaluateAll(nodes => nodes.map(n => n.dataset.edgeSource).sort()), ['desk', 'food', 'pack']);
+  await page.keyboard.press('Escape');
+  assert.match(await status(), /Downstream · Order desk/);
+  await press('paths');
+  await target('deliver').click();
+  assert.match(await status(), /Delivery · All/);
+  const input = await edit(page);
+  const original = await input.inputValue();
+  await input.fill(original.replace(' --> pickup[Pickup]', ''));
+  assert.equal(await pulses.count(), 0);
+  assert.equal(await target('pickup').count(), 0);
+  assert.ok(await page.locator('#compare').isDisabled());
+  await page.locator('#restore').click();
+  await page.locator('#edit').click();
+  await page.locator('#compare').click();
+  assert.match(await status(), /2 paths from Order desk to Pickup/);
+  await capture(page, 'decisions-compare');
+});
+
+test('source edits, invalid drafts, diagnostic links, clipboard and reset stay local', async t => {
+  const page = await openPage(t);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText() { throw Error('unavailable'); } } });
+  });
+  await visit(page, 'grouping', 1);
+  const input = await edit(page);
+  const original = await input.inputValue();
+  await input.fill(original.replace('Counter', 'Till'));
+  await page.locator('#copy').click();
+  assert.equal(await input.evaluate(el => el.selectionEnd - el.selectionStart), (await input.inputValue()).length);
+  await input.fill(original.replace('end', ''));
+  assert.equal(await drawing(page).count(), 0);
+  await page.locator('#steps a').last().click();
+  await page.waitForURL(story('grouping', 2));
+  await page.locator('[data-target-id=order]').waitFor();
+  await page.goBack();
+  await page.locator('#cafe-error button').click();
+  assert.ok(await input.evaluate(el => el.matches(':focus') && el.selectionStart === el.selectionEnd));
+  assert.equal(await input.inputValue(), original.replace('end', ''));
+  await page.locator('#restore').click();
+  assert.equal(await input.inputValue(), original);
+  const requests = [];
+  page.on('request', request => requests.push(request.url()));
+  const label = '<img src=outside onerror=window.ran=true>';
+  await input.fill('flowchart LR\n  x["' + label + '"]');
+  assert.equal(await drawing(page).locator('[data-node-id=x] text').textContent(), label);
+  assert.equal(await page.evaluate(() => window.ran), undefined);
+  assert.deepEqual(requests, []);
+  await page.reload();
+  assert.equal(await (await edit(page)).inputValue(), original);
+});
+
+async function checkCounter(section, ids) {
+  const svg = drawing(section);
+  assert.deepEqual(await svg.locator('[data-node-id]').evaluateAll(nodes => nodes.map(n => n.dataset.nodeId)), ids);
+  assert.equal(await svg.locator('[data-subgraph-id] text').textContent(), 'Counter');
+  assert.equal(await svg.locator('path[data-edge-source]').count(), ids.length - 1);
+  assert.ok(await svg.evaluate(svg => {
+    const group = svg.querySelector('[data-subgraph-id] rect').getBoundingClientRect();
+    const inside = (a, b) => a.left > b.left && a.right < b.right && a.top > b.top && a.bottom < b.bottom;
+    for (const cell of svg.querySelectorAll('[data-node-id]')) {
+      const shape = cell.querySelector('[data-node-shape]').getBoundingClientRect();
+      const text = cell.querySelector('text').getBoundingClientRect();
+      const lid = cell.querySelector('ellipse')?.getBoundingClientRect();
+      if (!inside(shape, group) || !inside(text, shape) || text.height < 10) return false;
+      if (lid && (text.top <= lid.bottom || text.bottom >= shape.bottom - lid.height / 2)) return false;
+    }
+    const box = id => svg.querySelector(`[data-node-id="${id}"] [data-node-shape]`).getBBox();
+    // CSS zoom introduces fractions of a pixel into Chromium’s SVG bounding boxes.
+    const same = (a, b) => Math.abs(a - b) < 0.0001;
+    return [...svg.querySelectorAll('path[data-edge-source]')].every(path => {
+      const from = box(path.dataset.edgeSource);
+      const to = box(path.dataset.edgeTarget);
+      const start = path.getPointAtLength(0);
+      const end = path.getPointAtLength(path.getTotalLength());
+      return path.hasAttribute('marker-end') && same(start.x, from.x + from.width) &&
+        same(start.y, from.y + from.height / 2) && same(end.x, to.x) && same(end.y, to.y + to.height / 2);
+    });
+  }), 'Counter contains the shapes, their labels and attached arrows');
+}
+
+for (const width of [1440, 390, 375, 320]) {
+  test('order book and printed receipt keep separate drafts at ' + width, async t => {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    await visit(page, 'grouping', 3);
+    const input = await edit(page);
+    const printed = await input.inputValue();
+    const gift = printed.replace('Printed receipt', 'Gift receipt');
+    await input.fill(gift);
+    await checkCounter(page, ['order', 'pay', 'slip']);
+    const svg = drawing(page);
+    const slip = svg.locator('[data-node-id=slip]');
+    assert.equal(await slip.locator('text').textContent(), 'Gift receipt');
+    assert.match(await slip.locator('path').getAttribute('d'), / H.* V.* Q.* Q/);
+    await visit(page, 'grouping', 2);
+    await checkCounter(page, ['order', 'pay']);
+    await edit(page);
+    const original = await input.inputValue();
+    assert.ok(await svg.locator('ellipse').isVisible());
+    assert.match(await svg.locator('[data-node-id=order] path').getAttribute('d'), / A/);
+    await input.fill(original.replace('[(Order book)]', '[Order book]'));
+    assert.ok(await svg.locator('[data-node-id=order] rect').isVisible());
+    await checkCounter(page, ['order', 'pay']);
+    await input.fill(original.replace(')]', ']'));
+    assert.match(await page.getByRole('alert').textContent(), /Line 3, column 10/);
+    assert.equal(await svg.count(), 0);
+    await input.fill(original.replace('Order book', 'Orders'));
+    await page.locator('#restore').click();
+    assert.equal(await input.inputValue(), original);
+    assert.ok(await svg.locator('ellipse').isVisible());
+    await visit(page, 'grouping', 3);
+    await edit(page);
+    assert.equal(await input.inputValue(), gift);
+    await input.fill(gift.replace('}', ''));
+    assert.match(await page.getByRole('alert').textContent(), /Line 3, column 39/);
+    assert.equal(await svg.count(), 0);
+    await input.fill(gift);
+    assert.equal(await page.getByRole('alert').textContent(), '');
+    await page.locator('#restore').click();
+    assert.equal(await input.inputValue(), printed);
+    assert.equal(await slip.locator('text').textContent(), 'Printed receipt');
+  });
+}
+
+test('nested café stations follow the source', async t => {
+  const page = await openPage(t);
+  await visit(page, 'grouping', 5);
+  const last = drawing(page);
+  await (await edit(page)).fill(guides[1].steps[4].source.replace('Drinks', 'Coffee bar'));
+  assert.equal(await last.locator('[data-subgraph-id="drinks"] text').textContent(), 'Coffee bar');
+  assert.ok(await last.evaluate(section => {
+    const box = id => section.querySelector('[data-subgraph-id=' + id + '] rect').getBBox();
+    const kitchen = box('back');
+    return [box('food'), box('drinks')].every(b => b.x > kitchen.x && b.y > kitchen.y &&
+      b.x + b.width < kitchen.x + kitchen.width && b.y + b.height < kitchen.y + kitchen.height);
   }));
+  assert.equal(await last.locator('path[data-edge-target="pickup"]').count(), 2);
 });
 
 for (const width of [1440, 390]) {
   test(`oven routes keep their stroke, endpoints and independent drafts at ${width}px`, async t => {
     const page = await openPage(t, { viewport: { width, height: 844 } });
-    await page.goto(story('decisions'));
+
 
     async function checkRoute(section, dotted, directed) {
       assert.deepEqual(await section.locator('text[data-edge-source]').allTextContents(), ['No']);
@@ -120,7 +293,7 @@ for (const width of [1440, 390]) {
           attached: Math.abs(start.x - (diamond.x + diamond.width -
             Math.abs(start.y - diamond.y - diamond.height / 2) * diamond.width / diamond.height)) < 0.01 &&
             start.x > diamond.x + diamond.width / 2 &&
-            point.x === target.x && point.y === target.y + target.height / 2,
+            Math.abs(point.x - target.x) < 0.0001 && Math.abs(point.y - target.y - target.height / 2) < 0.0001,
           tip: tip && svg.querySelector(tip.slice(4, -1))?.tagName,
           width: parseFloat(getComputedStyle(path).strokeWidth),
           dash: getComputedStyle(path).strokeDasharray,
@@ -137,8 +310,9 @@ for (const width of [1440, 390]) {
     }
 
     for (const [step, arrow, line] of [[2, '-.->', '-.-'], [3, '==>', '===']]) {
-      const section = lesson(page, step);
-      const editor = section.getByRole('textbox');
+      await visit(page, 'decisions', step + 1);
+      const section = drawing(page);
+      const editor = await edit(page);
       const original = await editor.inputValue();
       const dotted = step === 2;
       assert.ok(original.includes(arrow + ' bake[Back to the oven]'));
@@ -152,24 +326,26 @@ for (const width of [1440, 390]) {
       await editor.fill(open);
       await checkRoute(section, dotted, false);
       await editor.fill(open.replace(' bake[Back to the oven]', ''));
-      assert.match(await section.getByRole('alert').textContent(), /Line 2, column 2[01]/);
-      assert.equal(await section.locator('svg').count(), 0);
-      assert.ok(await lesson(page, dotted ? 3 : 2).locator('svg').isVisible());
+      assert.match(await page.getByRole('alert').textContent(), /Line 2, column 2[01]/);
+      assert.equal(await section.count(), 0);
+      await visit(page, 'decisions', dotted ? 4 : 3);
+      assert.ok(await drawing(page).isVisible());
+      await visit(page, 'decisions', step + 1);
       await editor.fill(open);
       await checkRoute(section, dotted, false);
-      await enter(section.locator('.reset'));
+      await page.locator('#restore').click();
       assert.equal(await editor.inputValue(), original);
-      assert.equal(await section.getByRole('alert').textContent(), '');
+      assert.equal(await page.getByRole('alert').textContent(), '');
       await checkRoute(section, dotted, true);
     }
   });
 }
 
-test('guide formatting preserves a preparation hexagon beside a decision', async t => {
+test('the shared viewer preserves a preparation hexagon beside a decision', async t => {
   const page = await openPage(t);
-  await page.goto(story('decisions'));
-  const section = lesson(page, 1);
-  await section.getByRole('textbox').fill('flowchart LR\n  prep{{Preheat oven}} --> hot{Ready?}');
+  await visit(page, 'decisions', 2);
+  const section = drawing(page);
+  await (await edit(page)).fill('flowchart LR\n  prep{{Preheat oven}} --> hot{Ready?}');
   assert.deepEqual(await section.locator('polygon').evaluateAll(shapes =>
     shapes.map(shape => shape.points.numberOfItems)), [6, 4]);
   assert.equal(await section.locator('[data-node-id="prep"] text').textContent(), 'Preheat oven');
@@ -179,9 +355,9 @@ test('guide formatting preserves a preparation hexagon beside a decision', async
 
 test('opposing arrows keep their separate side ports', async t => {
   const page = await openPage(t);
-  await page.goto(story('decisions'));
-  const first = lesson(page, 1);
-  await first.getByRole('textbox').fill('flowchart LR\nA --> B --> A');
+  await visit(page, 'decisions', 2);
+  const first = drawing(page);
+  await (await edit(page)).fill('flowchart LR\nA --> B --> A');
   const lanes = await first.locator('path[data-edge-source]').evaluateAll(paths => paths.map(path => {
     const start = path.getPointAtLength(0);
     const end = path.getPointAtLength(path.getTotalLength());
@@ -195,472 +371,133 @@ test('opposing arrows keep their separate side ports', async t => {
   }
 });
 
-test('drafts, rejected edits, copy and reset stay local across navigation', async t => {
+test('cake loops, answer labels and the edited finish stay visible', async t => {
+  const page = await openPage(t);
+  for (const n of [2, 5, 6]) {
+    await visit(page, 'decisions', n);
+    const svg = drawing(page);
+    assert.deepEqual(await svg.locator('text[data-edge-source=wet]').allTextContents(), ['Yes', 'No']);
+    assert.equal(await svg.locator('polygon').count(), 1);
+    const loop = svg.locator('path[data-edge-source=bake][data-edge-target=test]');
+    if (n === 2) assert.equal(await loop.count(), 0);
+    else assert.ok(await loop.evaluate(path => {
+      const node = id => path.ownerSVGElement.querySelector('[data-node-id=' + id + '] rect').getBBox();
+      const left = node('test'), right = node('bake');
+      const from = path.getPointAtLength(0), to = path.getPointAtLength(path.getTotalLength());
+      const box = path.getBBox();
+      return from.x === right.x && to.x === left.x + left.width &&
+        box.y + box.height > left.y + left.height && box.y + box.height < path.ownerSVGElement.viewBox.baseVal.height;
+    }));
+  }
+  const input = await edit(page);
+  const source = (await input.inputValue()).replace('Add frosting and candles', 'Add strawberries');
+  await input.fill(source);
+  assert.equal(await drawing(page).locator('[data-node-id=party] text').textContent(), 'Add strawberries');
+  await input.fill(source.replace('bake --> test', 'bake --> timer'));
+  assert.equal(await drawing(page).locator('path[data-edge-source=bake]').getAttribute('data-edge-target'), 'timer');
+});
+
+test('each palette changes actual paint, preserves edits and copies the full source', async t => {
   const page = await openPage(t);
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: { async writeText(text) {
-      if (window.deny) throw new Error('denied');
-      window.copied = text;
-    } } });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText(text) { window.copied = text; } } });
   });
-  await page.goto(story('decisions'));
-  const first = lesson(page, 1);
-  const second = lesson(page, 2);
-  const original = guides[0].steps[0].source;
-  const draft = original.replace('Let it cool', 'Take it out');
-  await first.locator('textarea').fill(draft);
-  await enter(first.locator('.copy'));
-  assert.equal(await page.evaluate(() => window.copied), draft);
-  await page.evaluate(() => { window.deny = true; });
-  await enter(first.locator('.copy'));
-  assert.equal(await first.locator('textarea').evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), draft);
-  assert.match(await first.getByRole('status').textContent(), /Clipboard unavailable/);
-  const invalid = 'flowchart LR\n  wet[Wet batter?';
-  await second.locator('textarea').fill(invalid);
-  assert.match(await second.getByRole('alert').textContent(), /Line 2.*close/);
-  assert.equal(await second.locator('svg').count(), 0);
-  await capture(page, 'guide-error');
-  await enter(page.locator('.story-nav a').last());
-  await page.waitForURL(story('animation'));
-  await page.goBack();
-  await page.waitForSelector('#decisions-1');
-  assert.equal(await first.locator('textarea').inputValue(), draft);
-  assert.equal(await second.locator('textarea').inputValue(), invalid);
-  await enter(second.locator('.reset'));
-  assert.ok(await second.locator('svg').isVisible());
-  assert.equal(await second.getByRole('alert').textContent(), '');
-  assert.equal(await first.locator('[data-node-id="cool"] text').textContent(), 'Take it out');
-  await capture(page, 'guide-recovery');
-
-  const requests = [];
-  page.on('request', request => requests.push(request.url()));
-  const label = '<img src=outside onerror=window.ran=true>';
-  await first.locator('textarea').fill('flowchart LR\n  x["' + label + '"]');
-  assert.equal(await first.locator('[data-node-id="x"] text').textContent(), label);
-  assert.equal(await first.locator('img').count(), 0);
-  assert.equal(await page.evaluate(() => window.ran), undefined);
-  assert.deepEqual(requests, []);
-  await page.reload();
-  assert.equal(await first.locator('textarea').inputValue(), original);
-});
-
-async function checkCounter(section, ids) {
-  const svg = section.locator('svg');
-  assert.deepEqual(await svg.locator('[data-node-id]').evaluateAll(nodes => nodes.map(n => n.dataset.nodeId)), ids);
-  assert.equal(await svg.locator('[data-subgraph-id] text').textContent(), 'Counter');
-  assert.equal(await svg.locator('path[data-edge-source]').count(), ids.length - 1);
-  assert.ok(await svg.evaluate(svg => {
-    const group = svg.querySelector('[data-subgraph-id] rect').getBoundingClientRect();
-    const inside = (a, b) => a.left > b.left && a.right < b.right && a.top > b.top && a.bottom < b.bottom;
-    for (const cell of svg.querySelectorAll('[data-node-id]')) {
-      const shape = cell.querySelector('[data-node-shape]').getBoundingClientRect();
-      const text = cell.querySelector('text').getBoundingClientRect();
-      const lid = cell.querySelector('ellipse')?.getBoundingClientRect();
-      if (!inside(shape, group) || !inside(text, shape) || text.height < 10) return false;
-      if (lid && (text.top <= lid.bottom || text.bottom >= shape.bottom - lid.height / 2)) return false;
-    }
-    const box = id => svg.querySelector(`[data-node-id="${id}"] [data-node-shape]`).getBBox();
-    return [...svg.querySelectorAll('path[data-edge-source]')].every(path => {
-      const from = box(path.dataset.edgeSource);
-      const to = box(path.dataset.edgeTarget);
-      const start = path.getPointAtLength(0);
-      const end = path.getPointAtLength(path.getTotalLength());
-      return path.hasAttribute('marker-end') && start.x === from.x + from.width &&
-        start.y === from.y + from.height / 2 && end.x === to.x && end.y === to.y + to.height / 2;
-    });
-  }), 'Counter contains the shapes, their labels and attached arrows');
-}
-
-for (const width of [1440, 390, 375, 320]) {
-  test(`café records and receipts stay inside Counter at ${width}px`, async t => {
-    const page = await openPage(t, { viewport: { width, height: 844 } });
-    await page.goto(story('grouping'));
-    await page.waitForSelector('#grouping-3');
-    await page.evaluate(() => document.fonts.ready);
-    const book = lesson(page, 2);
-    const receipt = lesson(page, 3);
-    const order = book.getByRole('textbox');
-    const slip = receipt.getByRole('textbox');
-    const original = await order.inputValue();
-    const printed = await slip.inputValue();
-    await checkCounter(book, ['order', 'pay']);
-    await checkCounter(receipt, ['order', 'pay', 'slip']);
-    assert.ok(await book.locator('[data-node-id="order"] ellipse').isVisible());
-    assert.match(await book.locator('[data-node-id="order"] path').getAttribute('d'), / A/);
-    assert.match(await receipt.locator('[data-node-id="slip"] path').getAttribute('d'), / H.* V.* Q.* Q/);
-    assert.equal(await receipt.locator('path[data-edge-source="pay"][data-edge-target="slip"]').count(), 1);
-    if (width >= 375) {
-      for (const section of [book, receipt]) {
-        assert.ok(await section.locator('.drawing').evaluate(el => el.scrollWidth <= el.clientWidth));
-        assert.ok(await section.locator('.scroll-hint').isHidden());
+  await visit(page, 'styling');
+  const input = await edit(page);
+  const recipe = (await input.inputValue()).replace('Mix', 'Stir');
+  await input.fill(recipe);
+  const choose = name => page.locator('#palettes').getByRole('button', { name }).click();
+  const svg = drawing(page);
+  const mix = svg.locator('[data-node-id=mix]');
+  for (const scheme of ['dark', 'light']) {
+    if (scheme === 'light') await page.locator('#theme').click();
+    const seen = new Set();
+    for (const name of ['Asrai', 'Cobalt', 'Apricot', 'Orchid']) {
+      await choose(name);
+      const text = await input.inputValue();
+      assert.equal(await mix.locator('text').textContent(), 'Stir');
+      assert.ok(text.endsWith(recipe));
+      const paint = await mix.locator('rect').getAttribute('fill');
+      const swatch = page.locator('#palettes button[aria-pressed=true] span');
+      assert.equal(await swatch.evaluate(el => getComputedStyle(el).backgroundColor),
+        await mix.locator('rect').evaluate(el => getComputedStyle(el).fill));
+      seen.add(paint);
+      if (name === 'Asrai') assert.equal(text, recipe);
+      else {
+        for (const [key, selector, attribute] of [['primaryColor', 'rect', 'fill'],
+          ['primaryBorderColor', 'rect', 'stroke'], ['primaryTextColor', 'text', 'fill']]) {
+          const value = await mix.locator(selector).getAttribute(attribute);
+          assert.ok(text.includes(key + ': "' + value + '"'));
+        }
+        const line = await svg.locator('path[marker-end]').first().getAttribute('stroke');
+        assert.ok(text.includes('lineColor: "' + line + '"'));
+        assert.ok(await svg.locator('path[marker-end]').evaluateAll(edges => edges.every(edge => {
+          const marker = edge.getRootNode().getElementById(edge.getAttribute('marker-end').slice(5, -1));
+          return marker.querySelector('path').getAttribute('fill') === edge.getAttribute('stroke');
+        })));
       }
+      await page.locator('#copy').click();
+      assert.equal(await page.evaluate(() => window.copied), text);
+      await page.locator('#edit').click();
+      await capture(page, 'style-' + scheme + '-' + name);
+      await edit(page);
     }
-
-    const gift = printed.replace('Printed receipt', 'Gift receipt');
-    await slip.fill(gift);
-    await checkCounter(receipt, ['order', 'pay', 'slip']);
-    assert.equal(await receipt.locator('[data-node-id="slip"] text').textContent(), 'Gift receipt');
-    await order.fill(original.replace('[(Order book)]', '[Order book]'));
-    assert.ok(await book.locator('[data-node-id="order"] rect').isVisible());
-    await order.fill(original.replace(')]', ']'));
-    assert.match(await book.getByRole('alert').textContent(), /Line 3, column 10\b/);
-    assert.equal(await book.locator('svg').count(), 0);
-    await order.fill(original);
-    assert.ok(await book.locator('ellipse').isVisible());
-    await order.fill(original.replace('Order book', 'Orders'));
-    await enter(book.locator('.reset'));
-    assert.equal(await order.inputValue(), original);
-    assert.equal(await slip.inputValue(), gift);
-
-    await slip.fill(gift.replace('}', ''));
-    assert.match(await receipt.getByRole('alert').textContent(), /Line 3, column 39\b/);
-    assert.equal(await receipt.locator('svg').count(), 0);
-    assert.ok(await book.locator('ellipse').isVisible());
-    await slip.fill(gift);
-    assert.equal(await receipt.getByRole('alert').textContent(), '');
-    await enter(receipt.locator('.reset'));
-    assert.equal(await slip.inputValue(), printed);
-    assert.equal(await receipt.locator('[data-node-id="slip"] text').textContent(), 'Printed receipt');
-  });
-}
-
-test('nested café stations follow the source', async t => {
-  const page = await openPage(t);
-  await page.goto(story('grouping'));
-  const last = lesson(page, 5);
-  await last.locator('textarea').fill(guides[2].steps[4].source.replace('Drinks', 'Coffee bar'));
-  assert.equal(await last.locator('[data-subgraph-id="drinks"] text').textContent(), 'Coffee bar');
-  assert.ok(await last.evaluate(section => {
-    const box = id => section.querySelector('[data-subgraph-id=' + id + '] rect').getBBox();
-    const kitchen = box('back');
-    return [box('food'), box('drinks')].every(b => b.x > kitchen.x && b.y > kitchen.y &&
-      b.x + b.width < kitchen.x + kitchen.width && b.y + b.height < kitchen.y + kitchen.height);
-  }));
-  assert.equal(await last.locator('path[data-edge-target="pickup"]').count(), 2);
+    assert.equal(seen.size, 4);
+  }
+  const custom = (await input.inputValue()).replace('#f3e7ff', '#e3dcff');
+  await input.fill(custom);
+  await choose('Cobalt');
+  await choose('Orchid');
+  assert.equal(await input.inputValue(), custom);
+  await input.fill(custom + '\n  mix -->');
+  await choose('Asrai');
+  assert.equal(await input.inputValue(), recipe + '\n  mix -->');
+  assert.equal(await svg.count(), 0);
+  await choose('Orchid');
+  assert.equal(await input.inputValue(), custom + '\n  mix -->');
+  await page.locator('#restore').click();
+  assert.equal(await mix.locator('text').textContent(), 'Mix');
 });
 
-test('independent lemonade palettes follow the source', async t => {
+test('lemonade source exercises keep each draft and recolor text, fills and lines', async t => {
   const page = await openPage(t);
-  await page.goto(story('styling'));
-  const last = lesson(page, 3);
-  await page.waitForSelector('#styling-3');
-  await last.locator('textarea').fill(guides[3].steps[2].source.replace('#fff095', '#c9efbc')
-    .replace('#8f600e', '#215c3a').replace('#54370c', '#215c3a'));
-  const node = last.locator('[data-node-id="a"]');
+  await visit(page, 'styling', 2);
+  const input = await edit(page);
+  await input.fill((await input.inputValue()).replace('#fff095', '#ffcfde'));
+  await visit(page, 'styling', 3);
+  await edit(page);
+  await input.fill((await input.inputValue()).replace('#54370c', '#194234'));
+  const node = drawing(page).locator('[data-node-id=a]');
+  assert.equal(await node.locator('text').getAttribute('fill'), '#194234');
+  await visit(page, 'styling', 4);
+  await edit(page);
+  await input.fill((await input.inputValue()).replace('#fff095', '#c9efbc')
+    .replace('#8f600e', '#215c3a').replace('#54370c', '#215c3a').replace('#638672', '#235439'));
   assert.equal(await node.locator('rect').getAttribute('fill'), '#c9efbc');
   assert.equal(await node.locator('rect').getAttribute('stroke'), '#215c3a');
   assert.equal(await node.locator('text').getAttribute('fill'), '#215c3a');
-  assert.equal(await last.locator('marker path').getAttribute('fill'), '#397449');
-  assert.equal(await last.locator('path[data-edge-source]').first().getAttribute('marker-end'), 'url(#styling-3-arrow)');
-  assert.equal(await lesson(page, 1).locator('[data-node-shape]').first().getAttribute('fill'), '#fff095');
-  await capture(page, 'guide-lemonade');
-});
-
-async function seek(section, ms) {
-  await section.getByRole('slider').evaluate((slider, time) => {
-    slider.value = time;
-    slider.dispatchEvent(new Event('input'));
-  }, ms);
-}
-
-for (const width of [1440, 390]) {
-  test(`the second delivery follows both bends and resets independently at ${width}px`, async t => {
-    const page = await openPage(t, { viewport: { width, height: 844 } });
-    const advance = await controlClock(page);
-    await page.goto(story('animation'));
-    const straight = lesson(page, 1);
-    const delivery = lesson(page, 2);
-    const firstEditor = straight.getByRole('textbox');
-    const original = await firstEditor.inputValue();
-    const editor = delivery.getByRole('textbox');
-    const slider = delivery.getByRole('slider');
-    const play = delivery.locator('.play');
-    const ball = delivery.locator('[data-animation-marker]');
-    const delayed = original.replace('2700ms', '3500ms');
-    await firstEditor.fill(delayed);
-    await enter(straight.locator('.play'));
-    const start = 1000;
-    await advance(start);
-    const bent = await editor.inputValue();
-    assert.equal(bent, original.replace('depot(Depot) --> home', 'depot(Depot) --> locker(Locker)\n  depot --> home')
-      .replace('4400ms with handoff', '4400ms with routed handoff'));
-    assert.equal(await slider.inputValue(), '0');
-    assert.equal(await slider.getAttribute('max'), '5500');
-    assert.equal(await play.getAttribute('data-mode'), 'play');
-    assert.ok(await delivery.locator('[data-node-id="locker"]').isVisible());
-    if (width === 390) await play.click();
-    else await enter(play);
-    assert.equal(await straight.locator('.play').getAttribute('data-mode'), 'resume');
-    for (const [ms, x, y] of [[3200, 257.53, 40], [3763, 280, 92.59], [4040, 283.30, 136]]) {
-      await advance(start + ms);
-      assert.equal(await ball.getAttribute('data-edge-target'), 'home');
-      assert.ok(Math.abs(Number(await ball.getAttribute('cx')) - x) < 0.01, `x at ${ms}ms`);
-      assert.ok(Math.abs(Number(await ball.getAttribute('cy')) - y) < 0.01, `y at ${ms}ms`);
-    }
-    const radius = Number(await ball.getAttribute('r'));
-    await advance(start + 4300);
-    assert.ok(Number(await ball.getAttribute('cx')) > 304);
-    assert.ok(Number(await ball.getAttribute('r')) < radius);
-    await advance(start + 4400);
-    assert.equal(await ball.count(), 0);
-    await seek(delivery, 3763);
-    assert.equal(await ball.getAttribute('cx'), '280');
-    await capture(page, width === 390 ? 'guide-parcel-bend-mobile' : 'guide-parcel-bend');
-    await seek(delivery, 4400);
-    assert.equal(await ball.count(), 0);
-
-    await editor.fill(bent.replace('routed ', ''));
-    assert.match(await delivery.getByRole('alert').textContent(), /Line 10, column 8\b/);
-    assert.equal(await delivery.locator('svg').count(), 0);
-    assert.ok(await straight.locator('svg').isVisible());
-    if (width === 1440) await capture(page, 'guide-parcel-bend-error');
-    await editor.fill(bent);
-    await seek(delivery, 3763);
-    assert.equal(await delivery.getByRole('alert').textContent(), '');
-    assert.equal(await ball.getAttribute('cx'), '280');
-    await editor.fill(bent.replace('locker(Locker)', 'locker(Pickup)'));
-    await seek(delivery, 3763);
-    await enter(delivery.locator('.reset'));
-    assert.equal(await editor.inputValue(), bent);
-    assert.equal(await slider.inputValue(), '0');
-    assert.deepEqual(await delivery.locator('[data-node-id] text').allTextContents(), ['Shop', 'Depot', 'Locker', 'Home']);
-    assert.equal(await firstEditor.inputValue(), delayed);
-    assert.equal(await straight.getByRole('slider').inputValue(), '1000');
-    assert.equal(await straight.locator('[data-animation-marker]').getAttribute('data-edge-target'), 'depot');
-  });
-
-  test(`the first delivery can return Depot to idle without a check at ${width}px`, async t => {
-    const page = await openPage(t, { viewport: { width, height: 844 } });
-    const advance = await controlClock(page);
-    await page.goto(story('animation'));
-    const delivery = lesson(page, 1);
-    const editor = delivery.getByRole('textbox');
-    const original = await editor.inputValue();
-    const depot = delivery.locator('[data-node-id="depot"] rect');
-    const checks = () => delivery.locator('[data-completion-node-id]').evaluateAll(
-      nodes => nodes.map(node => node.dataset.completionNodeId));
-    assert.match(await delivery.locator('.exercise').innerText(), /complete depot.*deactivate depot/);
-    const idle = original.replace('complete depot', 'deactivate depot');
-    await editor.fill(idle);
-    await enter(delivery.locator('.play'));
-    await advance(4550);
-    assert.equal(await depot.getAttribute('fill'), '#f6eec5');
-    assert.equal(await depot.getAttribute('stroke'), '#624c46');
-    assert.equal(await delivery.locator('[data-node-id="home"] rect').getAttribute('fill'), '#fde68a');
-    await advance(4700);
-    assert.equal(await depot.getAttribute('fill'), '#eff6ff');
-    assert.equal(await depot.getAttribute('stroke'), '#31577d');
-    assert.deepEqual(await checks(), ['shop']);
-    await advance(5500);
-    assert.equal(await depot.getAttribute('fill'), '#eff6ff');
-    assert.deepEqual(await checks(), ['shop', 'home']);
-    await capture(page, width === 390 ? 'guide-parcel-idle-mobile' : 'guide-parcel-idle');
-
-    await seek(delivery, 4550);
-    assert.equal(await depot.getAttribute('fill'), '#f6eec5');
-    await editor.fill(idle.replace('deactivate depot over 300ms', 'deactivate depot over 0ms'));
-    assert.match(await delivery.getByRole('alert').textContent(), /Line 10, column 35\b/);
-    assert.equal(await delivery.locator('svg').count(), 0);
-    if (width === 1440) await capture(page, 'guide-parcel-idle-error');
-    await editor.fill(idle);
-    await seek(delivery, 5500);
-    assert.equal(await delivery.getByRole('alert').textContent(), '');
-    assert.deepEqual(await checks(), ['shop', 'home']);
-    await enter(delivery.locator('.reset'));
-    assert.equal(await editor.inputValue(), original);
-    await seek(delivery, 5500);
-    assert.deepEqual(await checks(), ['shop', 'depot', 'home']);
-  });
-
-  test(`the parcel and active arrow share a highlight until arrival at ${width}px`, async t => {
-    const page = await openPage(t, { viewport: { width, height: 844 } });
-    const advance = await controlClock(page);
-    await page.goto(story('animation'));
-    const delivery = lesson(page, 1);
-    const editor = delivery.getByRole('textbox');
-    const original = await editor.inputValue();
-    const highlights = await delivery.locator('.exercise code').allTextContents();
-    assert.deepEqual(highlights.filter(text => text.startsWith('highlight ')), ['highlight amber', 'highlight green']);
-    const accented = original
-      .replace('1900ms with handoff', '1900ms with handoff highlight amber')
-      .replace('4400ms with handoff', '4400ms with handoff highlight green');
-    const plain = 'rgb(71, 85, 105)';
-    const amber = 'rgb(180, 83, 9)';
-    const green = 'rgb(21, 128, 61)';
-    const samples = [
-      [300, amber, plain, null], [1300, amber, plain, amber], [1900, plain, plain, null],
-      [2700, plain, green, null], [3763, plain, green, green], [4400, plain, plain, null],
-    ];
-    async function checkColors([ms, first, second, ball]) {
-      assert.deepEqual(await routeColors(delivery), { edges: [[first, first], [second, second]], ball }, ms + 'ms');
-    }
-
-    await seek(delivery, 3763);
-    const unaccented = await routeColors(delivery);
-    await editor.fill(accented);
-    await enter(delivery.locator('.play'));
-    for (const sample of samples) {
-      await advance(sample[0]);
-      await checkColors(sample);
-      if (sample[0] === 1300 && width === 1440) await capture(page, 'guide-parcel-amber');
-      if (sample[0] === 3763 && width === 390) await capture(page, 'guide-parcel-highlight');
-    }
-    await advance(5500);
-    assert.deepEqual(await delivery.locator('[data-completion-node-id]').evaluateAll(
-      nodes => nodes.map(node => node.dataset.completionNodeId)), ['shop', 'depot', 'home']);
-    for (const sample of [...samples.toReversed(), ...samples]) {
-      await seek(delivery, sample[0]);
-      await checkColors(sample);
-    }
-
-    await editor.fill(accented.replace('green', 'purple'));
-    assert.equal(await delivery.locator('svg').count(), 0);
-    assert.match(await delivery.getByRole('alert').textContent(), /Line 9, column 67\b/);
-    if (width === 390) await capture(page, 'guide-parcel-invalid-accent');
-    await editor.fill(accented);
-    await seek(delivery, 3763);
-    assert.equal(await delivery.getByRole('alert').textContent(), '');
-    assert.equal((await routeColors(delivery)).ball, green);
-    await enter(delivery.locator('.reset'));
-    assert.equal(await editor.inputValue(), original);
-    assert.equal(await delivery.getByRole('slider').inputValue(), '0');
-    await seek(delivery, 3763);
-    assert.deepEqual(await routeColors(delivery), unaccented);
-  });
-}
-
-test('the first delivery keeps both transfers, editing, seek and replay', async t => {
-  const page = await openPage(t);
-  const advance = await controlClock(page);
-  await page.goto(story('animation'));
-  const deliver = lesson(page, 1);
-  const slider = deliver.getByRole('slider');
-  const play = deliver.locator('.play');
-  const marker = deliver.locator('[data-animation-marker]');
-  assert.deepEqual(await page.locator('.lesson h2').allTextContents(), ['1 Complete the delivery', '2 Follow a bent route']);
-  assert.equal(await page.getByRole('textbox').count(), 2);
-  assert.equal(await page.getByRole('slider').count(), 2);
-  assert.equal(await slider.inputValue(), '0');
-  assert.equal(await slider.getAttribute('max'), '5500');
-  assert.equal(await deliver.locator('.play-label').textContent(), 'Play');
-  assert.deepEqual(await deliver.locator('[data-node-id] text').allTextContents(), ['Shop', 'Depot', 'Home']);
-  await enter(play);
-  await advance(299);
-  assert.equal(await marker.count(), 0);
-  await advance(1100);
-  assert.equal(await marker.getAttribute('data-edge-target'), 'depot');
-  await enter(play);
-  await advance(1400);
-  assert.equal(await slider.inputValue(), '1100');
-  await enter(play);
-  await advance(2200);
-  assert.equal(await deliver.locator('[data-node-id="depot"] rect').getAttribute('fill'), '#fde68a');
-  await slider.press('End');
-  assert.equal(await slider.inputValue(), '5500');
-  assert.equal(await deliver.locator('.play-label').textContent(), 'Replay');
-  await seek(deliver, 3500);
-  assert.equal(await deliver.locator('[data-animation-marker]').getAttribute('data-edge-target'), 'home');
-  await capture(page, 'guide-parcel');
-  await enter(deliver.locator('.play'));
-  await advance(4200);
-  assert.equal(await deliver.locator('[data-completion-node-id]').count(), 3);
-  assert.equal(await deliver.locator('.play-label').textContent(), 'Replay');
-  await enter(deliver.locator('.play'));
-  assert.equal(await deliver.locator('input').inputValue(), '0');
-  await advance(5000);
-  await deliver.locator('textarea').fill(guides[1].steps[0].source.replace('2700ms', '3500ms'));
-  await advance(6000);
-  assert.equal(await deliver.locator('input').inputValue(), '0');
-  await seek(deliver, 3200);
-  assert.equal(await deliver.locator('[data-animation-marker]').count(), 0);
-  await deliver.locator('textarea').fill('animated-flowchart LR');
-  assert.equal(await deliver.locator('svg').count(), 0);
-  await enter(deliver.locator('.reset'));
-  assert.ok(await deliver.locator('svg').isVisible());
-});
-
-test('reduced motion steps, exact end, hidden tab and a delayed response after navigation', async t => {
-  const page = await openPage(t, { reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
-  const advance = await controlClock(page);
-  await interceptFrame(page, 'if (request.timestampMs === 3500) await new Promise(resolve => window.release = resolve);');
-  await page.goto(story('animation'));
-  const deliver = lesson(page, 1);
-  const slider = deliver.getByRole('slider');
-  await enter(deliver.locator('.play'));
-  await advance(999);
-  assert.equal(await slider.inputValue(), '0');
-  await advance(1500);
-  assert.equal(await slider.inputValue(), '1000');
-  await advance(5500);
-  assert.equal(await slider.inputValue(), '5500');
-  await enter(deliver.locator('.play'));
-  await advance(6500);
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-    delete document.hidden;
-  });
-  await advance(7800);
-  assert.equal(await deliver.locator('input').inputValue(), '1000');
-  await seek(deliver, 3500);
-  await enter(page.locator('.story-nav a').last());
-  await page.waitForSelector('#grouping-1');
-  await page.goBack();
-  await page.waitForSelector('#animation-1');
-  await page.evaluate(() => window.release());
-  await advance(8000);
-  assert.equal(await deliver.locator('input').inputValue(), '1000');
-  assert.equal(await deliver.locator('.play-label').textContent(), 'Resume');
-  await seek(deliver, 3550);
-  await capture(page, 'guide-parcel-mobile');
-});
-
-test('phone layouts keep the source expanded and flag scrollable diagrams', async t => {
-  const page = await openPage(t);
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    for (const { slug } of guides) {
-      await page.goto(story(slug));
-      await page.waitForSelector(`#${slug}-1`);
-      await page.evaluate(() => document.fonts.ready);
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      assert.ok(await page.locator('.lesson').evaluateAll(sections => sections.every(section => {
-        const input = section.querySelector('textarea');
-        const diagram = section.querySelector('.drawing');
-        const hint = section.querySelector('.scroll-hint');
-        return input.scrollHeight <= input.clientHeight && input.scrollWidth <= input.clientWidth &&
-          diagram.getBoundingClientRect().bottom <= input.getBoundingClientRect().top &&
-          (diagram.scrollWidth > diagram.clientWidth ? !hint.hidden && diagram.tabIndex === 0 : hint.hidden);
-      })), `${slug} at ${width}px`);
-      if (slug === 'decisions') {
-        const arrow = page.locator('.explanation').getByText('bake --> test', { exact: true });
-        assert.ok(await arrow.evaluate(el => el.offsetHeight < 30));
-        if (width === 390) await capture(page, 'guide-cake-mobile');
-      }
-    }
-  }
+  assert.equal(await drawing(page).locator('path[marker-end]').first().getAttribute('stroke'), '#235439');
+  await visit(page, 'styling', 2);
+  assert.equal(await node.locator('rect').getAttribute('fill'), '#ffcfde');
 });
 
 for (const width of [1440, 390]) {
   test(`guide edits keep measured text, icons and both marker ends local at ${width}px`, async t => {
     const page = await openPage(t, { viewport: { width, height: 844 } });
-    await page.goto(story('styling'));
-    await page.evaluate(() => document.fonts.ready);
-    const first = lesson(page, 1);
-    const second = lesson(page, 2);
-    const editor = first.getByRole('textbox');
+    await visit(page, 'styling', 2);
+    const first = drawing(page);
+    const editor = await edit(page);
     const source = 'flowchart LR\nbar[Barista] <--> food[Kitchen]\nstyle bar fill:#ffeecc\nicon bar coffee\nicon food chef';
-    const palette = guides[3].steps[2].source.split('flowchart')[0];
-    await second.getByRole('textbox').fill(palette + 'flowchart LR\na <--> b');
-    await editor.fill(source);
-    for (const [section, color] of [[first, '#475569'], [second, '#397449']]) {
-      const colors = await section.locator('path[marker-start]').evaluate(path =>
+    for (const [prefix, color] of [['', '#798d82'], [guides[2].steps[3].source.split('flowchart')[0], '#638672']]) {
+      await editor.fill(prefix ? prefix + 'flowchart LR\na <--> b' : source);
+      const colors = await first.locator('path[marker-start]').evaluate(path =>
         ['marker-start', 'marker-end'].map(attribute => {
-          const marker = document.getElementById(path.getAttribute(attribute).slice(5, -1));
+          const marker = path.getRootNode().getElementById(path.getAttribute(attribute).slice(5, -1));
           return marker?.ownerSVGElement === path.ownerSVGElement && marker.querySelector('path').getAttribute('fill');
         }));
       assert.deepEqual(colors, [color, color]);
     }
+    await editor.fill(source);
     assert.equal(await first.locator('[data-node-id="bar"] > rect').getAttribute('fill'), '#ffeecc');
     assert.equal(await first.locator('[role="presentation"]').count(), 2);
     assert.ok(await first.locator('[data-node-id]').evaluateAll(nodes => nodes.every(node =>
@@ -668,9 +505,8 @@ for (const width of [1440, 390]) {
       node.querySelector('text').getBoundingClientRect().left)));
     await capture(page, `guide-icons-${width}`);
     await editor.fill(source.replace('coffee', 'whisk'));
-    assert.match(await first.getByRole('alert').textContent(), /Line 4.*whisk/);
-    assert.equal(await first.locator('svg').count(), 0);
-    assert.ok(await second.locator('path[marker-start]').evaluate(path => path.getTotalLength() > 0));
+    assert.match(await page.getByRole('alert').textContent(), /Line 4.*whisk/);
+    assert.equal(await first.count(), 0);
     await editor.fill(source);
     assert.equal(await first.locator('[role="presentation"]').count(), 2);
 
@@ -686,17 +522,16 @@ for (const width of [1440, 390]) {
       return rect.width >= original + 160 && getComputedStyle(label).fontSize === '16px' &&
         !label.childElementCount && text.x > rect.x && text.x + text.width < rect.x + rect.width;
     }, original));
-    assert.ok(await first.locator('.scroll-hint').isVisible());
-    await enter(first.locator('.reset'));
-    assert.equal(await editor.inputValue(), guides[3].steps[0].source);
-    assert.ok(await second.locator('path[marker-start]').evaluate(path => path.getTotalLength() > 0));
+    if (width === 390) assert.ok(await page.locator('.viewport').evaluate(el => el.scrollWidth > el.clientWidth));
+    await page.locator('#restore').click();
+    assert.equal(await editor.inputValue(), guides[2].steps[1].source);
   });
 
   test(`group arrows leave the frame and recover after an edit at ${width}px`, async t => {
     const page = await openPage(t, { viewport: { width, height: 844 } });
-    await page.goto(story('grouping'));
-    const section = lesson(page, 1);
-    const editor = section.getByRole('textbox');
+    await visit(page, 'grouping');
+    const section = page.locator('#cafe');
+    const editor = await edit(page);
     const source = 'flowchart TB\nCounter --> Pickup\nsubgraph Counter\nOrder\nend';
     await editor.fill(source);
     const arrow = section.locator('path[data-edge-source="Counter"][marker-end]');
@@ -709,11 +544,81 @@ for (const width of [1440, 390]) {
         end.y === target.y && end.x === target.x + target.width / 2;
     }));
     await editor.fill(source.replace('\nend', ''));
-    assert.equal(await section.locator('svg').count(), 0);
-    assert.match(await section.getByRole('alert').textContent(), /Line/);
+    assert.equal(await drawing(page).count(), 0);
+    assert.match(await page.getByRole('alert').textContent(), /Line/);
     await editor.fill(source);
     assert.ok(await arrow.evaluate(path => path.getTotalLength() > 0));
-    await enter(section.locator('.reset'));
-    assert.equal(await editor.inputValue(), guides[2].steps[0].source);
+    await page.locator('#restore').click();
+    assert.equal(await editor.inputValue(), guides[1].steps[0].source);
   });
 }
+
+test('mobile style comparison keeps the same region and restores incomplete recipes', async t => {
+  const page = await openPage(t, { isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
+  await visit(page, 'styling');
+  const pane = page.locator('#viewer .viewport');
+  await page.locator('#plus').tap();
+  const scale = await page.locator('#scale').textContent();
+  await pane.evaluate(el => { el.scrollLeft = 250; });
+  for (const selector of ['#palettes button:nth-child(3)', '#theme', '#palettes button:first-child']) {
+    await page.locator(selector).tap();
+    assert.equal(await pane.evaluate(el => el.scrollLeft), 250);
+    assert.equal(await page.locator('#scale').textContent(), scale);
+  }
+  const input = await edit(page);
+  const broken = '---\nconfig:\n';
+  await input.fill(broken);
+  await page.locator('#palettes button').last().tap();
+  assert.equal(await input.inputValue(), broken);
+  assert.match(await page.locator('#feedback').textContent(), /Close the settings block/);
+});
+
+test('quiet focus transfers, clears and never revives older arrows', async t => {
+  const page = await openPage(t);
+  await visit(page, 'decisions');
+  const svg = drawing(page);
+  const target = id => page.locator('[data-target-id=' + id + ']');
+  const rest = await svg.evaluate(el => el.outerHTML);
+  await target('desk').hover();
+  assert.equal(await svg.locator('path[marker-end*="incoming"]').count(), 3);
+  assert.equal(await svg.locator('path[marker-end*="outgoing"]').count(), 4);
+  await target('pack').hover();
+  await target('desk').focus();
+  assert.equal(await svg.locator('circle[data-edge-source]').count(), 0);
+  await page.keyboard.press('Escape');
+  assert.equal(await svg.evaluate(el => el.outerHTML), rest);
+  await target('pack').focus();
+  await target('pack').blur();
+  assert.equal(await svg.evaluate(el => el.outerHTML), rest);
+  await target('desk').click();
+  await target('pack').hover();
+  assert.equal(await target('desk').getAttribute('aria-pressed'), 'true');
+  await target('pack').click();
+  await target('pack').click();
+  assert.equal(await svg.evaluate(el => el.outerHTML), rest);
+  await target('desk').click();
+  await svg.click({ position: { x: 4, y: 4 } });
+  assert.equal(await svg.evaluate(el => el.outerHTML), rest);
+});
+
+test('touch and reduced motion keep the selected anchor across Focus and Trace', async t => {
+  const page = await openPage(t, { isMobile: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  await visit(page, 'decisions');
+  const desk = page.locator('[data-target-id=desk]');
+  const status = page.locator('#viewer [role=status]');
+  for (const scheme of ['dark', 'light']) {
+    if (scheme === 'light') await page.locator('#theme').tap();
+    await desk.tap();
+    await page.locator('[data-view=trace]').tap();
+    await page.locator('[data-view=downstream]').tap();
+    assert.match(await status.innerText(), /12 other nodes/);
+    await page.locator('[data-view=focus]').tap();
+    assert.equal(await desk.getAttribute('aria-pressed'), 'true');
+    assert.match(await status.innerText(), /7 other nodes/);
+    await page.locator('#compare').tap();
+    await page.locator('[data-route="2"]').tap();
+    assert.match(await status.innerText(), /Path 2 · 3 hops/);
+    assert.equal(await drawing(page).locator('circle[data-edge-source], [data-completion-node-id]').count(), 0);
+    await capture(page, 'guide-paths-' + scheme);
+  }
+});
