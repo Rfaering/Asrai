@@ -285,7 +285,9 @@ function placeSubgraphs(boxes, edges, subgraphs, horizontal, reversed) {
     const representatives = new Map();
     for (const child of container.children) {
       if (child.children) measure(child);
-      for (const id of child.descendants ?? [child.id]) representatives.set(id, child.id);
+      // An edge may name the child frame itself or any of its descendants.
+      representatives.set(child.id, child.id);
+      for (const id of child.descendants ?? []) representatives.set(id, child.id);
     }
     container.descendants = [...representatives.keys()];
     const projected = edges.map(({ source, target, minSpan }) => ({
@@ -349,6 +351,13 @@ export function layoutFlowchart({ direction, nodes, edges, subgraphs = [] }) {
     return { id, x: x + (cellWidth - width) / 2, y: y + (cellHeight - height) / 2, width, height };
   });
   const bounds = new Map(sceneNodes.map((node, i) => [node.id, { ...node, shape: nodes[i].shape }]));
+  // A frame occupies its measured rectangle, even in a wider grid cell.
+  for (const frame of grouped?.rectangles ?? []) {
+    const { id, x, y, width, height } = frame;
+    bounds.set(id, frame);
+    const box = { along: x, across: y, length: width, breadth: height };
+    positions.set(id, horizontal ? box : swapAxes(box));
+  }
   const groups = edgeGroups(edges);
   // Allocate ports for a straight two-rank arrow only if the skipped cell is empty.
   if (occupiedCells) {
