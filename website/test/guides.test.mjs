@@ -44,7 +44,7 @@ for (const width of [1440, 320]) {
       return images.every(img => img.naturalWidth);
     }));
     await capture(page, 'guides-' + width);
-    assert.deepEqual(guides.map(g => [g.slug, g.steps.length]), [['decisions', 6], ['grouping', 5], ['styling', 4]]);
+    assert.deepEqual(guides.map(g => [g.slug, g.steps.length]), [['decisions', 7], ['grouping', 5], ['styling', 7]]);
     for (const [i, guide] of guides.entries()) {
       const card = page.locator('.tiles a').nth(i);
       assert.equal(await card.locator('span').innerText(), guide.steps.length + ' examples →');
@@ -628,3 +628,202 @@ test('touch and reduced motion keep the selected anchor across Focus and Trace',
     await capture(page, 'guide-paths-' + scheme);
   }
 });
+
+// Check the displayed geometry in SVG units. Viewport zoom must scale the tips
+// together with the shapes, including when a phone fits the whole diagram.
+async function connections(svg) {
+  return svg.locator('path[data-edge-target]').evaluateAll(paths => paths.map(path => {
+    const drawing = path.ownerSVGElement;
+    const rect = id => drawing.querySelector('[data-node-id="' + id + '"] rect').getBBox();
+    const from = rect(path.dataset.edgeSource);
+    const to = rect(path.dataset.edgeTarget);
+    const start = path.getPointAtLength(0);
+    const end = path.getPointAtLength(path.getTotalLength());
+    const marker = drawing.querySelector(path.getAttribute('marker-end').slice(4, -1));
+    const onFace = (p, r, x) => Math.abs(p.x - x) < 0.001 && p.y > r.y && p.y < r.y + r.height;
+    if (!onFace(start, from, from.x + from.width) || !onFace(end, to, to.x) ||
+        marker.getAttribute('refX') !== '11' || !marker.querySelector('path').getAttribute('d').includes('L11 4') ||
+        getComputedStyle(path).stroke === 'none') throw Error('Detached or missing arrow');
+    return [path.dataset.edgeSource, Math.round(end.x), Math.round(end.y)];
+  }));
+}
+
+for (const width of [1440, 320]) {
+  test('Check cake has two separate arrivals and a reversible cooling branch at ' + width, async t => {
+    const page = await openPage(t, { viewport: { width, height: 900 }, hasTouch: true });
+    await visit(page, 'decisions', 7);
+    const input = page.locator('#cafe-source');
+    const original = await input.inputValue();
+    const svg = drawing(page);
+    const change = page.getByRole('button', { name: 'Remove cooling branch' });
+    const restore = page.getByRole('button', { name: 'Restore cooling branch' });
+    for (const scheme of ['dark', 'light']) {
+      if (scheme === 'light') await page.locator('#theme').click();
+      if (width === 320) await page.locator('#scale').tap();
+      assert.deepEqual(await connections(svg), [['bake', 285, 47], ['cool', 285, 59]]);
+      assert.ok(await page.locator('.viewport').evaluate(pane => pane.scrollWidth <= pane.clientWidth + 1));
+      const raw = await page.evaluate(async ({ source, colorScheme }) => {
+        const { execute } = await import('./engine/index.mjs');
+        const result = await execute({ protocolVersion: 1, operation: 'render', source, colorScheme });
+        const doc = new DOMParser().parseFromString(result.svg, 'image/svg+xml');
+        return {
+          paths: Array.from(doc.querySelectorAll('path[data-edge-source]'), path => path.getAttribute('d')),
+          active: doc.querySelectorAll('script, [tabindex], animate, [data-target-id]').length,
+        };
+      }, { source: original, colorScheme: scheme });
+      assert.equal(raw.active, 0);
+      assert.deepEqual(await svg.locator('path[data-edge-source]').evaluateAll(paths =>
+        paths.map(path => path.getAttribute('d'))), raw.paths);
+      await capture(page, 'arrivals-' + scheme + '-' + width);
+      await change.tap();
+      assert.equal(await input.inputValue(), original.split('\n').slice(0, 2).join('\n'));
+      assert.deepEqual(await connections(svg), [['bake', 249, 47]]);
+      await restore.press('Enter');
+      assert.ok(await change.evaluate(el => el.matches(':focus')));
+      assert.equal(await input.inputValue(), original);
+    }
+  });
+
+  test('long labels expand the step without shrinking letters at ' + width, async t => {
+    const page = await openPage(t, { viewport: { width, height: 900 } });
+    await visit(page, 'styling', 6);
+    const svg = drawing(page);
+    const desk = svg.locator('[data-node-id=desk]');
+    const measure = () => desk.locator('rect').evaluate(el => el.getBBox().width);
+    const original = await measure();
+    const scale = await page.locator('#scale').innerText();
+    await page.getByRole('button', { name: 'Use long label' }).press('Enter');
+    const label = 'Café Østerbro — Vérification des commandes à emporter';
+    assert.ok((await page.locator('#cafe-source').inputValue()).includes('desk["' + label + '"]'));
+    assert.equal(await page.locator('#scale').innerText(), scale);
+    assert.ok(await measure() >= original + 160);
+    assert.equal(await desk.locator('text').textContent(), label);
+    assert.ok(await desk.evaluate(node => {
+      const box = node.querySelector('rect').getBBox();
+      const text = node.querySelector('text');
+      const bounds = text.getBBox();
+      return !text.children.length && getComputedStyle(text).fontSize === '16px' &&
+        bounds.x > box.x && bounds.x + bounds.width < box.x + box.width;
+    }));
+    assert.equal((await connections(svg)).length, 2);
+    if (width === 320) {
+      const pane = page.locator('.viewport');
+      assert.ok(await pane.evaluate(el => el.scrollWidth > el.clientWidth));
+      await svg.locator('[data-node-id=kitchen]').scrollIntoViewIfNeeded();
+      assert.ok(await pane.evaluate(el => el.scrollLeft > 0));
+    }
+    await capture(page, 'long-label-' + width);
+    await page.getByRole('button', { name: 'Use short label' }).click();
+    assert.equal(await measure(), original);
+  });
+
+  test('Mix alone changes color and icons alone take up space at ' + width, async t => {
+    const page = await openPage(t, { viewport: { width, height: 900 }, hasTouch: true });
+    const svg = drawing(page);
+    const change = page.locator('#change-example');
+    const input = page.locator('#cafe-source');
+    const paint = id => svg.locator('[data-node-id=' + id + '] > rect').getAttribute('fill');
+    const contrast = id => svg.locator('[data-node-id=' + id + ']').evaluate(node => {
+      function luminance(selector) {
+        const [r, g, b] = getComputedStyle(node.querySelector(selector)).fill.match(/\d+/g)
+          .map(c => Number(c) / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      const ink = luminance('text');
+      const fill = luminance('[data-node-shape]');
+      return (Math.max(ink, fill) + 0.05) / (Math.min(ink, fill) + 0.05);
+    });
+    const geometry = () => svg.evaluate(el => Array.from(el.querySelectorAll('[data-node-shape],path[data-edge-source],text'),
+      part => {
+        const { x, y, width, height } = part.getBBox();
+        return [x, y, width, height, part.getAttribute('d'), getComputedStyle(part).stroke];
+      }));
+    const fills = () => svg.locator('[data-node-id] rect').evaluateAll(rects =>
+      rects.map(rect => getComputedStyle(rect).fill));
+    const widths = () => svg.locator('[data-node-id] > rect').evaluateAll(rects =>
+      rects.map(rect => Number(rect.getAttribute('width'))));
+    for (const [scheme, mix, bar] of [['light', '#ffeecc', '#b1e0cf'], ['dark', '#80481c', '#35655a']]) {
+      await visit(page, 'styling', 5);
+      if (scheme === 'dark') await page.locator('#theme').click();
+      const source = await input.inputValue();
+      assert.equal(source, 'flowchart LR\n  a(Squeeze) --> b[Mix] --> c(Serve) --> sale[Sale]\n  style b fill:' + mix);
+      const positions = await geometry();
+      const colors = await fills();
+      assert.equal(await paint('b'), mix);
+      assert.ok(await contrast('b') >= 4.5);
+      assert.notEqual(await paint('sale'), mix);
+      assert.equal((await connections(svg)).length, 3);
+      await capture(page, 'mix-' + scheme + '-' + width);
+      await change.tap();
+      const plain = await fills();
+      assert.deepEqual(colors.map((c, i) => c !== plain[i]), [false, true, false, false]);
+      assert.deepEqual(await geometry(), positions);
+      assert.equal(await input.inputValue(), source.split('\n').slice(0, 2).join('\n'));
+      await change.tap();
+      assert.equal(await input.inputValue(), source);
+
+      await visit(page, 'styling', 7);
+      if (scheme === 'dark') await page.locator('#theme').click();
+      const original = await input.inputValue();
+      assert.ok(original.endsWith('icon bar coffee\nicon food chef'));
+      const icons = svg.locator('[role=presentation]');
+      assert.equal(await icons.count(), 2);
+      assert.equal(await paint('bar'), bar);
+      assert.ok(await contrast('bar') >= 4.5);
+      const expanded = await widths();
+      assert.deepEqual(expanded, [147, 150]);
+      await capture(page, 'stations-' + scheme + '-' + width);
+      await change.tap();
+      assert.equal(await icons.count(), 0);
+      assert.deepEqual(await widths(), expanded.map(w => w - 44));
+      assert.equal(await paint('bar'), bar);
+      assert.deepEqual(await svg.locator('text').allTextContents(), ['Barista', 'Kitchen']);
+      assert.equal((await connections(svg)).length, 1);
+      await change.tap();
+      assert.equal(await input.inputValue(), original);
+    }
+    // Original author color also remains a valid manual edit in either theme.
+    await edit(page);
+    const custom = (await input.inputValue()).replace('#35655a', '#758785');
+    await input.fill(custom);
+    assert.ok(await change.isHidden());
+    await page.locator('#theme').click();
+    assert.equal(await input.inputValue(), custom);
+    assert.equal(await paint('bar'), '#758785');
+    await input.fill(custom.split('\n').slice(0, 3).join('\n'));
+    assert.equal(await paint('bar'), '#758785');
+    assert.equal(await svg.locator('[role=presentation]').count(), 0);
+  });
+
+  test('custom edits and all four diagnostics stay local at ' + width, async t => {
+    const page = await openPage(t, { viewport: { width, height: 900 } });
+    for (const [slug, n, from, to, error] of [
+      ['styling', 5, '#ffeecc', '#gggggg', /Line 3.*hex fill/],
+      ['styling', 6, '"]', '"', /Line 2/],
+      ['styling', 7, 'coffee', 'whisk', /Line 4.*whisk/],
+      ['decisions', 7, 'cool[Let it cool] --> check', 'cool[Let it cool] -->', /Line 3.*target/],
+    ]) {
+      await visit(page, slug, n);
+      const change = page.locator('#change-example');
+      const input = await edit(page);
+      const original = await input.inputValue();
+      if (n === 6) await change.click();
+      const valid = await input.inputValue();
+      const broken = valid.replace(from, to);
+      await input.fill(broken);
+      assert.match(await page.getByRole('alert').innerText(), error);
+      assert.equal(await drawing(page).count(), 0);
+      assert.ok(await change.isHidden());
+      await visit(page, slug, 1);
+      assert.equal(await drawing(page).count(), 1);
+      assert.ok(await change.isHidden());
+      await visit(page, slug, n);
+      assert.equal(await input.inputValue(), broken);
+      await input.fill(valid);
+      assert.equal(await drawing(page).count(), 1);
+      await page.locator('#restore').click();
+      assert.equal(await input.inputValue(), original);
+      assert.ok(await change.isVisible());
+    }
+  });
+}

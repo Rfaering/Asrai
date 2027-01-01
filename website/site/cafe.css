@@ -42,8 +42,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#compare { background: var(--ink); color: var(--signal); border-color: var(--ink); }
-#compare:hover { background: #294536; }
+#compare, #change-example { background: var(--ink); color: var(--signal); border-color: var(--ink); }
+#compare:hover, #change-example:hover { background: #294536; }
 #edit:hover, #edit[aria-expanded=true], #cafe-editor button:hover { background: #e0ead9; }
 #cafe-editor { margin-bottom: 1.4rem; }
 #cafe-editor > div:first-child { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }

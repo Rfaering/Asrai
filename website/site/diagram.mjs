@@ -11,6 +11,7 @@ const source = document.querySelector('#cafe-source');
 const error = document.querySelector('#cafe-error');
 const edit = document.querySelector('#edit');
 const compare = document.querySelector('#compare');
+const change = document.querySelector('#change-example');
 const host = document.querySelector('#viewer');
 const tools = document.querySelector('#tools');
 const theme = document.querySelector('#theme');
@@ -70,7 +71,7 @@ async function render(position) {
   source.removeAttribute('aria-errormessage');
   try {
     try {
-      diagram = mountDiagram(host, tools, text, scheme, position);
+      diagram = mountDiagram(host, tools, text, scheme, { position, fitSmall: step.fitSmall && !change.hidden });
       compare.disabled = !diagram.canCompare;
       return;
     } catch (error) {
@@ -100,8 +101,28 @@ async function render(position) {
   }
 }
 
+function preset(alternate = false) {
+  const text = alternate ? step.source.replace(step.change.from, step.change.to) : step.source;
+  return step.tint ? text.replace(step.tint.light, step.tint[scheme]) : text;
+}
+
+// Only offer the shortcut on the two authored versions. Never discard an edit.
+function updateChange() {
+  const original = step.change && source.value === preset();
+  change.hidden = !step.change || (!original && source.value !== preset(true));
+  if (!change.hidden) change.textContent = original ? step.change.apply : step.change.undo;
+}
+
+change.onclick = () => {
+  const position = diagram?.position({ keepScale: true });
+  const original = source.value === preset();
+  source.value = preset(original);
+  update(position);
+};
+
 function update(position) {
   draft.text = source.value;
+  updateChange();
   feedback.textContent = '';
   cafe.dataset.scheme = scheme;
   theme.title = scheme === 'dark' ? 'Switch to light diagram' : 'Switch to dark diagram';
@@ -144,7 +165,7 @@ for (const [i, palette] of palettes.entries()) {
 }
 
 function initial() {
-  const dark = step.compare || step.palettes || !step.source.startsWith('---');
+  const dark = step.compare || step.palettes || (!step.tint && !step.source.startsWith('---'));
   return { text: step.source, scheme: dark ? 'dark' : 'light', index: 0, headers: new Map() };
 }
 
@@ -171,7 +192,7 @@ document.querySelector('#restore').onclick = () => {
     draft.headers.delete(draft.index + scheme);
     source.value = settings(palettes[draft.index], scheme) + step.source;
   } else {
-    source.value = step.compare ? cafeSource(scheme) : step.source;
+    source.value = step.compare ? cafeSource(scheme) : preset();
   }
   update();
 };
@@ -186,8 +207,9 @@ theme.onclick = () => {
     theme.focus({ preventScroll: true });
     return;
   }
-  if (step.compare) {
-    source.value = source.value.split('\n').map(line => line === deskStyle(scheme) ? deskStyle(next) : line).join('\n');
+  if (step.compare || step.tint) {
+    const tint = mode => step.compare ? deskStyle(mode) : step.tint[mode];
+    source.value = source.value.split('\n').map(line => line === tint(scheme) ? tint(next) : line).join('\n');
   }
   scheme = next;
   update();

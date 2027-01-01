@@ -12,9 +12,22 @@ In **Edit source**, rename Receipt to Bill. Change `icon bar coffee` to `icon ba
 
 Open **Guides** or follow `#guides`. Each example has a direct link and one diagram. Use **Next**, **Back** or the example menu to navigate. Open **Edit source** to see the whole example, including any theme settings. **Copy** copies that text or selects it if the clipboard is unavailable. Each example keeps a local draft through navigation, including rejected edits. Reloading starts over.
 
-- **Decisions** (`#guides/decisions`) starts with the café. Pin Order desk and compare the paths to Pickup. Remove ` --> pickup[Pickup]` from the source. The old selection clears and the shortcut becomes unavailable. Reset, then use **Next** for the five cake exercises. In the last one, change “Add frosting and candles” to “Add strawberries”. Follow the return arrow from Bake back to the toothpick test.
+- **Decisions** (`#guides/decisions`) starts with the café. Pin Order desk and compare the paths to Pickup. Remove ` --> pickup[Pickup]` from the source. The old selection clears and the shortcut becomes unavailable. Reset, then use **Next** for the six cake exercises. In example 6, change “Add frosting and candles” to “Add strawberries”. Follow the return arrow from Bake back to the toothpick test.
 - **Grouping** (`#guides/grouping`) has five exercises. In [Record the order](http://127.0.0.1:4173/#guides/grouping/2), change `[(Order book)]` to `[Order book]`. The arrow still reaches Pay. In the next example, rename “Printed receipt” to “Gift receipt”. Remove the last brace to see the diagnostic. Reset to restore the wavy document.
-- **Styling** (`#guides/styling`) opens on a palette comparison. Three further examples let you edit the fill, text, border and arrow colors of a lemonade stand.
+- **Styling** (`#guides/styling`) opens on a palette comparison. Follow the lemonade stand from a shared palette to a single tint, then explore labels and icons at the café.
+
+## Compare one change
+
+The button beside **Edit source** switches between two versions of the example. Open the editor to see exactly what changed. The shortcut disappears on a custom draft so it cannot overwrite your edits. **Reset example** brings it back.
+
+| Example | What to try | What to look for |
+| --- | --- | --- |
+| [Tint just one step](http://127.0.0.1:4173/#guides/styling/5) | Remove and restore the tint. Try `#gggggg` on line 3. | Mix changes color. Sale, the outlines and all three arrows stay put. An invalid color clears the drawing. |
+| [A longer label](http://127.0.0.1:4173/#guides/styling/6) | Use the long label, then remove its closing bracket. | Order desk grows from 133 to 554 units with one 16-unit line. Swipe to follow the arrows. Restore the bracket to recover. |
+| [Café icons](http://127.0.0.1:4173/#guides/styling/7) | Hide and show the icons. Replace `coffee` with `whisk`. | Both boxes shrink by 44 units without icons. Barista stays tinted. The unknown icon reports line 4. |
+| [Check cake](http://127.0.0.1:4173/#guides/decisions/7) | Remove and restore the cooling branch. Delete only its target. | Two tips meet the left edge 12 units apart. Removing the branch leaves one. A missing target gives a diagnostic on line 3. |
+
+Mix and Barista start on a light canvas. Switching to dark exchanges their preset fills for darker shades. A custom fill stays as written. For instance, try `#758785` on Barista in both themes. It preserves the icons and geometry, but the label has lower contrast than either preset.
 
 The standalone player and the parcel examples are retired from this website. Old `animations.html` links lead to the homepage. `#guides/animation` opens the guide index. Without JavaScript the homepage still shows its static café. The [earlier website](https://github.com/Rfaering/Asrai/tree/c53bc3c28ff13fb7e5739fd56e3161cce4b53e6d/website) preserves the examples. The [engine storyboard contract](../specs/animation-storyboard.md) and its tests are unchanged.
 
@@ -51,7 +64,7 @@ npm exec --prefix website -- playwright install chromium
 npm test --prefix website
 ```
 
-The [homepage checks](test/cafe.test.mjs) and [guide checks](test/guides.test.mjs) serve the production build at a repository-style path. They cover the pin, script-free homepage, all fifteen examples, retired links, zoom, touch, keyboard, reduced motion, route selection, theme colors, marker references, group shapes, copying, editing and recovery. Set `WEBSITE_SCREENSHOTS=artifacts/website` to save browser evidence relative to `website/`. The Actions run uploads it as `homepage-browser-evidence`.
+The [homepage checks](test/cafe.test.mjs) and [guide checks](test/guides.test.mjs) serve the production build at a repository-style path. They cover the pin, script-free homepage, all 19 examples, retired links, zoom, touch, keyboard, reduced motion, route selection, theme colors, marker references, group shapes, copying, editing and recovery. Set `WEBSITE_SCREENSHOTS=artifacts/website` to save browser evidence relative to `website/`. The Actions run uploads it as `homepage-browser-evidence`.
 
 ## Deploy
 
